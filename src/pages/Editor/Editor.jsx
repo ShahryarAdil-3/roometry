@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion, useAnimation } from 'framer-motion'
@@ -12,9 +12,15 @@ import {
   ChevronLeft,
   X,
 } from 'lucide-react'
-import { DEFAULT_ROOM_DIMENSIONS, useActiveRoom, useSceneStore } from '@store/useSceneStore'
+import {
+  DEFAULT_ROOM_DIMENSIONS,
+  normalizeRoom,
+  useActiveRoom,
+  useSceneStore,
+} from '@store/useSceneStore'
 import { SceneControls } from '@components/layout/Sidebar'
 import CanvasErrorBoundary from '@components/canvas/CanvasErrorBoundary'
+import ShortcutHelpModal from '@components/ShortcutHelpModal'
 import ThemeToggle from '@components/ThemeToggle'
 import { auth } from '@appFirebase/firebase'
 import { fetchProjectSnapshot, saveProjectSnapshot } from '@appFirebase/projects'
@@ -60,7 +66,7 @@ const applySnapshotToStore = (snapshot) => {
   const incomingFloorPlan = { ...(snapshot.floorPlan ?? {}) }
   delete incomingFloorPlan.livePreview
   const incomingRooms = Array.isArray(incomingFloorPlan.rooms)
-    ? cloneSerializable(incomingFloorPlan.rooms)
+    ? cloneSerializable(incomingFloorPlan.rooms).map(normalizeRoom)
     : current.floorPlan.rooms
   const selectedRoomId =
     incomingRooms.find((room) => room.id === incomingFloorPlan.selectedRoomId)?.id ??
@@ -116,6 +122,7 @@ const applySnapshotToStore = (snapshot) => {
 const StatusBar = ({ message, type = 'info', onClose }) => {
   const colors = {
     info: '#c07a45',
+    saving: '#c07a45',
     success: '#22c55e',
     error: '#dc2626',
     warning: '#f59e0b',
@@ -160,12 +167,7 @@ const SidePanel = ({ children, isOpen, onToggle, title }) => {
       animate={panelControls}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
     >
-      <motion.div
-        className="editor-side-panel-header"
-        initial={false}
-        animate={{ background: isOpen ? 'var(--surface-bg)' : 'transparent' }}
-        transition={{ duration: 0.2 }}
-      >
+      <div className="editor-side-panel-header">
         <motion.h3
           initial={false}
           animate={{ opacity: isOpen ? 1 : 0 }}
@@ -185,7 +187,7 @@ const SidePanel = ({ children, isOpen, onToggle, title }) => {
         >
           <ChevronLeft size={18} />
         </motion.button>
-      </motion.div>
+      </div>
 
       <motion.div
         className="editor-side-panel-content"
@@ -205,6 +207,10 @@ const EditorHeader = ({
   onSave,
   onUndo,
   onRedo,
+  canUndo,
+  canRedo,
+  saveStatus,
+  onHelp,
   is3DMode,
   onToggleMode,
   onToggleSidebar,
@@ -236,14 +242,21 @@ const EditorHeader = ({
           >
             {projectName}
           </motion.h1>
-          <motion.span
-            className="editor-header-mode"
+          <motion.div
+            className="editor-header-meta"
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 }}
           >
-            {is3DMode ? '3D View' : '2D Plan'}
-          </motion.span>
+            <span className="editor-header-mode">{is3DMode ? '3D View' : '2D Plan'}</span>
+            <span
+              className={`editor-save-status ${saveStatus.tone}`}
+              role="status"
+              aria-live="polite"
+            >
+              {saveStatus.label}
+            </span>
+          </motion.div>
         </div>
       </div>
 
@@ -259,7 +272,8 @@ const EditorHeader = ({
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onUndo}
-            disabled={!onUndo}
+            disabled={!canUndo}
+            title="Undo (Ctrl/Cmd+Z)"
           >
             <Undo size={16} />
             <span>Undo</span>
@@ -270,7 +284,8 @@ const EditorHeader = ({
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onRedo}
-            disabled={!onRedo}
+            disabled={!canRedo}
+            title="Redo (Ctrl/Cmd+Shift+Z)"
           >
             <Redo size={16} />
             <span>Redo</span>
@@ -281,6 +296,7 @@ const EditorHeader = ({
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onSave}
+            title="Save project (Ctrl/Cmd+S)"
           >
             <Save size={16} />
             <span>Save</span>
@@ -308,6 +324,9 @@ const EditorHeader = ({
             className="editor-help-btn"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            onClick={onHelp}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
           >
             <HelpCircle size={18} />
           </motion.button>
@@ -378,6 +397,12 @@ function Editor() {
   const setCameraMode = useSceneStore((state) => state.setCameraMode)
   const setUiMode = useSceneStore((state) => state.setUiMode)
   const resetScene = useSceneStore((state) => state.resetScene)
+  const undo = useSceneStore((state) => state.undo)
+  const redo = useSceneStore((state) => state.redo)
+  const clearHistory = useSceneStore((state) => state.clearHistory)
+  const canUndo = useSceneStore((state) => state.history.past.length > 0)
+  const canRedo = useSceneStore((state) => state.history.future.length > 0)
+  const isDirty = useSceneStore((state) => state.documentRevision > state.lastSavedRevision)
 
   const derivedProjectName = useSceneStore((state) => {
     const fp = state.floorPlan
@@ -422,7 +447,9 @@ function Editor() {
   const [activeProjectId, setActiveProjectId] = useState(queryProjectId)
   const [isProjectLoading, setIsProjectLoading] = useState(false)
   const [saveState, setSaveState] = useState('idle')
+  const [savePhase, setSavePhase] = useState('idle')
   const [saveMessage, setSaveMessage] = useState('')
+  const [helpOpen, setHelpOpen] = useState(false)
   const [projectName, setProjectName] = useState(
     () => derivedProjectName ?? 'Untitled Project',
   )
@@ -436,15 +463,31 @@ function Editor() {
   const isGuestMode = guestModePreference && !authUser
 
   const statusClearTimeoutRef = useRef(null)
+  const saveInFlightRef = useRef(false)
+  const saveQueuedRef = useRef(false)
+  const queuedManualRef = useRef(false)
+  const performSaveRef = useRef(null)
+  const activeProjectIdRef = useRef(activeProjectId)
+  const projectNameRef = useRef(projectName)
+  const isGuestModeRef = useRef(isGuestMode)
+  const authUserRef = useRef(authUser)
+
+  useEffect(() => {
+    activeProjectIdRef.current = activeProjectId
+    projectNameRef.current = projectName
+    isGuestModeRef.current = isGuestMode
+    authUserRef.current = authUser
+  }, [activeProjectId, authUser, isGuestMode, projectName])
 
   useEffect(() => {
     if (!queryProjectId) {
       resetScene()
+      clearHistory()
       setCameraMode('top')
       setUiMode('draw')
       setProjectName('Untitled Project')
     }
-  }, [queryProjectId, resetScene, setCameraMode, setUiMode])
+  }, [clearHistory, queryProjectId, resetScene, setCameraMode, setUiMode])
 
   useEffect(() => {
     if (!queryProjectId) {
@@ -487,6 +530,7 @@ function Editor() {
           ...(project.snapshot ?? {}),
           floorPlan: project.snapshot?.floorPlan ?? project.floorPlan,
         })
+        clearHistory()
         setCameraMode('top')
         setUiMode('draw')
         setProjectName(project.name ?? deriveProjectName(project.snapshot ?? {}))
@@ -507,6 +551,7 @@ function Editor() {
     }
   }, [
     authUser,
+    clearHistory,
     guestModePreference,
     navigate,
     queryProjectId,
@@ -514,7 +559,7 @@ function Editor() {
     setUiMode,
   ])
 
-  const setTransientStatus = (nextState, message, duration = 3000) => {
+  const setTransientStatus = useCallback((nextState, message, duration = 3000) => {
     setSaveState(nextState)
     setSaveMessage(message)
 
@@ -529,7 +574,7 @@ function Editor() {
         statusClearTimeoutRef.current = null
       }, duration)
     }
-  }
+  }, [])
 
   const ensureSelectedRoom = () => {
     if (floorPlan.selectedRoomId) return true
@@ -583,20 +628,33 @@ function Editor() {
     setIsSidebarOpen((prev) => !prev)
   }
 
-  const handleSave = async () => {
-    const state = useSceneStore.getState()
-    const snapshot = createSnapshotFromState(state)
+  const performSave = useCallback(async ({ auto = false } = {}) => {
+    if (auto && !activeProjectIdRef.current) {
+      return false
+    }
+
+    if (saveInFlightRef.current) {
+      saveQueuedRef.current = true
+      queuedManualRef.current = queuedManualRef.current || !auto
+      return false
+    }
+
+    const revisionAtStart = useSceneStore.getState().documentRevision
+    const snapshot = createSnapshotFromState(useSceneStore.getState())
+    const saveName = projectNameRef.current?.trim() || deriveProjectName(snapshot)
+
+    saveInFlightRef.current = true
+    setSavePhase('saving')
+    if (!auto) {
+      setTransientStatus('saving', 'Saving project…', 0)
+    }
 
     try {
-      setTransientStatus('saving', 'Saving project…', 0)
-
-      const saveName = projectName?.trim() || deriveProjectName(snapshot)
-
-      if (isGuestMode) {
+      if (isGuestModeRef.current) {
         const stored = JSON.parse(window.localStorage.getItem(GUEST_PROJECTS_STORAGE_KEY) ?? '[]')
         const projects = Array.isArray(stored) ? stored : []
         const now = new Date().toISOString()
-        const projectId = activeProjectId ?? `room_${Date.now()}`
+        const projectId = activeProjectIdRef.current ?? `room_${Date.now()}`
         const existing = projects.find((project) => project.id === projectId)
         const nextProject = {
           ...(existing ?? { createdAt: now }),
@@ -612,18 +670,21 @@ function Editor() {
           : [nextProject, ...projects]
 
         window.localStorage.setItem(GUEST_PROJECTS_STORAGE_KEY, JSON.stringify(nextProjects))
-        if (!activeProjectId) {
+        if (!activeProjectIdRef.current) {
+          activeProjectIdRef.current = projectId
           setActiveProjectId(projectId)
         }
-      } else if (authUser) {
+      } else if (authUserRef.current) {
+        const currentProjectId = activeProjectIdRef.current
         const savedProjectId = await saveProjectSnapshot({
-          uid: authUser.uid,
-          projectId: activeProjectId,
+          uid: authUserRef.current.uid,
+          projectId: currentProjectId,
           name: saveName,
           snapshot,
         })
 
-        if (!activeProjectId && savedProjectId) {
+        if (!currentProjectId && savedProjectId) {
+          activeProjectIdRef.current = savedProjectId
           setActiveProjectId(savedProjectId)
           navigate(`/app/${encodeURIComponent(savedProjectId)}`, {
             replace: true,
@@ -634,12 +695,168 @@ function Editor() {
         throw new Error('Sign in or continue as a guest before saving.')
       }
 
-      setTransientStatus('success', 'Project saved!', 2000)
+      useSceneStore.getState().markSaved(revisionAtStart)
+      setSavePhase('idle')
+      if (!auto) {
+        setTransientStatus('success', 'Project saved!', 2000)
+      }
+      return true
     } catch (error) {
       console.error('Error saving project:', error)
+      setSavePhase('error')
       setTransientStatus('error', error.message || 'Failed to save project', 3000)
+      return false
+    } finally {
+      saveInFlightRef.current = false
+      if (saveQueuedRef.current) {
+        saveQueuedRef.current = false
+        const manual = queuedManualRef.current
+        queuedManualRef.current = false
+        const current = useSceneStore.getState()
+        if (manual || current.documentRevision > current.lastSavedRevision) {
+          window.setTimeout(() => {
+            void performSaveRef.current?.({ auto: !manual })
+          }, 0)
+        }
+      }
     }
+  }, [navigate, setTransientStatus])
+
+  useEffect(() => {
+    performSaveRef.current = performSave
+  }, [performSave])
+
+  useEffect(() => {
+    if (!activeProjectId || isProjectLoading) {
+      return undefined
+    }
+
+    let timer = null
+    const schedule = () => {
+      const current = useSceneStore.getState()
+      if (current.documentRevision <= current.lastSavedRevision) {
+        return
+      }
+
+      if (timer) {
+        window.clearTimeout(timer)
+      }
+      timer = window.setTimeout(() => {
+        timer = null
+        void performSaveRef.current?.({ auto: true })
+      }, 1500)
+    }
+
+    schedule()
+    const unsubscribe = useSceneStore.subscribe((state, previousState) => {
+      if (state.documentRevision !== previousState.documentRevision) {
+        schedule()
+      }
+    })
+
+    return () => {
+      if (timer) {
+        window.clearTimeout(timer)
+      }
+      unsubscribe()
+    }
+  }, [activeProjectId, isProjectLoading])
+
+  useEffect(() => {
+    if (!isDirty) {
+      return undefined
+    }
+
+    const handleBeforeUnload = (event) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [isDirty])
+
+  const openHelp = useCallback(() => {
+    if (document.pointerLockElement) {
+      document.exitPointerLock?.()
+    }
+    setHelpOpen(true)
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.defaultPrevented) {
+        return
+      }
+
+      const target = event.target
+      const tagName = target?.tagName?.toLowerCase()
+      const isEditable =
+        tagName === 'input' ||
+        tagName === 'textarea' ||
+        tagName === 'select' ||
+        Boolean(target?.isContentEditable)
+      const modifier = event.ctrlKey || event.metaKey
+      const key = event.key.toLowerCase()
+
+      if (modifier && key === 's') {
+        event.preventDefault()
+        if (!event.repeat) {
+          void performSaveRef.current?.({ auto: false })
+        }
+        return
+      }
+
+      if (modifier && key === 'z') {
+        if (isEditable) {
+          return
+        }
+        event.preventDefault()
+        if (event.shiftKey) {
+          redo()
+        } else {
+          undo()
+        }
+        return
+      }
+
+      if (modifier && key === 'y') {
+        if (isEditable) {
+          return
+        }
+        event.preventDefault()
+        redo()
+        return
+      }
+
+      if (!modifier && !event.altKey && event.key === '?' && !isEditable) {
+        event.preventDefault()
+        openHelp()
+        return
+      }
+
+      if (event.key === 'Escape' && helpOpen) {
+        event.preventDefault()
+        setHelpOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [helpOpen, openHelp, redo, undo])
+
+  const handleSave = () => {
+    void performSave({ auto: false })
   }
+
+  const saveStatus =
+    savePhase === 'saving'
+      ? { label: 'Saving…', tone: 'saving' }
+      : savePhase === 'error'
+        ? { label: 'Save failed', tone: 'error' }
+        : isDirty || !activeProjectId
+          ? { label: 'Unsaved changes', tone: 'dirty' }
+          : { label: 'Saved', tone: 'saved' }
 
   return (
     <div className="editor-shell">
@@ -655,11 +872,19 @@ function Editor() {
       <EditorHeader
         projectName={projectName}
         onSave={handleSave}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        saveStatus={saveStatus}
+        onHelp={openHelp}
         is3DMode={is3DMode}
         onToggleMode={toggle3DMode}
         onToggleSidebar={handleToggleSidebar}
         isSidebarOpen={isSidebarOpen}
       />
+
+      <ShortcutHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       {/* Floating status toast — rendered inside editor-shell so position:absolute works */}
       <StatusBar

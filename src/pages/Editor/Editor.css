@@ -108,6 +108,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
+  min-width: 0;
 }
 
 .editor-menu-btn {
@@ -138,6 +139,7 @@
 .editor-header-title {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .editor-header-title h1 {
@@ -156,6 +158,51 @@
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.editor-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.editor-save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--background);
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.editor-save-status::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.editor-save-status.saved {
+  color: #4f8a68;
+}
+
+.editor-save-status.dirty {
+  color: #a8743f;
+}
+
+.editor-save-status.saving {
+  color: var(--primary);
+}
+
+.editor-save-status.error {
+  color: #a35a5a;
 }
 
 .editor-header-right {
@@ -336,6 +383,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.25rem;
+  background: var(--surface-bg);
   border-bottom: 1px solid var(--border-light);
   transition: all var(--transition);
 }
@@ -531,6 +579,251 @@
   background: var(--primary);
 }
 
+/* ── Keyboard shortcut reference ─────────────────────────────────────────── */
+.shortcut-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(15, 18, 22, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.shortcut-modal-card {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(82vh, 720px);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--background-light);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.shortcut-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.shortcut-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--primary);
+}
+
+.shortcut-modal-title h2 {
+  margin: 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.shortcut-modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: var(--background);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.shortcut-modal-close:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.shortcut-modal-close:focus-visible,
+.shortcut-modal-done:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.shortcut-modal-body {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.shortcut-modal-group-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.shortcut-modal-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.shortcut-modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  font-size: 0.875rem;
+}
+
+.shortcut-modal-label {
+  color: var(--text-secondary);
+}
+
+.shortcut-modal-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin: 0;
+}
+
+.shortcut-modal-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.shortcut-modal-keys kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0.1rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  background: var(--background);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.shortcut-modal-plus {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.shortcut-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--border-light);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.shortcut-modal-done {
+  padding: 0.45rem 1.1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: white;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.shortcut-modal-done:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+/* ── Planner dialogs (delete / constraint) ───────────────────────────────── */
+.planner-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(15, 18, 22, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.planner-modal-card {
+  width: min(400px, 100%);
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--background-light);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.planner-modal-card h3 {
+  margin: 0 0 0.5rem;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.planner-modal-card p {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.planner-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.planner-modal-actions button {
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: var(--background);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.planner-modal-actions button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.planner-modal-actions button:last-child {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+
+.planner-modal-actions button:last-child:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: white;
+}
+
 /* ── Dark-mode overrides ─────────────────────────────────────────────────── */
 [data-theme='dark'] .editor-shell {
   --background: #1a1f26;
@@ -556,6 +849,32 @@
 
 [data-theme='dark'] .editor-header-mode {
   color: var(--text-muted);
+}
+
+[data-theme='dark'] .editor-save-status {
+  background: var(--background);
+  border-color: var(--border);
+}
+
+[data-theme='dark'] .editor-save-status.saved {
+  color: #7bc39a;
+}
+
+[data-theme='dark'] .editor-save-status.dirty {
+  color: #d8a06a;
+}
+
+[data-theme='dark'] .editor-save-status.error {
+  color: #f4a0a0;
+}
+
+[data-theme='dark'] .shortcut-modal-card {
+  border-color: var(--border);
+}
+
+[data-theme='dark'] .shortcut-modal-keys kbd {
+  border-color: var(--border-dark);
+  background: var(--background-dark);
 }
 
 [data-theme='dark'] .editor-action-btn {
@@ -587,6 +906,7 @@
 }
 
 [data-theme='dark'] .editor-side-panel-header {
+  background: var(--background-light);
   border-color: var(--border);
 }
 

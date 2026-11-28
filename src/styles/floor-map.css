@@ -359,7 +359,7 @@
 
 .room-rect {
   border: 1.5px solid var(--surface-border);
-  background: var(--primary-light);
+  background: var(--room-color, var(--primary-light));
   color: var(--text-secondary);
   display: grid;
   place-content: center;
@@ -383,8 +383,14 @@
 
 .room-rect.selected {
   border: 2px solid var(--primary);
-  background: var(--primary-light);
+  background: var(--room-color, var(--primary-light));
   box-shadow: var(--shadow-md);
+}
+
+.room-rect-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .room-rect span {

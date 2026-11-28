@@ -1,5 +1,89 @@
 # Changelog
 
+## M1 — Room metadata, undo/redo, autosave and shortcuts (2026-11-29)
+
+### Added: room type, floor colour and notes (persist schema v8)
+- Each room now stores a `type` (living, bedroom, kitchen, bathroom, dining,
+  office, hallway, storage, other), an optional custom `color` and up to 500
+  characters of `notes`. Choosing a type supplies the default floor colour; the
+  colour picker can override it and "Use type colour" resets it. The 2D plan
+  shows the resolved colour and a matching room-type icon.
+- **Backwards compatibility:** the persist version moved from 7 to 8. The
+  migration keeps saved geometry, adds `type: 'other'`, `color: null` and
+  `notes: ''` to older rooms, normalizes colours, clamps notes, discards the
+  obsolete `room`/`livePreview` fields, and resets the new session-only history
+  counters. Hydration uses the same room normalization, so older cloud
+  snapshots and guest projects gain the defaults when loaded.
+- Files: `src/config/roomTypes.ts` (new), `src/store/useSceneStore.ts`,
+  `src/components/layout/Sidebar/planner/PlannerControls.jsx`,
+  `src/components/canvas/2d/RoomsLayer.jsx`, `src/styles/floor-map.css`,
+  `src/styles/theme-overrides.css`, `src/styles/controls.css`,
+  `src/pages/Dashboard/Dashboard.jsx`
+
+### Changed: room edits snap to the configured step
+- **Problem:** room geometry was previously rounded to whole metres by some
+  paths while the canvas allowed a sub-metre snap step, so typing 4.5 m could
+  silently become 5 m.
+- **Fix:** moves, creates and resizes quantize to the effective snap step
+  (0.1 m by default, 0.01 m when snapping is disabled), with four-decimal
+  rounding. Width/depth/origin inputs now use 0.1 m increments, and the
+  workspace hint no longer claims a fixed metre grid.
+- Legacy persisted geometry is still rounded to metres by the migration so
+  existing saved plans do not shift.
+
+### Added: undo and redo
+- Document snapshots cover walls, floor, ceiling, furniture, rooms and canvas
+  size. The header gains Undo/Redo buttons with disabled states, plus
+  `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`. History is capped at 50 steps.
+- Consecutive edits with the same key (dragging a room, typing dimensions or
+  notes) coalesce within 900 ms into one step. Undo/redo restore the document
+  but keep the current camera, UI mode and snap settings.
+- History is session-only: it is excluded from persistence and is cleared on
+  reload, project load and reset.
+
+### Added: autosave, save status and Ctrl/Cmd+S
+- Existing projects autosave 1.5 s after the last document change. Brand-new
+  projects still need one manual save because saving creates the project.
+  Concurrent saves are queued, and a revision captured at the start of each
+  save prevents edits made mid-save from being marked clean.
+- The header shows Saved / Unsaved changes / Saving… / Save failed, and the
+  browser warns before closing a tab with unsaved changes. `Ctrl/Cmd+S` runs a
+  manual save; the existing toast still confirms it.
+- Files: `src/pages/Editor/Editor.jsx`, `src/pages/Editor/Editor.css`
+
+### Added: shortcut reference and duplicate room
+- A Keyboard shortcuts dialog (toolbar button or `?`) lists General, 2D Plan
+  and 3D View keys, closes with Escape, restores focus and traps nothing outside
+  its dialog. Shortcuts are ignored while typing in form fields.
+- The Planner panel gains **Duplicate**, which copies a room, its metadata, notes
+  and doors into the first free adjacent slot (right, below, left, above) and
+  selects the copy. If no slot fits, an inline constraint message explains why.
+- Files: `src/components/ShortcutHelpModal.jsx` (new),
+  `src/components/ui/ControlIcons.jsx`,
+  `src/components/layout/Sidebar/SceneControls.jsx`,
+  `src/components/layout/Sidebar/planner/PlannerControls.jsx`
+
+### Fixed: editor dialogs and dark sidebar chrome
+- **Problem:** the room delete confirmation and planner constraint dialogs used
+  `planner-modal-*` classes that had no CSS, so they appeared as unstyled inline
+  blocks. The side-panel header also forced a light background through an inline
+  Framer Motion value, and the new notes textarea had no dark-mode rule.
+- **Fix:** added shared overlay/card/action styles and accessible dialog labels,
+  moved the panel-header background into CSS with a dark override, and extended
+  the dark form-control rules to include textareas and colour inputs.
+- Files: `src/components/canvas/2d/ConfirmDeleteModal.jsx`,
+  `src/components/canvas/2d/ConstraintModal.jsx`, `src/pages/Editor/Editor.jsx`,
+  `src/pages/Editor/Editor.css`, `src/styles/controls.css`
+
+### Verification
+- Playwright now covers v6→v8 and v7→v8 migration, room metadata defaults,
+  step quantization, note truncation, undo coalescing and redo, duplicate
+  placement and failure messages, header save status, shortcut dialog open and
+  Escape, undo/redo via the UI, autosave of an existing guest project, and the
+  existing create/save/reload/3D/import flows.
+- `npm run lint`, `npm run typecheck`, `npm test` (10 tests) and `npm run build`
+  were run; no code was committed or deployed.
+
 ## Production white screen and first-load animations (2026-11-27)
 
 ### Fixed: Vercel deployment rendered a blank page

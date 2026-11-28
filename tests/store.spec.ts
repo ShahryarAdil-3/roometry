@@ -51,11 +51,12 @@ test('migrates v6 scene data without resurrecting legacy fields', async ({ page 
       hasLivePreview: 'livePreview' in migrated.floorPlan,
       persistedHasRoom: 'room' in persisted.state,
       persistedHasLivePreview: 'livePreview' in persisted.state.floorPlan,
+      persistedHasHistory: 'history' in persisted.state,
       persistedVersion: persisted.version,
     }
   })
 
-  expect(result.version).toBe(7)
+  expect(result.version).toBe(8)
   expect(result.room).toMatchObject({
     id: 'legacy-room',
     name: 'Room 1',
@@ -63,6 +64,9 @@ test('migrates v6 scene data without resurrecting legacy fields', async ({ page 
     depth: 6,
     height: 2.8,
     doors: [],
+    type: 'other',
+    color: null,
+    notes: '',
   })
   expect(result.furnitureRoomId).toBe('legacy-room')
   expect(result).toMatchObject({
@@ -70,8 +74,238 @@ test('migrates v6 scene data without resurrecting legacy fields', async ({ page 
     hasLivePreview: false,
     persistedHasRoom: false,
     persistedHasLivePreview: false,
-    persistedVersion: 7,
+    persistedHasHistory: false,
+    persistedVersion: 8,
   })
+})
+
+test('migrates v7 rooms and keeps their saved geometry', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const sceneModulePath = '/src/store/useSceneStore.ts'
+    const { useSceneStore } = await import(sceneModulePath) as typeof import('../src/store/useSceneStore')
+    const options = useSceneStore.persist.getOptions()
+    const v7State = {
+      walls: {},
+      floor: {},
+      ceiling: {},
+      furniture: [],
+      floorPlan: {
+        rooms: [{
+          id: 'v7-room',
+          name: 'Kitchen',
+          x: 2,
+          z: -3,
+          width: 5,
+          depth: 4,
+          height: 2.6,
+          wallThickness: 0.15,
+          doors: [],
+        }],
+        selectedRoomId: 'v7-room',
+        uiMode: 'draw',
+        canvas: { width: 18, depth: 14, pixelsPerMeter: 40 },
+        snapEnabled: true,
+        snapStep: 0.5,
+        constraintMessage: 'stale',
+      },
+    }
+
+    const migrated = await options.migrate?.(v7State, 7) as
+      import('../src/store/useSceneStore').SceneState | undefined
+    if (!migrated) {
+      throw new Error('The v7 migration did not return state.')
+    }
+
+    return {
+      room: migrated.floorPlan.rooms[0],
+      selectedRoomId: migrated.floorPlan.selectedRoomId,
+      constraintMessage: migrated.floorPlan.constraintMessage,
+      snapStep: migrated.floorPlan.snapStep,
+      past: migrated.history.past.length,
+      future: migrated.history.future.length,
+      documentRevision: migrated.documentRevision,
+      lastSavedRevision: migrated.lastSavedRevision,
+    }
+  })
+
+  expect(result.room).toMatchObject({
+    id: 'v7-room',
+    name: 'Kitchen',
+    x: 2,
+    z: -3,
+    width: 5,
+    depth: 4,
+    height: 2.6,
+    type: 'other',
+    color: null,
+    notes: '',
+  })
+  expect(result).toMatchObject({
+    selectedRoomId: 'v7-room',
+    constraintMessage: null,
+    snapStep: 0.5,
+    past: 0,
+    future: 0,
+    documentRevision: 0,
+    lastSavedRevision: 0,
+  })
+})
+
+test('quantizes room geometry and normalizes room metadata', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const sceneModulePath = '/src/store/useSceneStore.ts'
+    const { useSceneStore } = await import(sceneModulePath) as typeof import('../src/store/useSceneStore')
+    useSceneStore.getState().resetScene()
+    useSceneStore.getState().clearHistory()
+
+    const roomId = useSceneStore.getState().createRoom({
+      id: 'quantized-room',
+      name: 'Studio',
+      x: 2.04,
+      z: 1.06,
+      width: 4.04,
+      depth: 3.96,
+      height: 2.7,
+      wallThickness: 0.12,
+      type: 'kitchen',
+      color: '#AABBCC',
+      notes: 'n'.repeat(600),
+    })
+    const room = useSceneStore.getState().floorPlan.rooms.find((entry) => entry.id === roomId)
+
+    return {
+      roomId,
+      room,
+      notesLength: room?.notes.length,
+    }
+  })
+
+  expect(result.roomId).toBe('quantized-room')
+  expect(result.room).toMatchObject({
+    x: 2,
+    z: 1.1,
+    width: 4,
+    depth: 4,
+    type: 'kitchen',
+    color: '#aabbcc',
+  })
+  expect(result.notesLength).toBe(500)
+})
+
+test('coalesces quick edits into one undo step and redo restores them', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const sceneModulePath = '/src/store/useSceneStore.ts'
+    const { useSceneStore } = await import(sceneModulePath) as typeof import('../src/store/useSceneStore')
+    useSceneStore.getState().resetScene()
+    useSceneStore.getState().clearHistory()
+
+    const roomId = useSceneStore.getState().createRoom({
+      id: 'history-room',
+      name: 'Studio',
+      x: 0,
+      z: 0,
+      width: 4,
+      depth: 4,
+      height: 2.7,
+      wallThickness: 0.12,
+      type: 'living',
+    })
+    useSceneStore.getState().updateRoom(roomId as string, { notes: 'A' })
+    useSceneStore.getState().updateRoom(roomId as string, { notes: 'AB' })
+    const afterEdits = useSceneStore.getState()
+
+    afterEdits.undo()
+    const afterUndo = useSceneStore.getState()
+    afterUndo.redo()
+    const afterRedo = useSceneStore.getState()
+
+    return {
+      pastAfterEdits: afterEdits.history.past.length,
+      futureAfterEdits: afterEdits.history.future.length,
+      notesAfterEdits: afterEdits.floorPlan.rooms[0]?.notes,
+      revisionAfterEdits: afterEdits.documentRevision,
+      pastAfterUndo: afterUndo.history.past.length,
+      futureAfterUndo: afterUndo.history.future.length,
+      notesAfterUndo: afterUndo.floorPlan.rooms[0]?.notes,
+      notesAfterRedo: afterRedo.floorPlan.rooms[0]?.notes,
+      pastAfterRedo: afterRedo.history.past.length,
+    }
+  })
+
+  expect(result).toMatchObject({
+    pastAfterEdits: 2,
+    futureAfterEdits: 0,
+    notesAfterEdits: 'AB',
+    revisionAfterEdits: 3,
+    pastAfterUndo: 1,
+    futureAfterUndo: 1,
+    notesAfterUndo: '',
+    notesAfterRedo: 'AB',
+    pastAfterRedo: 2,
+  })
+})
+
+test('duplicates a room into free space and reports blocked duplicates', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const sceneModulePath = '/src/store/useSceneStore.ts'
+    const { useSceneStore } = await import(sceneModulePath) as typeof import('../src/store/useSceneStore')
+    useSceneStore.getState().resetScene()
+    useSceneStore.getState().clearHistory()
+
+    const roomId = useSceneStore.getState().createRoom({
+      id: 'duplicate-source',
+      name: 'Studio',
+      x: 0,
+      z: 0,
+      width: 4,
+      depth: 4,
+      height: 2.7,
+      wallThickness: 0.12,
+      type: 'office',
+      color: '#dde2d2',
+      notes: 'Keep the desk by the window.',
+    })
+    const copyId = useSceneStore.getState().duplicateRoom(roomId as string)
+    const afterDuplicate = useSceneStore.getState()
+    const copy = afterDuplicate.floorPlan.rooms.find((entry) => entry.id === copyId)
+
+    useSceneStore.getState().resetScene()
+    useSceneStore.getState().createRoom({
+      id: 'filler',
+      name: 'Filler',
+      x: -9,
+      z: -7,
+      width: 18,
+      depth: 14,
+      height: 2.7,
+      wallThickness: 0.12,
+    })
+    const blockedCopyId = useSceneStore.getState().duplicateRoom('filler')
+    const afterBlocked = useSceneStore.getState()
+
+    return {
+      copyId,
+      copy,
+      copySelected: afterDuplicate.floorPlan.selectedRoomId === copyId,
+      blockedCopyId,
+      blockedMessage: afterBlocked.floorPlan.constraintMessage,
+    }
+  })
+
+  expect(result.copyId).toBeTruthy()
+  expect(result.copy).toMatchObject({
+    name: 'Studio copy',
+    x: 4,
+    z: 0,
+    width: 4,
+    depth: 4,
+    type: 'office',
+    color: '#dde2d2',
+    notes: 'Keep the desk by the window.',
+  })
+  expect(result.copySelected).toBe(true)
+  expect(result.blockedCopyId).toBeNull()
+  expect(result.blockedMessage).toContain('No free space')
 })
 
 test('keeps the selected room as the only editable room geometry', async ({ page }) => {

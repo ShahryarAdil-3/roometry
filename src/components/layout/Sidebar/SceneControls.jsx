@@ -58,6 +58,7 @@ export default function SceneControls({ onHide }) {
   const moveRoom = useSceneStore((state) => state.moveRoom)
   const updateRoom = useSceneStore((state) => state.updateRoom)
   const removeRoom = useSceneStore((state) => state.removeRoom)
+  const duplicateRoom = useSceneStore((state) => state.duplicateRoom)
   const setSelectedRoomDimensions = useSceneStore((state) => state.setSelectedRoomDimensions)
   const upsertDoor = useSceneStore((state) => state.upsertDoor)
   const removeDoor = useSceneStore((state) => state.removeDoor)
@@ -292,6 +293,7 @@ export default function SceneControls({ onHide }) {
             moveRoom={moveRoom}
             updateRoom={updateRoom}
             removeRoom={removeRoom}
+            duplicateRoom={duplicateRoom}
             setSelectedRoomDimensions={setSelectedRoomDimensions}
             setCameraMode={setCameraMode}
             setUiMode={setUiMode}

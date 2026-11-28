@@ -6,9 +6,9 @@ export default function ConstraintModal({ message, onDismiss }) {
   }
 
   return (
-    <div className="planner-modal-overlay" role="dialog" aria-modal="true">
+    <div className="planner-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="constraint-title">
       <div className="planner-modal-card">
-        <h3>Action blocked</h3>
+        <h3 id="constraint-title">Action blocked</h3>
         <p>{message}</p>
         <div className="planner-modal-actions">
           <button type="button" onClick={onDismiss}>

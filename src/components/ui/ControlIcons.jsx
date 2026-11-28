@@ -147,6 +147,13 @@ export function ControlIcon({ name, size = 16, className = '' }) {
             <line x1="3" y1="12" x2="21" y2="12" {...stroke} />
           </>
         )
+      case 'copy':
+        return (
+          <>
+            <rect x="8" y="8" width="12" height="12" rx="2" {...stroke} />
+            <path d="M16 8V6A2 2 0 0 0 14 4H6A2 2 0 0 0 4 6V14A2 2 0 0 0 6 16H8" {...stroke} />
+          </>
+        )
       case 'warning':
         return (
           <>

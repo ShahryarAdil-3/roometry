@@ -43,23 +43,52 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
   await expect(widthInput).toHaveValue('12')
   await widthInput.fill('11')
   await widthInput.blur()
+
+  const saveStatus = page.locator('.editor-save-status')
+  await expect(saveStatus).toHaveText('Unsaved changes')
+
+  await page.keyboard.press('?')
+  const helpDialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+  await expect(helpDialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(helpDialog).toBeHidden()
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(widthInput).toHaveValue('12')
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(widthInput).toHaveValue('11')
+
+  await page.getByLabel('Room Type').selectOption('bedroom')
+  await page.getByLabel('Room Notes').fill('Window seat idea')
+
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Project saved!', { exact: true })).toBeVisible()
+  await expect(saveStatus).toHaveText('Saved')
 
   const savedProject = await page.evaluate(() => {
     const projects = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
     const project = projects.find((entry: { name?: string }) => entry.name === 'Phase 3 Regression')
     return {
       width: project?.floorPlan?.rooms?.[0]?.width,
+      type: project?.floorPlan?.rooms?.[0]?.type,
+      notes: project?.floorPlan?.rooms?.[0]?.notes,
       hasRoom: 'room' in (project?.snapshot ?? {}),
       hasLivePreview: 'livePreview' in (project?.floorPlan ?? {}),
     }
   })
-  expect(savedProject).toEqual({ width: 11, hasRoom: false, hasLivePreview: false })
+  expect(savedProject).toEqual({
+    width: 11,
+    type: 'bedroom',
+    notes: 'Window seat idea',
+    hasRoom: false,
+    hasLivePreview: false,
+  })
 
   await page.reload()
   await expect(floorMap).toBeVisible()
   await expect(widthInput).toHaveValue('11')
+  await expect(page.getByLabel('Room Type')).toHaveValue('bedroom')
+  await expect(page.getByLabel('Room Notes')).toHaveValue('Window seat idea')
   await expect(page.locator('.controls-tabs button.active')).toHaveText('Planner Tools')
 
   await page.getByRole('button', { name: '3D Visualize', exact: true }).click()
@@ -76,5 +105,16 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
 
   await page.getByRole('button', { name: '2D Planner', exact: true }).click()
   await expect(floorMap).toBeVisible()
+
+  await widthInput.fill('10')
+  await widthInput.blur()
+  await expect(saveStatus).toHaveText('Unsaved changes')
+  await expect.poll(async () => page.evaluate(() => {
+    const projects = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
+    const project = projects.find((entry: { name?: string }) => entry.name === 'Phase 3 Regression')
+    return project?.floorPlan?.rooms?.[0]?.width
+  }), { timeout: 10_000 }).toBe(10)
+  await expect(saveStatus).toHaveText('Saved')
+
   expect(pageErrors).toEqual([])
 })

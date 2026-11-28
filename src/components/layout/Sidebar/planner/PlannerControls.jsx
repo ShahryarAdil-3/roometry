@@ -1,6 +1,7 @@
 // Planner tab controls for the sidebar.
 import ControlSection from '../ControlSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
+import { ROOM_TYPES, resolveRoomColor } from '@/config/roomTypes'
 
 export default function PlannerControls({
   floorPlan,
@@ -21,6 +22,7 @@ export default function PlannerControls({
   moveRoom,
   updateRoom,
   removeRoom,
+  duplicateRoom,
   setSelectedRoomDimensions,
   setCameraMode,
   setUiMode,
@@ -36,7 +38,7 @@ export default function PlannerControls({
         title="Workspace"
         icon="workspace"
         defaultOpen
-        hint="1m grid is fixed to keep planning precise."
+        hint="The grid is 1 m; edits snap to the step you set below."
       >
         <div className="inline-row inline-row-3">
           <label>
@@ -182,13 +184,65 @@ export default function PlannerControls({
               />
             </label>
 
+            <div className="inline-row inline-row-2">
+              <label>
+                Room Type
+                <select
+                  value={selectedRoom.type}
+                  onChange={(e) => updateRoom(selectedRoom.id, { type: e.target.value })}
+                >
+                  {Object.entries(ROOM_TYPES).map(([value, meta]) => (
+                    <option key={value} value={value}>
+                      {meta.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Floor Colour
+                <span className="room-color-row">
+                  <input
+                    type="color"
+                    value={resolveRoomColor(selectedRoom)}
+                    aria-label="Room floor colour"
+                    onChange={(e) => updateRoom(selectedRoom.id, { color: e.target.value })}
+                  />
+                  {selectedRoom.color ? (
+                    <button
+                      type="button"
+                      className="room-color-reset"
+                      onClick={() => updateRoom(selectedRoom.id, { color: null })}
+                    >
+                      Use type colour
+                    </button>
+                  ) : (
+                    <span className="room-color-hint">Type default</span>
+                  )}
+                </span>
+              </label>
+            </div>
+
+            <label>
+              Room Notes
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={selectedRoom.notes ?? ''}
+                placeholder="Measurements, layout ideas, reminders…"
+                onChange={(e) => updateRoom(selectedRoom.id, { notes: e.target.value })}
+              />
+              <span className="subtle-note room-notes-count">
+                {(selectedRoom.notes ?? '').length}/500
+              </span>
+            </label>
+
             <div className="inline-row">
               <label>
                 Width (m)
                 <input
                   type="number"
                   min="1"
-                  step="1"
+                  step="0.1"
                   value={selectedRoom.width}
                   onChange={(e) => setSelectedRoomDimensions({ width: Number(e.target.value) })}
                 />
@@ -198,7 +252,7 @@ export default function PlannerControls({
                 <input
                   type="number"
                   min="1"
-                  step="1"
+                  step="0.1"
                   value={selectedRoom.depth}
                   onChange={(e) => setSelectedRoomDimensions({ depth: Number(e.target.value) })}
                 />
@@ -220,7 +274,7 @@ export default function PlannerControls({
                 Origin X
                 <input
                   type="number"
-                  step="1"
+                  step="0.1"
                   value={selectedRoom.x}
                   onChange={(e) => updateRoom(selectedRoom.id, { x: Number(e.target.value) })}
                 />
@@ -229,7 +283,7 @@ export default function PlannerControls({
                 Origin Z
                 <input
                   type="number"
-                  step="1"
+                  step="0.1"
                   value={selectedRoom.z}
                   onChange={(e) => updateRoom(selectedRoom.id, { z: Number(e.target.value) })}
                 />
@@ -262,10 +316,16 @@ export default function PlannerControls({
                   Visualize
                 </span>
               </button>
-              <button type="button" onClick={() => removeRoom(selectedRoom.id)}>
-                Remove Room
+              <button type="button" onClick={() => duplicateRoom(selectedRoom.id)}>
+                <span className="icon-label">
+                  <ControlIcon name="copy" size={14} />
+                  Duplicate
+                </span>
               </button>
             </div>
+            <button type="button" onClick={() => removeRoom(selectedRoom.id)}>
+              Remove Room
+            </button>
 
             <div className="nudge-grid">
               <span className="icon-label">

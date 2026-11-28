@@ -33,8 +33,9 @@ npm test         # Playwright desktop regression tests
 
 For the browser tests, install Chromium once with `npx playwright install chromium`.
 Playwright starts Vite automatically and checks the auth redirect, desktop-width
-notice, guest create/save/reload flow, v6-to-v7 scene migration, and live 2D/3D
-canvases at a 1440 px viewport.
+notice, guest create/save/reload flow, v6→v8 and v7→v8 scene migrations, room
+metadata and snapping, undo/redo coalescing, duplicate-room placement, shortcut
+help, autosave, and live 2D/3D canvases at a 1440 px viewport.
 
 ### Firebase configuration
 
@@ -93,9 +94,17 @@ Check the currently deployed rules first — older `rooms` documents without a
   locally in the browser; images are not uploaded to Firebase.
 - **Editor** — `/app` or `/app/:projectId`. The left panel holds layer and scene
   controls, the canvas toggles between the 2D planner and the 3D view, and the
-  right panel edits the selected room. Saves write the whole floor plan plus the
-  3D snapshot; loading prefers the snapshot and falls back to the legacy
-  top-level `floorPlan` field.
+  right panel edits the selected room. Rooms carry a type, floor colour and
+  free-text notes; the type sets the default colour and icon in the 2D plan.
+  Saves write the whole floor plan plus the 3D snapshot; loading prefers the
+  snapshot and falls back to the legacy top-level `floorPlan` field.
+- **Editing conveniences** — Undo/Redo cover document edits within the current
+  session (50 steps, with quick drags and typing bursts grouped into one step).
+  Existing projects autosave 1.5 s after the last change; the header shows
+  Saved / Unsaved changes / Saving… / Save failed. `Ctrl/Cmd+S` saves,
+  `Ctrl/Cmd+Z` undoes, `Ctrl/Cmd+Shift+Z` (or `Ctrl+Y`) redoes, and `?` opens
+  the full shortcut reference. `Duplicate` copies the selected room into free
+  adjacent space.
 
 ## Project layout
 
@@ -118,8 +127,13 @@ src/
 - **Floor plan is the source of truth.** `floorPlan.rooms[]` is the only stored
   room geometry. The 3D view reads the selected room through the
   `useActiveRoom` selector, so there is no mirrored room copy that can drift
-  out of sync. Persisted state from older versions is migrated to version 7 and
-  the obsolete `room` field is discarded on load.
+  out of sync. Persisted scene state migrates to version 8: rooms gain `type`,
+  `color` and `notes` defaults, the obsolete `room` field is discarded, and
+  saved geometry is preserved. Undo history, the dirty revision counters and
+  in-progress drags are intentionally session-only and are not persisted.
+- **Snapping is step-based.** The visible grid is 1 m, while room moves and
+  resizes quantize to the configured snap step (0.1 m by default, 0.01 m when
+  snapping is off). Legacy integer geometry is preserved during migration.
 - **Canvas code splitting.** The editor route and both canvases are
   `React.lazy` imports. Only the 3D scene chunk contains three.js, and it is
   fetched the first time the 3D view opens.
@@ -137,6 +151,11 @@ src/
   remain connected, while skewed photos, furniture-heavy scans and faint walls
   need contrast adjustment or manual correction.
 - Windows narrower than 1024 px show a notice rather than a compact layout.
+- Autosave only runs for projects that already exist. A brand-new guest or cloud
+  project needs one manual save first, because saving is also what creates the
+  project record.
+- Undo history is capped at 50 steps and cleared on reload or project switch;
+  it is not shared between tabs.
 - `npm run build` transpiles TypeScript but does not type-check it; run
   `npm run typecheck` separately.
 

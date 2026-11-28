@@ -1,6 +1,35 @@
 // Render rooms and resize handles.
+import {
+  Archive,
+  Bath,
+  BedDouble,
+  Briefcase,
+  CookingPot,
+  DoorOpen,
+  Shapes,
+  Sofa,
+  Utensils,
+} from 'lucide-react'
+import {
+  DEFAULT_ROOM_TYPE,
+  ROOM_TYPES,
+  isRoomType,
+  resolveRoomColor,
+} from '@/config/roomTypes'
 
 const RESIZE_HANDLES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
+const ROOM_ICONS = {
+  living: Sofa,
+  bedroom: BedDouble,
+  kitchen: CookingPot,
+  bathroom: Bath,
+  dining: Utensils,
+  office: Briefcase,
+  hallway: DoorOpen,
+  storage: Archive,
+  other: Shapes,
+}
 
 export default function RoomsLayer({
   rooms,
@@ -19,6 +48,9 @@ export default function RoomsLayer({
     }
 
     const topLeft = toScreenFromWorld({ x: room.x, z: room.z }, canvasRect, pixelsPerMeter, view)
+    const type = isRoomType(room.type) ? room.type : DEFAULT_ROOM_TYPE
+    const Icon = ROOM_ICONS[type]
+    const hasNotes = typeof room.notes === 'string' && room.notes.trim().length > 0
 
     return (
       <button
@@ -30,15 +62,23 @@ export default function RoomsLayer({
           top: `${topLeft.y}px`,
           width: `${room.width * pixelsPerMeter * view.zoom}px`,
           height: `${room.depth * pixelsPerMeter * view.zoom}px`,
+          '--room-color': resolveRoomColor(room),
         }}
+        data-room-type={type}
+        data-has-notes={hasNotes ? 'true' : undefined}
+        aria-pressed={room.id === selectedRoomId}
+        aria-label={`Select ${room.name} (${ROOM_TYPES[type].label}), ${room.width.toFixed(1)} by ${room.depth.toFixed(1)} metres${hasNotes ? ', has notes' : ''}`}
         onClick={(event) => {
           event.stopPropagation()
           onSelectRoom(room.id)
         }}
         onPointerDown={(event) => onBeginDrag(event, room)}
-        title={`${room.name}: ${room.width.toFixed(1)}m x ${room.depth.toFixed(1)}m`}
+        title={`${room.name} · ${ROOM_TYPES[type].label}: ${room.width.toFixed(1)}m x ${room.depth.toFixed(1)}m`}
       >
-        <span>{room.name}</span>
+        <span className="room-rect-name">
+          <Icon size={12} aria-hidden="true" />
+          {room.name}
+        </span>
         <small>
           {room.width.toFixed(1)}m x {room.depth.toFixed(1)}m
         </small>

@@ -1,5 +1,13 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import {
+  DEFAULT_ROOM_TYPE,
+  isRoomType,
+  normalizeRoomColor,
+  type RoomType,
+} from '../config/roomTypes'
+
+export type { RoomType }
 
 export type WallKey = 'north' | 'south' | 'east' | 'west'
 export type CameraMode = 'orbit' | 'top' | 'firstPerson'
@@ -23,6 +31,9 @@ export interface FloorPlanRoom {
   height: number
   wallThickness: number
   doors: RoomDoor[]
+  type: RoomType
+  color: string | null
+  notes: string
 }
 
 export interface FloorPlanCanvas {
@@ -98,6 +109,41 @@ interface SceneData {
   }
 }
 
+interface SceneDocument {
+  walls: Record<WallKey, WallState>
+  floor: MaterialState
+  ceiling: MaterialState
+  furniture: FurnitureItem[]
+  floorPlan: {
+    rooms: FloorPlanRoom[]
+    canvas: FloorPlanCanvas
+  }
+}
+
+export interface HistoryState {
+  past: SceneDocument[]
+  future: SceneDocument[]
+  groupKey: string | null
+  groupAt: number
+}
+
+interface SceneExtras {
+  history: HistoryState
+  documentRevision: number
+  lastSavedRevision: number
+}
+
+export type NewRoomInput = Omit<
+  FloorPlanRoom,
+  'id' | 'name' | 'doors' | 'type' | 'color' | 'notes'
+> & {
+  id?: string
+  name?: string
+  type?: RoomType
+  color?: string | null
+  notes?: string
+}
+
 interface SceneActions {
   setWall: (wall: WallKey, patch: Partial<WallState>) => void
   setFloorMaterial: (patch: Partial<MaterialState>) => void
@@ -112,7 +158,8 @@ interface SceneActions {
   setCanvasSettings: (patch: Partial<FloorPlanCanvas>) => void
   setSnapSettings: (patch: { enabled?: boolean; step?: number }) => void
   clearConstraintMessage: () => void
-  createRoom: (room: Omit<FloorPlanRoom, 'id' | 'name' | 'doors'> & { id?: string; name?: string }) => string | null
+  createRoom: (room: NewRoomInput) => string | null
+  duplicateRoom: (roomId: string) => string | null
   moveRoom: (roomId: string, nextX: number, nextZ: number) => boolean
   updateRoom: (roomId: string, patch: Partial<Omit<FloorPlanRoom, 'id' | 'doors'>>) => void
   removeRoom: (roomId: string) => void
@@ -120,10 +167,14 @@ interface SceneActions {
   setSelectedRoomDimensions: (patch: Partial<Pick<FloorPlanRoom, 'width' | 'depth' | 'height'>>) => void
   upsertDoor: (roomId: string, door: Omit<RoomDoor, 'id'> & { id?: string }) => void
   removeDoor: (roomId: string, doorId: string) => void
+  undo: () => void
+  redo: () => void
+  clearHistory: () => void
+  markSaved: (revision: number) => void
   resetScene: () => void
 }
 
-export type SceneState = SceneData & SceneActions
+export type SceneState = SceneData & SceneExtras & SceneActions
 
 const cameraPresets: Record<CameraMode, CameraPreset> = {
   orbit: {
@@ -163,17 +214,53 @@ const MIN_PIXELS_PER_METER = 16
 const MAX_PIXELS_PER_METER = 140
 const MIN_SNAP_STEP = 0.01
 const MAX_SNAP_STEP = 1
-const GRID_UNIT_METERS = 1
+const DEFAULT_SNAP_STEP = 0.1
+const HISTORY_LIMIT = 50
+const HISTORY_GROUP_WINDOW_MS = 900
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const toFinite = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback)
 const clampFinite = (value: number, fallback: number, min: number, max: number) =>
   clamp(toFinite(value, fallback), min, max)
-const snapToGrid = (value: number) => Math.round(value / GRID_UNIT_METERS) * GRID_UNIT_METERS
+const roundToStep = (value: number, step: number) => {
+  const safeStep = Math.max(MIN_SNAP_STEP, step)
+  return Number((Math.round(value / safeStep) * safeStep).toFixed(4))
+}
+const effectiveSnapStep = (state: Pick<SceneState, 'floorPlan'>) =>
+  state.floorPlan.snapEnabled
+    ? clampFinite(state.floorPlan.snapStep, DEFAULT_SNAP_STEP, MIN_SNAP_STEP, MAX_SNAP_STEP)
+    : MIN_SNAP_STEP
+// Kept only for migrating old saved geometry, which was stored on whole metres.
+const legacySnapToMeter = (value: number) => Math.round(value)
 
-const sanitizeRoomDimensions = (room: Pick<FloorPlanRoom, 'width' | 'depth' | 'height'>) => ({
-  width: Math.max(MIN_ROOM_WIDTH, snapToGrid(clampFinite(room.width, MIN_ROOM_WIDTH, MIN_ROOM_WIDTH, 1000))),
-  depth: Math.max(MIN_ROOM_DEPTH, snapToGrid(clampFinite(room.depth, MIN_ROOM_DEPTH, MIN_ROOM_DEPTH, 1000))),
+export const normalizeRoom = (room: Partial<FloorPlanRoom>): FloorPlanRoom => ({
+  ...room,
+  id: room.id ?? `room-${Date.now()}`,
+  name: room.name ?? 'Room',
+  x: room.x ?? 0,
+  z: room.z ?? 0,
+  width: room.width ?? 4,
+  depth: room.depth ?? 4,
+  height: room.height ?? 2.7,
+  wallThickness: room.wallThickness ?? 0.15,
+  doors: Array.isArray(room.doors) ? room.doors : [],
+  type: isRoomType(room.type) ? room.type : DEFAULT_ROOM_TYPE,
+  color: normalizeRoomColor(room.color),
+  notes: typeof room.notes === 'string' ? room.notes.slice(0, 500) : '',
+})
+
+const sanitizeRoomDimensions = (
+  room: Pick<FloorPlanRoom, 'width' | 'depth' | 'height'>,
+  step = DEFAULT_SNAP_STEP,
+) => ({
+  width: Math.max(
+    MIN_ROOM_WIDTH,
+    roundToStep(clampFinite(room.width, MIN_ROOM_WIDTH, MIN_ROOM_WIDTH, 1000), step),
+  ),
+  depth: Math.max(
+    MIN_ROOM_DEPTH,
+    roundToStep(clampFinite(room.depth, MIN_ROOM_DEPTH, MIN_ROOM_DEPTH, 1000), step),
+  ),
   height: clampFinite(room.height, MIN_ROOM_HEIGHT, MIN_ROOM_HEIGHT, 1000),
 })
 
@@ -233,6 +320,78 @@ const validateRoomPlacement = (
 
   return null
 }
+
+const createEmptyHistory = (): HistoryState => ({
+  past: [],
+  future: [],
+  groupKey: null,
+  groupAt: 0,
+})
+
+const captureDocument = (
+  state: Pick<SceneState, 'walls' | 'floor' | 'ceiling' | 'furniture' | 'floorPlan'>,
+): SceneDocument =>
+  JSON.parse(
+    JSON.stringify({
+      walls: state.walls,
+      floor: state.floor,
+      ceiling: state.ceiling,
+      furniture: state.furniture,
+      floorPlan: {
+        rooms: state.floorPlan.rooms,
+        canvas: state.floorPlan.canvas,
+      },
+    }),
+  )
+
+const recordHistory = (state: SceneState, groupKey: string | null = null) => {
+  const now = Date.now()
+  const continuesGroup =
+    groupKey !== null &&
+    state.history.groupKey === groupKey &&
+    now - state.history.groupAt <= HISTORY_GROUP_WINDOW_MS
+
+  if (continuesGroup) {
+    return {
+      history: { ...state.history, groupAt: now },
+      documentRevision: state.documentRevision + 1,
+    }
+  }
+
+  return {
+    history: {
+      past: [...state.history.past, captureDocument(state)].slice(-HISTORY_LIMIT),
+      future: [],
+      groupKey,
+      groupAt: now,
+    },
+    documentRevision: state.documentRevision + 1,
+  }
+}
+
+const reconcileSelection = (rooms: FloorPlanRoom[], selectedRoomId: string | null) => {
+  if (selectedRoomId && rooms.some((room) => room.id === selectedRoomId)) {
+    return selectedRoomId
+  }
+  return rooms[0]?.id ?? null
+}
+
+const restoreDocument = (state: SceneState, document: SceneDocument) => ({
+  walls: document.walls,
+  floor: document.floor,
+  ceiling: document.ceiling,
+  furniture: document.furniture,
+  floorPlan: {
+    ...state.floorPlan,
+    rooms: document.floorPlan.rooms,
+    canvas: document.floorPlan.canvas,
+    selectedRoomId: reconcileSelection(
+      document.floorPlan.rooms,
+      state.floorPlan.selectedRoomId,
+    ),
+    constraintMessage: null,
+  },
+})
 
 const doorOffsetLimit = (room: FloorPlanRoom, wall: WallKey, doorWidth: number) => {
   const span = wall === 'north' || wall === 'south' ? room.width : room.depth
@@ -321,6 +480,9 @@ const createInitialState = (
   get: () => SceneState,
 ): SceneState => ({
   ...createInitialSceneData(),
+  history: createEmptyHistory(),
+  documentRevision: 0,
+  lastSavedRevision: 0,
 
   setWall: (wall, patch) =>
     set((state) => {
@@ -341,6 +503,7 @@ const createInitialState = (
           ...state.walls,
           [wall]: nextWall,
         },
+        ...recordHistory(state, `wall:${wall}:${Object.keys(patch).sort().join(',')}`),
       }
     }),
 
@@ -356,7 +519,10 @@ const createInitialState = (
         return state
       }
 
-      return { floor: nextFloor }
+      return {
+        floor: nextFloor,
+        ...recordHistory(state, `material:floor:${Object.keys(patch).sort().join(',')}`),
+      }
     }),
 
   setCeilingMaterial: (patch) =>
@@ -371,7 +537,10 @@ const createInitialState = (
         return state
       }
 
-      return { ceiling: nextCeiling }
+      return {
+        ceiling: nextCeiling,
+        ...recordHistory(state, `material:ceiling:${Object.keys(patch).sort().join(',')}`),
+      }
     }),
 
   addFurniture: (item) =>
@@ -383,6 +552,7 @@ const createInitialState = (
           roomId: item.roomId ?? state.floorPlan.selectedRoomId ?? null,
         },
       ],
+      ...recordHistory(state),
     })),
 
   setFurniturePlacement: (placement) =>
@@ -400,7 +570,13 @@ const createInitialState = (
       const nextFurniture = [...state.furniture]
       nextFurniture[index] = { ...nextFurniture[index], ...patch }
 
-      return { furniture: nextFurniture }
+      return {
+        furniture: nextFurniture,
+        ...recordHistory(
+          state,
+          `furniture:update:${id}:${Object.keys(patch).sort().join(',')}`,
+        ),
+      }
     }),
 
   removeFurniture: (id) =>
@@ -410,7 +586,10 @@ const createInitialState = (
         return state
       }
 
-      return { furniture: nextFurniture }
+      return {
+        furniture: nextFurniture,
+        ...recordHistory(state),
+      }
     }),
 
   setCameraMode: (mode) =>
@@ -498,6 +677,7 @@ const createInitialState = (
           rooms: nextRooms,
           constraintMessage: null,
         },
+        ...recordHistory(state, `canvas:${Object.keys(patch).sort().join(',')}`),
       }
     }),
 
@@ -545,18 +725,22 @@ const createInitialState = (
     const roomId = room.id ?? `room-${Date.now()}`
     let canCreate = false
     set((state) => {
+      const step = effectiveSnapStep(state)
       const name = room.name ?? `Room ${state.floorPlan.rooms.length + 1}`
-      const dimensions = sanitizeRoomDimensions(room)
+      const dimensions = sanitizeRoomDimensions(room, step)
       const candidateRoom: FloorPlanRoom = {
         id: roomId,
         name,
-        x: snapToGrid(room.x),
-        z: snapToGrid(room.z),
+        x: roundToStep(toFinite(room.x, 0), step),
+        z: roundToStep(toFinite(room.z, 0), step),
         width: dimensions.width,
         depth: dimensions.depth,
         height: dimensions.height,
-        wallThickness: Math.max(room.wallThickness, 0.05),
+        wallThickness: Math.max(room.wallThickness ?? 0.12, 0.05),
         doors: [],
+        type: isRoomType(room.type) ? room.type : DEFAULT_ROOM_TYPE,
+        color: normalizeRoomColor(room.color),
+        notes: typeof room.notes === 'string' ? room.notes.slice(0, 500) : '',
       }
 
       const nextRoom = clampRoomToCanvas(candidateRoom, state.floorPlan.canvas)
@@ -583,10 +767,82 @@ const createInitialState = (
           selectedRoomId: roomId,
           constraintMessage: null,
         },
+        ...recordHistory(state),
       }
     })
 
     return canCreate ? roomId : null
+  },
+
+  duplicateRoom: (roomId) => {
+    const sourceRoom = get().floorPlan.rooms.find((room) => room.id === roomId)
+    if (!sourceRoom) {
+      return null
+    }
+
+    const newRoomId = `room-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    let created = false
+
+    set((state) => {
+      const candidates = [
+        { x: sourceRoom.x + sourceRoom.width, z: sourceRoom.z },
+        { x: sourceRoom.x, z: sourceRoom.z + sourceRoom.depth },
+        { x: sourceRoom.x - sourceRoom.width, z: sourceRoom.z },
+        { x: sourceRoom.x, z: sourceRoom.z - sourceRoom.depth },
+      ]
+
+      const placement = candidates.find(
+        (candidate) =>
+          !validateRoomPlacement(
+            { ...sourceRoom, ...candidate, id: newRoomId },
+            state.floorPlan.rooms,
+            state.floorPlan.canvas,
+          ),
+      )
+
+      if (!placement) {
+        return {
+          floorPlan: {
+            ...state.floorPlan,
+            constraintMessage: `No free space beside ${sourceRoom.name}. Move the surrounding rooms first.`,
+          },
+        }
+      }
+
+      const existingNames = new Set(state.floorPlan.rooms.map((room) => room.name))
+      let name = `${sourceRoom.name} copy`
+      let suffix = 2
+      while (existingNames.has(name)) {
+        name = `${sourceRoom.name} copy ${suffix}`
+        suffix += 1
+      }
+
+      const stamp = Date.now()
+      const nextRoom: FloorPlanRoom = {
+        ...sourceRoom,
+        ...placement,
+        id: newRoomId,
+        name,
+        doors: sourceRoom.doors.map((door, index) => ({
+          ...door,
+          id: `${door.wall}-door-${stamp}-${index}`,
+        })),
+      }
+
+      created = true
+
+      return {
+        floorPlan: {
+          ...state.floorPlan,
+          rooms: [...state.floorPlan.rooms, nextRoom],
+          selectedRoomId: newRoomId,
+          constraintMessage: null,
+        },
+        ...recordHistory(state),
+      }
+    })
+
+    return created ? newRoomId : null
   },
 
   moveRoom: (roomId, nextX, nextZ) => {
@@ -598,11 +854,12 @@ const createInitialState = (
       }
 
       const currentRoom = state.floorPlan.rooms[roomIndex]
+      const step = effectiveSnapStep(state)
       const nextRoom = clampRoomToCanvas(
         {
           ...currentRoom,
-          x: snapToGrid(nextX),
-          z: snapToGrid(nextZ),
+          x: roundToStep(toFinite(nextX, currentRoom.x), step),
+          z: roundToStep(toFinite(nextZ, currentRoom.z), step),
         },
         state.floorPlan.canvas,
       )
@@ -622,10 +879,15 @@ const createInitialState = (
         }
       }
 
+      moved = nextRoom.x !== currentRoom.x || nextRoom.z !== currentRoom.z
+      if (!moved) {
+        return state.floorPlan.constraintMessage
+          ? { floorPlan: { ...state.floorPlan, constraintMessage: null } }
+          : state
+      }
+
       const nextRooms = [...state.floorPlan.rooms]
       nextRooms[roomIndex] = nextRoom
-
-      moved = nextRoom.x !== currentRoom.x || nextRoom.z !== currentRoom.z
 
       return {
         floorPlan: {
@@ -633,6 +895,7 @@ const createInitialState = (
           rooms: nextRooms,
           constraintMessage: null,
         },
+        ...recordHistory(state, `move:${roomId}`),
       }
     })
 
@@ -647,16 +910,33 @@ const createInitialState = (
       }
 
       const currentRoom = state.floorPlan.rooms[roomIndex]
+      const step = effectiveSnapStep(state)
       const merged = { ...currentRoom, ...patch }
-      const dimensions = sanitizeRoomDimensions(merged)
+      const sanitizeDimension = (value: number, fallback: number, minimum: number) =>
+        Math.max(minimum, roundToStep(clampFinite(value, fallback, minimum, 1000), step))
       const roomBeforeClamp: FloorPlanRoom = {
         ...merged,
-        x: snapToGrid(merged.x),
-        z: snapToGrid(merged.z),
-        width: dimensions.width,
-        depth: dimensions.depth,
-        height: dimensions.height,
-        wallThickness: Math.max(merged.wallThickness, 0.05),
+        x: 'x' in patch ? roundToStep(toFinite(merged.x, currentRoom.x), step) : currentRoom.x,
+        z: 'z' in patch ? roundToStep(toFinite(merged.z, currentRoom.z), step) : currentRoom.z,
+        width:
+          'width' in patch
+            ? sanitizeDimension(merged.width, currentRoom.width, MIN_ROOM_WIDTH)
+            : currentRoom.width,
+        depth:
+          'depth' in patch
+            ? sanitizeDimension(merged.depth, currentRoom.depth, MIN_ROOM_DEPTH)
+            : currentRoom.depth,
+        height:
+          'height' in patch
+            ? clampFinite(merged.height, currentRoom.height, MIN_ROOM_HEIGHT, 1000)
+            : currentRoom.height,
+        wallThickness: Math.max(toFinite(merged.wallThickness, currentRoom.wallThickness), 0.05),
+        type: isRoomType(merged.type) ? merged.type : currentRoom.type,
+        color: normalizeRoomColor(merged.color),
+        notes:
+          typeof merged.notes === 'string'
+            ? merged.notes.slice(0, 500)
+            : currentRoom.notes,
       }
 
       const nextRoom = clampRoomToCanvas(roomBeforeClamp, state.floorPlan.canvas)
@@ -675,16 +955,41 @@ const createInitialState = (
         }
       }
 
-      const impactedFurniture = state.furniture.filter((item) => item.roomId === roomId)
-      const outOfBoundsFurniture = impactedFurniture.find((item) => !isFurnitureInsideRoom(item, nextRoom))
-      if (outOfBoundsFurniture) {
-        return {
-          floorPlan: {
-            ...state.floorPlan,
-            constraintMessage:
-              `Resize blocked: ${outOfBoundsFurniture.type} would end up outside ${currentRoom.name}. Move furniture first.`,
-          },
+      const geometryChanged =
+        nextRoom.x !== currentRoom.x ||
+        nextRoom.z !== currentRoom.z ||
+        nextRoom.width !== currentRoom.width ||
+        nextRoom.depth !== currentRoom.depth ||
+        nextRoom.height !== currentRoom.height
+
+      if (geometryChanged) {
+        const impactedFurniture = state.furniture.filter((item) => item.roomId === roomId)
+        const outOfBoundsFurniture = impactedFurniture.find(
+          (item) => !isFurnitureInsideRoom(item, nextRoom),
+        )
+        if (outOfBoundsFurniture) {
+          return {
+            floorPlan: {
+              ...state.floorPlan,
+              constraintMessage:
+                `Resize blocked: ${outOfBoundsFurniture.type} would end up outside ${currentRoom.name}. Move furniture first.`,
+            },
+          }
         }
+      }
+
+      const unchanged =
+        !geometryChanged &&
+        nextRoom.name === currentRoom.name &&
+        nextRoom.type === currentRoom.type &&
+        nextRoom.color === currentRoom.color &&
+        nextRoom.notes === currentRoom.notes &&
+        nextRoom.wallThickness === currentRoom.wallThickness
+
+      if (unchanged) {
+        return state.floorPlan.constraintMessage
+          ? { floorPlan: { ...state.floorPlan, constraintMessage: null } }
+          : state
       }
 
       const nextRooms = [...state.floorPlan.rooms]
@@ -696,6 +1001,7 @@ const createInitialState = (
           rooms: nextRooms,
           constraintMessage: null,
         },
+        ...recordHistory(state, `room:${roomId}:${Object.keys(patch).sort().join(',')}`),
       }
     }),
 
@@ -719,6 +1025,7 @@ const createInitialState = (
           selectedRoomId: nextSelectedId,
           constraintMessage: null,
         },
+        ...recordHistory(state),
       }
     }),
 
@@ -781,6 +1088,7 @@ const createInitialState = (
           rooms: nextRooms,
           constraintMessage: null,
         },
+        ...recordHistory(state, `door:${roomId}:upsert`),
       }
     }),
 
@@ -809,19 +1117,75 @@ const createInitialState = (
           rooms: nextRooms,
           constraintMessage: null,
         },
+        ...recordHistory(state, `door:${roomId}:remove`),
       }
     }),
 
-  resetScene: () =>
+  undo: () =>
+    set((state) => {
+      if (state.history.past.length === 0) {
+        return state
+      }
+
+      const previous = state.history.past[state.history.past.length - 1]
+      const current = captureDocument(state)
+
+      return {
+        ...restoreDocument(state, previous),
+        history: {
+          past: state.history.past.slice(0, -1),
+          future: [...state.history.future, current].slice(-HISTORY_LIMIT),
+          groupKey: null,
+          groupAt: 0,
+        },
+        documentRevision: state.documentRevision + 1,
+      }
+    }),
+
+  redo: () =>
+    set((state) => {
+      if (state.history.future.length === 0) {
+        return state
+      }
+
+      const next = state.history.future[state.history.future.length - 1]
+      const current = captureDocument(state)
+
+      return {
+        ...restoreDocument(state, next),
+        history: {
+          past: [...state.history.past, current].slice(-HISTORY_LIMIT),
+          future: state.history.future.slice(0, -1),
+          groupKey: null,
+          groupAt: 0,
+        },
+        documentRevision: state.documentRevision + 1,
+      }
+    }),
+
+  clearHistory: () =>
     set(() => ({
+      history: createEmptyHistory(),
+      documentRevision: 0,
+      lastSavedRevision: 0,
+    })),
+
+  markSaved: (revision) =>
+    set((state) => ({
+      lastSavedRevision: Math.max(state.lastSavedRevision, revision),
+    })),
+
+  resetScene: () =>
+    set((state) => ({
       ...createInitialSceneData(),
+      ...recordHistory(state),
     })),
 })
 
 export const useSceneStore = create<SceneState>()(
   persist((set, get) => createInitialState(set, get), {
     name: 'roometry-scene',
-    version: 7,
+    version: 8,
     storage: createJSONStorage(() => localStorage),
     partialize: (state) => ({
       walls: state.walls,
@@ -852,12 +1216,24 @@ export const useSceneStore = create<SceneState>()(
       delete persistedFloorPlan.livePreview
       persisted.floorPlan = persistedFloorPlan
 
+      const mergedFloorPlan = {
+        ...currentState.floorPlan,
+        ...(persistedFloorPlan as Partial<SceneState['floorPlan']>),
+      }
+      const rooms = (Array.isArray(mergedFloorPlan.rooms) ? mergedFloorPlan.rooms : []).map(
+        normalizeRoom,
+      )
+
       return {
         ...currentState,
         ...(persisted as Partial<SceneState>),
+        history: currentState.history,
+        documentRevision: currentState.documentRevision,
+        lastSavedRevision: currentState.lastSavedRevision,
         floorPlan: {
-          ...currentState.floorPlan,
-          ...(persistedFloorPlan as Partial<SceneState['floorPlan']>),
+          ...mergedFloorPlan,
+          rooms,
+          selectedRoomId: reconcileSelection(rooms, mergedFloorPlan.selectedRoomId ?? null),
         },
       } as SceneState
     },
@@ -871,16 +1247,18 @@ export const useSceneStore = create<SceneState>()(
       const state = raw as Partial<SceneData>
       const initialFloorPlan = createInitialSceneData().floorPlan
 
-      const migratedRooms = state?.floorPlan?.rooms?.map((room, index) => ({
-        ...room,
-        name: room.name ?? `Room ${index + 1}`,
-        x: snapToGrid(room.x ?? 0),
-        z: snapToGrid(room.z ?? 0),
-        width: Math.max(MIN_ROOM_WIDTH, snapToGrid(room.width ?? MIN_ROOM_WIDTH)),
-        depth: Math.max(MIN_ROOM_DEPTH, snapToGrid(room.depth ?? MIN_ROOM_DEPTH)),
-        wallThickness: Math.max(room.wallThickness ?? 0.12, 0.05),
-        doors: Array.isArray(room.doors) ? room.doors : [],
-      }))
+      const migratedRooms = state?.floorPlan?.rooms?.map((room, index) =>
+        normalizeRoom({
+          ...room,
+          name: room.name ?? `Room ${index + 1}`,
+          x: legacySnapToMeter(room.x ?? 0),
+          z: legacySnapToMeter(room.z ?? 0),
+          width: Math.max(MIN_ROOM_WIDTH, legacySnapToMeter(room.width ?? MIN_ROOM_WIDTH)),
+          depth: Math.max(MIN_ROOM_DEPTH, legacySnapToMeter(room.depth ?? MIN_ROOM_DEPTH)),
+          wallThickness: Math.max(room.wallThickness ?? 0.12, 0.05),
+          doors: Array.isArray(room.doors) ? room.doors : [],
+        }),
+      )
 
       const migratedCanvas = sanitizeCanvas({
         width: state?.floorPlan?.canvas?.width ?? initialFloorPlan.canvas.width,
@@ -911,10 +1289,14 @@ export const useSceneStore = create<SceneState>()(
           snapEnabled: state?.floorPlan?.snapEnabled ?? initialFloorPlan.snapEnabled,
           snapStep: clamp(state?.floorPlan?.snapStep ?? initialFloorPlan.snapStep, MIN_SNAP_STEP, MAX_SNAP_STEP),
           constraintMessage: null,
-          selectedRoomId:
-            state?.floorPlan?.selectedRoomId ??
-            (migratedRooms && migratedRooms.length > 0 ? migratedRooms[0].id : null),
+          selectedRoomId: reconcileSelection(
+            migratedRooms ?? [],
+            state?.floorPlan?.selectedRoomId ?? null,
+          ),
         },
+        history: createEmptyHistory(),
+        documentRevision: 0,
+        lastSavedRevision: 0,
         cameraPresets,
       }
     },

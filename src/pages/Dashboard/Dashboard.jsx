@@ -29,6 +29,7 @@ import {
 import { auth, db } from '@appFirebase/firebase'
 import ThemeToggle from '@components/ThemeToggle'
 import FloorPlanImportModal from '@components/FloorPlanImportModal'
+import { DEFAULT_ROOM_TYPE } from '@/config/roomTypes'
 import './Dashboard.css'
 
 const getCreatedTime = (room) => {
@@ -724,7 +725,10 @@ function Dashboard() {
           depth: roomDepth,
           height: 2.7,
           wallThickness: 0.15,
-          doors: []
+          doors: [],
+          type: DEFAULT_ROOM_TYPE,
+          color: null,
+          notes: '',
         }],
         selectedRoomId: projectRoomId,
         uiMode: 'draw',
@@ -847,6 +851,9 @@ function Dashboard() {
       height: room.height ?? 2.7,
       wallThickness: room.wallThickness ?? 0.15,
       doors: [],
+      type: DEFAULT_ROOM_TYPE,
+      color: null,
+      notes: '',
     }))
 
     const canvasWidth = Math.max(Math.ceil(sourceWidth + margin * 2), 10)
