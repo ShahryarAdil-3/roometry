@@ -3,9 +3,10 @@ import type { ThreeEvent } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { DEFAULT_ROOM_DIMENSIONS, useActiveRoom, useSceneStore } from '../store/useSceneStore'
-import type { RoomDoor, WallKey } from '../store/useSceneStore'
+import type { RoomDoor, RoomWindow, WallKey } from '../store/useSceneStore'
 import FurnitureModel from '../components/canvas/3d/FurnitureModels'
 import { isSupportedTextureUrl } from '../utils/textureUrl'
+import { buildWallPieces } from '../utils/wallOpenings'
 
 const FALLBACK_TEXTURE =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGP4DwQACfsD/fteaysAAAAASUVORK5CYII='
@@ -21,14 +22,23 @@ interface SurfaceProps {
     onPointerDown?: (event: ThreeEvent<PointerEvent>) => void
 }
 
-interface WallWithDoorProps {
+interface WallWithOpeningsProps {
     wall: WallKey
     roomWidth: number
     roomDepth: number
     roomHeight: number
     color: string
     textureUrl?: string
-    door?: RoomDoor
+    doors: RoomDoor[]
+    windows: RoomWindow[]
+}
+
+interface PanelProps {
+    size: [number, number]
+    position: [number, number, number]
+    rotation: [number, number, number]
+    color: string
+    opacity?: number
 }
 
 interface RoomProps {
@@ -99,90 +109,158 @@ function Surface({
     )
 }
 
-function WallWithDoor({
+const FRAME_THICKNESS = 0.07
+const GLASS_COLOR = '#9ec9dd'
+
+const shadeColor = (color: string, factor: number) => {
+    if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+        return '#c9c2b4'
+    }
+
+    const value = parseInt(color.slice(1), 16)
+    const red = Math.round(((value >> 16) & 0xff) * factor)
+    const green = Math.round(((value >> 8) & 0xff) * factor)
+    const blue = Math.round((value & 0xff) * factor)
+
+    return `#${((red << 16) | (green << 8) | blue).toString(16).padStart(6, '0')}`
+}
+
+const wallRotation = (wall: WallKey): [number, number, number] =>
+    wall === 'north'
+        ? [0, 0, 0]
+        : wall === 'south'
+            ? [0, Math.PI, 0]
+            : wall === 'west'
+                ? [0, Math.PI / 2, 0]
+                : [0, -Math.PI / 2, 0]
+
+function Panel({ size, position, rotation, color, opacity = 1 }: PanelProps) {
+    const transparent = opacity < 1
+
+    return (
+        <mesh position={position} rotation={rotation} receiveShadow={!transparent}>
+            <planeGeometry args={size} />
+            <meshStandardMaterial
+                color={color}
+                transparent={transparent}
+                opacity={opacity}
+                roughness={transparent ? 0.08 : 0.65}
+                metalness={transparent ? 0.2 : 0.05}
+                side={THREE.DoubleSide}
+            />
+        </mesh>
+    )
+}
+
+interface WindowGlazingProps {
+    wall: WallKey
+    roomWidth: number
+    roomDepth: number
+    roomWindow: RoomWindow
+    frameColor: string
+}
+
+function WindowGlazing({ wall, roomWidth, roomDepth, roomWindow, frameColor }: WindowGlazingProps) {
+    const horizontal = wall === 'north' || wall === 'south'
+    const wallZ = wall === 'north' ? -roomDepth / 2 : roomDepth / 2
+    const wallX = wall === 'west' ? -roomWidth / 2 : roomWidth / 2
+    const rotation = wallRotation(wall)
+    const place = (along: number, y: number): [number, number, number] =>
+        horizontal ? [along, y, wallZ] : [wallX, y, along]
+
+    const innerWidth = Math.max(0.05, roomWindow.width - FRAME_THICKNESS * 2)
+    const innerHeight = Math.max(0.05, roomWindow.height - FRAME_THICKNESS * 2)
+    const centerY = roomWindow.sill + roomWindow.height / 2
+    const left = roomWindow.offset - roomWindow.width / 2 + FRAME_THICKNESS / 2
+    const right = roomWindow.offset + roomWindow.width / 2 - FRAME_THICKNESS / 2
+    const bottom = roomWindow.sill + FRAME_THICKNESS / 2
+    const top = roomWindow.sill + roomWindow.height - FRAME_THICKNESS / 2
+
+    const frames: { size: [number, number]; position: [number, number, number] }[] = [
+        { size: [roomWindow.width, FRAME_THICKNESS], position: place(roomWindow.offset, top) },
+        { size: [roomWindow.width, FRAME_THICKNESS], position: place(roomWindow.offset, bottom) },
+        { size: [FRAME_THICKNESS, innerHeight], position: place(left, centerY) },
+        { size: [FRAME_THICKNESS, innerHeight], position: place(right, centerY) },
+    ]
+
+    return (
+        <>
+            <Panel
+                size={[innerWidth, innerHeight]}
+                position={place(roomWindow.offset, centerY)}
+                rotation={rotation}
+                color={GLASS_COLOR}
+                opacity={0.32}
+            />
+            {frames.map((frame, index) => (
+                <Panel
+                    key={index}
+                    size={frame.size}
+                    position={frame.position}
+                    rotation={rotation}
+                    color={frameColor}
+                />
+            ))}
+        </>
+    )
+}
+
+function WallWithOpenings({
     wall,
     roomWidth,
     roomDepth,
     roomHeight,
     color,
     textureUrl,
-    door,
-}: WallWithDoorProps) {
-    const axisSpan = wall === 'north' || wall === 'south' ? roomWidth : roomDepth
-    const sideWidth = door ? Math.max((axisSpan - door.width) / 2, 0) : axisSpan
-    const headerHeight = door ? Math.max(roomHeight - door.height, 0) : 0
+    doors,
+    windows,
+}: WallWithOpeningsProps) {
+    const horizontal = wall === 'north' || wall === 'south'
+    const axisSpan = horizontal ? roomWidth : roomDepth
     const wallZ = wall === 'north' ? -roomDepth / 2 : roomDepth / 2
     const wallX = wall === 'west' ? -roomWidth / 2 : roomWidth / 2
-    const rotation: [number, number, number] =
-        wall === 'north'
-            ? [0, 0, 0]
-            : wall === 'south'
-                ? [0, Math.PI, 0]
-                : wall === 'west'
-                    ? [0, Math.PI / 2, 0]
-                    : [0, -Math.PI / 2, 0]
-
-    if (!door) {
-        return (
-            <Surface
-                size={wall === 'north' || wall === 'south' ? [roomWidth, roomHeight] : [roomDepth, roomHeight]}
-                position={
-                    wall === 'north' || wall === 'south'
-                        ? [0, roomHeight / 2, wallZ]
-                        : [wallX, roomHeight / 2, 0]
-                }
-                rotation={rotation}
-                color={color}
-                textureUrl={textureUrl}
-                repeat={[3, 1.5]}
-            />
-        )
-    }
+    const rotation = wallRotation(wall)
+    const wallDoors = doors.filter((door) => door.wall === wall)
+    const wallWindows = windows.filter((roomWindow) => roomWindow.wall === wall)
+    const pieces = buildWallPieces(axisSpan, roomHeight, [
+        ...wallDoors.map((door) => ({
+            offset: door.offset,
+            width: door.width,
+            bottom: 0,
+            top: Math.min(door.height, roomHeight),
+        })),
+        ...wallWindows.map((roomWindow) => ({
+            offset: roomWindow.offset,
+            width: roomWindow.width,
+            bottom: roomWindow.sill,
+            top: roomWindow.sill + roomWindow.height,
+        })),
+    ])
+    const frameColor = shadeColor(color, 0.8)
 
     return (
         <>
-            {sideWidth > 0 && (
+            {pieces.map((piece, index) => (
                 <Surface
-                    size={[sideWidth, roomHeight]}
-                    position={
-                        wall === 'north' || wall === 'south'
-                            ? [door.offset - (door.width / 2 + sideWidth / 2), roomHeight / 2, wallZ]
-                            : [wallX, roomHeight / 2, door.offset - (door.width / 2 + sideWidth / 2)]
-                    }
+                    key={`${wall}-piece-${index}`}
+                    size={[piece.width, piece.height]}
+                    position={horizontal ? [piece.x, piece.y, wallZ] : [wallX, piece.y, piece.x]}
                     rotation={rotation}
                     color={color}
                     textureUrl={textureUrl}
-                    repeat={[1.2, 1.5]}
+                    repeat={[Math.max(0.4, piece.width * 0.25), Math.max(0.3, piece.height * 0.5)]}
                 />
-            )}
-            {sideWidth > 0 && (
-                <Surface
-                    size={[sideWidth, roomHeight]}
-                    position={
-                        wall === 'north' || wall === 'south'
-                            ? [door.offset + (door.width / 2 + sideWidth / 2), roomHeight / 2, wallZ]
-                            : [wallX, roomHeight / 2, door.offset + (door.width / 2 + sideWidth / 2)]
-                    }
-                    rotation={rotation}
-                    color={color}
-                    textureUrl={textureUrl}
-                    repeat={[1.2, 1.5]}
+            ))}
+            {wallWindows.map((roomWindow) => (
+                <WindowGlazing
+                    key={roomWindow.id}
+                    wall={wall}
+                    roomWidth={roomWidth}
+                    roomDepth={roomDepth}
+                    roomWindow={roomWindow}
+                    frameColor={frameColor}
                 />
-            )}
-            {headerHeight > 0 && (
-                <Surface
-                    size={[door.width, headerHeight]}
-                    position={
-                        wall === 'north' || wall === 'south'
-                            ? [door.offset, door.height + headerHeight / 2, wallZ]
-                            : [wallX, door.height + headerHeight / 2, door.offset]
-                    }
-                    rotation={rotation}
-                    color={color}
-                    textureUrl={textureUrl}
-                    repeat={[1.2, 0.8]}
-                />
-            )}
+            ))}
         </>
     )
 }
@@ -216,8 +294,8 @@ export default function Room({
     const resolvedFloorTexture = floorTexture ?? floor.textureUrl
     const resolvedWallTexture = wallTexture ?? walls.north.textureUrl
     const doors = activeRoom?.doors ?? []
+    const windows = activeRoom?.windows ?? []
     const roomFurniture = furniture.filter((item) => item.roomId === activeRoom?.id)
-    const getDoor = (wall: WallKey) => doors.find((door) => door.wall === wall)
 
     return (
         <group>
@@ -240,47 +318,51 @@ export default function Room({
             />
 
             {walls.north.visible && (
-                <WallWithDoor
+                <WallWithOpenings
                     wall="north"
                     roomWidth={resolvedWidth}
                     roomDepth={resolvedDepth}
                     roomHeight={resolvedHeight}
                     color={wallColor ?? walls.north.color ?? resolvedWallColor}
                     textureUrl={wallTexture ?? walls.north.textureUrl ?? resolvedWallTexture}
-                    door={getDoor('north')}
+                    doors={doors}
+                    windows={windows}
                 />
             )}
             {walls.south.visible && (
-                <WallWithDoor
+                <WallWithOpenings
                     wall="south"
                     roomWidth={resolvedWidth}
                     roomDepth={resolvedDepth}
                     roomHeight={resolvedHeight}
                     color={wallColor ?? walls.south.color ?? resolvedWallColor}
                     textureUrl={wallTexture ?? walls.south.textureUrl ?? resolvedWallTexture}
-                    door={getDoor('south')}
+                    doors={doors}
+                    windows={windows}
                 />
             )}
             {walls.west.visible && (
-                <WallWithDoor
+                <WallWithOpenings
                     wall="west"
                     roomWidth={resolvedWidth}
                     roomDepth={resolvedDepth}
                     roomHeight={resolvedHeight}
                     color={wallColor ?? walls.west.color ?? resolvedWallColor}
                     textureUrl={wallTexture ?? walls.west.textureUrl ?? resolvedWallTexture}
-                    door={getDoor('west')}
+                    doors={doors}
+                    windows={windows}
                 />
             )}
             {walls.east.visible && (
-                <WallWithDoor
+                <WallWithOpenings
                     wall="east"
                     roomWidth={resolvedWidth}
                     roomDepth={resolvedDepth}
                     roomHeight={resolvedHeight}
                     color={wallColor ?? walls.east.color ?? resolvedWallColor}
                     textureUrl={wallTexture ?? walls.east.textureUrl ?? resolvedWallTexture}
-                    door={getDoor('east')}
+                    doors={doors}
+                    windows={windows}
                 />
             )}
 

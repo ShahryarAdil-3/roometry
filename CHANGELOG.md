@@ -1,5 +1,38 @@
 # Changelog
 
+## M4 — 3D window openings and glazing (2026-11-29)
+
+### Added: window cut-outs in the 3D room
+- The 3D room walls are now assembled from solid panels around every door and
+  window on that wall. A window cuts a real hole (wall below the sill and above
+  the header) and gets a four-strip frame with a translucent glass pane. Door
+  headers and side panels keep their previous proportions, and every door on a
+  wall now renders (previously only the first matching door was found).
+- The panel math is a pure helper: columns are split at opening edges,
+  overlapping openings are unioned per column, and openings outside the wall
+  are ignored. No new dependency and no schema change — rooms have carried
+  `windows` since persist v9, so saved projects gain 3D glazing immediately.
+- Files: `src/utils/wallOpenings.ts` (new), `src/scenes/Room.tsx`,
+  `tests/wall-openings.spec.ts` (new)
+
+### Verification
+- Two browser tests cover panel splitting around a door plus a window
+  (panel count, remaining area, headers and sill) and unioning of overlapping
+  openings while ignoring out-of-bounds offsets.
+- Full suite: 14 Playwright tests pass. The guest flow renders the 3D view with
+  a window on the wall and asserts no page errors.
+- Visual checks in Chromium: exterior orbit views of south/east windows, and a
+  first-person interior view showing the north door opening and a framed window
+  on the same wall.
+- `npm run lint`, `npm run typecheck`, `npx playwright test` and
+  `npm run build` pass. Nothing was committed or deployed.
+
+### Known limitations
+- Glazing is a single translucent pane with a static frame; there are no
+  mullions, openable sashes, thickness or reflections.
+- First-person collision is wall-based, so windows do not create pass-through
+  gaps (doors do).
+
 ## M3 — 2D plan export (SVG + PNG) (2026-11-29)
 
 ### Added: export dialog and downloads

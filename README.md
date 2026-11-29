@@ -36,8 +36,8 @@ Playwright starts Vite automatically and checks the auth redirect, desktop-width
 notice, guest create/save/reload flow, v6→v9 scene migrations, room metadata and
 snapping, undo/redo coalescing, duplicate-room placement, shortcut help,
 autosave, door/window rendering and persistence in the 2D plan, live
-area/perimeter text, the SVG/PNG plan export downloads, and live 2D/3D canvases
-at a 1440 px viewport.
+area/perimeter text, the SVG/PNG plan export downloads, 3D wall openings and
+window glazing, and live 2D/3D canvases at a 1440 px viewport.
 
 ### Firebase configuration
 
@@ -102,7 +102,8 @@ Check the currently deployed rules first — older `rooms` documents without a
   free-text notes; the type sets the default colour and icon in the 2D plan.
   The 2D plan draws wall outlines, door swings, window bands, alignment guides
   and furniture footprints, with live area/perimeter readouts. Doors and windows
-  are configured per wall in the Planner panel. **Export** in the 2D header
+  are configured per wall in the Planner panel; the 3D room mirrors them with
+  openings and window glazing. **Export** in the 2D header
   previews a print-ready sheet and downloads it as SVG or PNG. Saves write the
   whole floor plan plus the 3D snapshot; loading prefers the snapshot and clamps
   rooms into the current canvas so legacy projects stay visible.
@@ -148,6 +149,9 @@ src/
   (rooms, doors, windows, furniture, title block, scale bar, north arrow); PNG
   export rasterizes that SVG through an image and a canvas capped at 2400 px.
   No network calls or extra dependencies.
+- **3D wall openings.** `buildWallPieces` splits each wall into solid panels at
+  door and window edges (unions overlaps, ignores out-of-bounds offsets), so
+  the 3D room shows real openings; window panes and frames are added on top.
 - **Snapping is step-based.** The visible grid is 1 m, while room moves and
   resizes quantize to the configured snap step (0.1 m by default, 0.01 m when
   snapping is off). Legacy integer geometry is preserved during migration.
@@ -162,8 +166,10 @@ src/
 - Signed-in cloud saves have not been exercised against a dedicated test account
   in this environment; guest save/load is verified.
 - The 3D scene renders the selected room only, not the whole multi-room plan.
-- Windows are 2D-only: the 3D room still cuts door openings but has no window
-  cut-outs or glazing.
+- Windows are no longer 2D-only: the 3D walls cut door and window openings and
+  draw a frameless glazing pane inside a four-strip frame. Glazing is a single
+  translucent pane (no openable sashes or reflections), and first-person
+  collision remains wall-based, so only doors create pass-through gaps.
 - The dashboard keeps its light palette when the app theme is dark (pre-existing).
 - Plan export is a static paper-style sheet: no grid, rulers or selection, and
   always the light palette. PNG is capped at 2400 px on the long edge; use SVG
