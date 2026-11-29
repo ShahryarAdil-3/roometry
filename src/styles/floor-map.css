@@ -351,6 +351,79 @@
   transform-origin: left center;
 }
 
+/* ── SVG plan geometry ───────────────────────────────────────────────────── */
+.plan-geometry {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.plan-room-fill {
+  fill: var(--room-color, var(--primary-light));
+  stroke: var(--surface-border);
+  stroke-linejoin: round;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: fill var(--transition), stroke var(--transition);
+}
+
+.plan-room.selected .plan-room-fill {
+  stroke: var(--primary);
+}
+
+.plan-opening {
+  stroke: var(--surface-bg);
+  stroke-width: 6;
+  stroke-linecap: butt;
+}
+
+.plan-door-swing,
+.plan-door-leaf {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.plan-window-frame {
+  stroke: var(--primary);
+  stroke-width: 5;
+  stroke-linecap: butt;
+  opacity: 0.9;
+}
+
+.plan-window-glass {
+  stroke: var(--surface-bg);
+  stroke-width: 1.6;
+  stroke-linecap: butt;
+}
+
+.plan-window-jamb {
+  stroke: var(--primary);
+  stroke-width: 1.5;
+}
+
+.plan-guide {
+  stroke: #3b82f6;
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+  opacity: 0.9;
+}
+
+[data-theme='dark'] .plan-door-swing,
+[data-theme='dark'] .plan-door-leaf,
+[data-theme='dark'] .plan-window-frame,
+[data-theme='dark'] .plan-window-jamb {
+  stroke: #d69a68;
+}
+
+[data-theme='dark'] .plan-guide {
+  stroke: #60a5fa;
+}
+
 /* ── Room rects & draft rect ─────────────────────────────────────────────── */
 .room-rect,
 .draft-rect {
@@ -358,22 +431,25 @@
 }
 
 .room-rect {
-  border: 1.5px solid var(--surface-border);
-  background: var(--room-color, var(--primary-light));
+  border: 0;
+  background: transparent;
   color: var(--text-secondary);
   display: grid;
   place-content: center;
   gap: 2px;
   border-radius: 6px;
   cursor: pointer;
-  z-index: 2;
+  z-index: 3;
   padding: 0;
-  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+  pointer-events: none;
 }
 
-.room-rect:hover {
-  border-color: var(--primary);
-  box-shadow: var(--shadow-sm);
+.room-rect .resize-handle {
+  pointer-events: auto;
+}
+
+.room-rect:hover .room-rect-name {
+  background: rgba(255, 255, 255, 0.95);
 }
 
 .room-rect:focus-visible {
@@ -382,9 +458,8 @@
 }
 
 .room-rect.selected {
-  border: 2px solid var(--primary);
-  background: var(--room-color, var(--primary-light));
-  box-shadow: var(--shadow-md);
+  background: transparent;
+  box-shadow: none;
 }
 
 .room-rect-name {
@@ -416,6 +491,77 @@
   background: rgba(192, 122, 69, 0.12);
   z-index: 1;
   pointer-events: none;
+}
+
+/* ── Furniture footprints ────────────────────────────────────────────────── */
+.furniture-footprint {
+  position: absolute;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--primary) 65%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--text-secondary);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+}
+
+.furniture-footprint:hover {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.furniture-footprint.selected {
+  border: 2px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+  z-index: 4;
+}
+
+.furniture-footprint.dragging {
+  cursor: grabbing;
+}
+
+.furniture-footprint > span {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  transform-origin: center;
+  translate: -50% 0;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition);
+}
+
+.furniture-footprint:hover > span,
+.furniture-footprint.selected > span {
+  opacity: 1;
+}
+
+[data-theme='dark'] .furniture-footprint > span {
+  background: rgba(26, 31, 38, 0.92);
+  color: #c4b09a;
+}
+
+[data-theme='dark'] .furniture-footprint {
+  border-color: color-mix(in srgb, #d69a68 65%, transparent);
+  background: color-mix(in srgb, #d69a68 16%, transparent);
+}
+
+[data-theme='dark'] .furniture-footprint.selected {
+  border-color: #d69a68;
+  background: color-mix(in srgb, #d69a68 28%, transparent);
 }
 
 /* ── Resize handles ──────────────────────────────────────────────────────── */

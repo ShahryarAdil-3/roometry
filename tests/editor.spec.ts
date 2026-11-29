@@ -61,6 +61,18 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
   await page.getByLabel('Room Type').selectOption('bedroom')
   await page.getByLabel('Room Notes').fill('Window seat idea')
 
+  await page.locator('summary', { hasText: 'Doors' }).click()
+  await page.getByRole('button', { name: 'Add Door (north)' }).click()
+  await page.locator('summary', { hasText: 'Windows' }).click()
+  await page.getByLabel('Offset').nth(1).fill('2.5')
+  await page.getByLabel('Sill (m)').fill('0.9')
+  await page.getByRole('button', { name: 'Add Window (north)' }).click()
+
+  await expect(page.locator('.plan-door')).toHaveCount(1)
+  await expect(page.locator('.plan-window')).toHaveCount(1)
+  await expect(page.locator('.room-rect small')).toContainText('110.0 m²')
+  await expect(page.locator('.floor-map-footnote')).toContainText('110.0 m²')
+
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Project saved!', { exact: true })).toBeVisible()
   await expect(saveStatus).toHaveText('Saved')
@@ -68,10 +80,13 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
   const savedProject = await page.evaluate(() => {
     const projects = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
     const project = projects.find((entry: { name?: string }) => entry.name === 'Phase 3 Regression')
+    const room = project?.floorPlan?.rooms?.[0]
     return {
-      width: project?.floorPlan?.rooms?.[0]?.width,
-      type: project?.floorPlan?.rooms?.[0]?.type,
-      notes: project?.floorPlan?.rooms?.[0]?.notes,
+      width: room?.width,
+      type: room?.type,
+      notes: room?.notes,
+      doors: room?.doors?.length,
+      windows: room?.windows?.length,
       hasRoom: 'room' in (project?.snapshot ?? {}),
       hasLivePreview: 'livePreview' in (project?.floorPlan ?? {}),
     }
@@ -80,6 +95,8 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
     width: 11,
     type: 'bedroom',
     notes: 'Window seat idea',
+    doors: 1,
+    windows: 1,
     hasRoom: false,
     hasLivePreview: false,
   })
@@ -89,16 +106,15 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
   await expect(widthInput).toHaveValue('11')
   await expect(page.getByLabel('Room Type')).toHaveValue('bedroom')
   await expect(page.getByLabel('Room Notes')).toHaveValue('Window seat idea')
+  await expect(page.locator('.plan-door')).toHaveCount(1)
+  await expect(page.locator('.plan-window')).toHaveCount(1)
   await expect(page.locator('.controls-tabs button.active')).toHaveText('Planner Tools')
 
   await page.getByRole('button', { name: '3D Visualize', exact: true }).click()
-  const canvas3D = page.locator('.editor-canvas-stage canvas')
-  await expect(canvas3D).toBeVisible({ timeout: 30_000 })
-  await expect.poll(() => canvas3D.evaluate((canvas: HTMLCanvasElement) => ({
-    width: canvas.width,
-    height: canvas.height,
-    hasContext: Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl')),
-  }))).toMatchObject({ hasContext: true })
+  const stage3D = page.locator('.editor-canvas-stage')
+  await expect(stage3D).toHaveAttribute('data-renderer-ready', 'true', { timeout: 30_000 })
+  const canvas3D = stage3D.locator('canvas')
+  await expect(canvas3D).toBeVisible()
   expect(await canvas3D.evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBeGreaterThan(0)
   expect(await canvas3D.evaluate((canvas: HTMLCanvasElement) => canvas.height)).toBeGreaterThan(0)
   await expect(page.locator('.editor-canvas-fallback')).toHaveCount(0)

@@ -32,10 +32,21 @@
   background: #3a4450;
 }
 
+[data-theme='dark'] .plan-room-fill {
+  fill: color-mix(in srgb, var(--room-color, #c07a45) 22%, #1a1f26);
+  stroke: #3a4450;
+}
+
+[data-theme='dark'] .plan-opening {
+  stroke: #1a1f26;
+}
+
 [data-theme='dark'] .room-rect {
-  border-color: #3a4450;
-  background: color-mix(in srgb, var(--room-color, #c07a45) 22%, #1a1f26);
   color: #c4b09a;
+}
+
+[data-theme='dark'] .room-rect:hover .room-rect-name {
+  background: rgba(26, 31, 38, 0.95);
 }
 
 [data-theme='dark'] .room-rect span {
@@ -48,10 +59,7 @@
   color: #8a7260;
 }
 
-[data-theme='dark'] .room-rect.selected {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--room-color, #c07a45) 34%, #1a1f26);
-}
+
 
 [data-theme='dark'] .draft-rect {
   border-color: var(--primary);

@@ -154,6 +154,14 @@ export function ControlIcon({ name, size = 16, className = '' }) {
             <path d="M16 8V6A2 2 0 0 0 14 4H6A2 2 0 0 0 4 6V14A2 2 0 0 0 6 16H8" {...stroke} />
           </>
         )
+      case 'windows':
+        return (
+          <>
+            <rect x="3" y="5" width="18" height="14" rx="2" {...stroke} />
+            <line x1="12" y1="5" x2="12" y2="19" {...stroke} />
+            <line x1="3" y1="12" x2="21" y2="12" {...stroke} />
+          </>
+        )
       case 'warning':
         return (
           <>

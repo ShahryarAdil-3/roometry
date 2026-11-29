@@ -29,6 +29,7 @@ import {
 import { auth, db } from '@appFirebase/firebase'
 import ThemeToggle from '@components/ThemeToggle'
 import FloorPlanImportModal from '@components/FloorPlanImportModal'
+import ProjectPlanThumbnail from '@components/ProjectPlanThumbnail'
 import { DEFAULT_ROOM_TYPE } from '@/config/roomTypes'
 import './Dashboard.css'
 
@@ -74,6 +75,15 @@ const ProjectCard = ({
 }) => {
   const [isHovered, setIsHovered] = useState(false)
   const [showActions, setShowActions] = useState(false)
+  const planRooms = room.floorPlan?.rooms ?? []
+  const primaryRoom =
+    planRooms.find((entry) => entry.id === room.snapshot?.floorPlan?.selectedRoomId) ?? planRooms[0]
+  const dimensions = primaryRoom
+    ? { width: primaryRoom.width, depth: primaryRoom.depth }
+    : room.snapshot?.dimensions ?? null
+  const furnitureCount = Array.isArray(room.snapshot?.furniture)
+    ? room.snapshot.furniture.length
+    : room.snapshot?.furnitureCount || 0
 
   return (
     <motion.div
@@ -95,9 +105,13 @@ const ProjectCard = ({
         }}
         transition={{ duration: 0.3 }}
       >
-        <div className="project-card-image-placeholder">
-          {room.name?.charAt(0)?.toUpperCase() || 'P'}
-        </div>
+        {planRooms.length > 0 ? (
+          <ProjectPlanThumbnail rooms={planRooms} />
+        ) : (
+          <div className="project-card-image-placeholder">
+            {room.name?.charAt(0)?.toUpperCase() || 'P'}
+          </div>
+        )}
         <div className="project-card-badge">
           {room.snapshot?.cameraMode === 'firstPerson' ? '3D' : '2D'}
         </div>
@@ -152,9 +166,9 @@ const ProjectCard = ({
             <Clock size={12} />
             {formatDateRelative(room.createdAt)}
           </span>
-          {room.snapshot?.dimensions && (
+          {dimensions && (
             <span className="project-card-dimensions">
-              {room.snapshot.dimensions.width}m x {room.snapshot.dimensions.depth}m
+              {Number(dimensions.width).toFixed(1)}m x {Number(dimensions.depth).toFixed(1)}m
             </span>
           )}
         </div>
@@ -162,7 +176,7 @@ const ProjectCard = ({
         <div className="project-card-stats">
           <span className="project-card-stat">
             <Cuboid size={14} />
-            {room.snapshot?.furnitureCount || 0}
+            {furnitureCount}
           </span>
           <span className="project-card-stat">
             <Wand2 size={14} />
@@ -719,8 +733,8 @@ function Dashboard() {
         rooms: [{
           id: projectRoomId,
           name: projectName,
-          x: margin,
-          z: margin,
+          x: -roomWidth / 2,
+          z: -roomDepth / 2,
           width: roomWidth,
           depth: roomDepth,
           height: 2.7,

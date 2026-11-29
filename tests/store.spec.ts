@@ -56,7 +56,7 @@ test('migrates v6 scene data without resurrecting legacy fields', async ({ page 
     }
   })
 
-  expect(result.version).toBe(8)
+  expect(result.version).toBe(9)
   expect(result.room).toMatchObject({
     id: 'legacy-room',
     name: 'Room 1',
@@ -75,7 +75,7 @@ test('migrates v6 scene data without resurrecting legacy fields', async ({ page 
     persistedHasRoom: false,
     persistedHasLivePreview: false,
     persistedHasHistory: false,
-    persistedVersion: 8,
+    persistedVersion: 9,
   })
 })
 
@@ -149,6 +149,114 @@ test('migrates v7 rooms and keeps their saved geometry', async ({ page }) => {
     documentRevision: 0,
     lastSavedRevision: 0,
   })
+})
+
+test('migrates v8 rooms with an empty window list', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const sceneModulePath = '/src/store/useSceneStore.ts'
+    const { useSceneStore } = await import(sceneModulePath) as typeof import('../src/store/useSceneStore')
+    const options = useSceneStore.persist.getOptions()
+    const v8State = {
+      furniture: [],
+      floorPlan: {
+        rooms: [{
+          id: 'v8-room',
+          name: 'Lounge',
+          x: 1,
+          z: -2,
+          width: 6,
+          depth: 5,
+          height: 2.8,
+          wallThickness: 0.15,
+          doors: [{ id: 'door-1', wall: 'north', offset: 0, width: 1, height: 2.1 }],
+          type: 'living',
+          color: '#dde2d2',
+          notes: 'Keep the sofa.',
+        }],
+        selectedRoomId: 'v8-room',
+        uiMode: 'draw',
+        canvas: { width: 18, depth: 14, pixelsPerMeter: 36 },
+        snapEnabled: true,
+        snapStep: 0.1,
+        constraintMessage: null,
+      },
+    }
+
+    const migrated = await options.migrate?.(v8State, 8) as
+      import('../src/store/useSceneStore').SceneState | undefined
+    if (!migrated) {
+      throw new Error('The v8 migration did not return state.')
+    }
+
+    return {
+      windows: migrated.floorPlan.rooms[0]?.windows,
+      doors: migrated.floorPlan.rooms[0]?.doors,
+      type: migrated.floorPlan.rooms[0]?.type,
+      notes: migrated.floorPlan.rooms[0]?.notes,
+    }
+  })
+
+  expect(result).toEqual({
+    windows: [],
+    doors: [{ id: 'door-1', wall: 'north', offset: 0, width: 1, height: 2.1 }],
+    type: 'living',
+    notes: 'Keep the sofa.',
+  })
+})
+
+test('adds, clamps, duplicates and removes windows', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const sceneModulePath = '/src/store/useSceneStore.ts'
+    const { useSceneStore } = await import(sceneModulePath) as typeof import('../src/store/useSceneStore')
+    useSceneStore.getState().resetScene()
+    useSceneStore.getState().clearHistory()
+
+    const roomId = useSceneStore.getState().createRoom({
+      id: 'window-room',
+      name: 'Studio',
+      x: 0,
+      z: 0,
+      width: 4,
+      depth: 4,
+      height: 2.7,
+      wallThickness: 0.12,
+    }) as string
+
+    useSceneStore.getState().upsertWindow(roomId, {
+      id: 'window-1',
+      wall: 'north',
+      offset: 99,
+      width: 99,
+      height: 99,
+      sill: -5,
+    })
+
+    const addedRoom = useSceneStore.getState().floorPlan.rooms[0]
+    const copyId = useSceneStore.getState().duplicateRoom(roomId) as string
+    const copiedRoom = useSceneStore.getState().floorPlan.rooms.find((room) => room.id === copyId)
+
+    useSceneStore.getState().removeWindow(roomId, 'window-1')
+    const afterRemove = useSceneStore.getState().floorPlan.rooms[0]
+
+    return {
+      added: addedRoom?.windows[0],
+      copyWindows: copiedRoom?.windows,
+      afterRemove: afterRemove?.windows,
+    }
+  })
+
+  expect(result.added).toMatchObject({
+    id: 'window-1',
+    wall: 'north',
+    width: 3.8,
+    height: 2.6,
+    sill: 0,
+    offset: 0.1,
+  })
+  expect(result.copyWindows).toHaveLength(1)
+  expect(result.copyWindows?.[0]?.id).not.toBe('window-1')
+  expect(result.copyWindows?.[0]).toMatchObject({ wall: 'north', width: 3.8, height: 2.6 })
+  expect(result.afterRemove).toEqual([])
 })
 
 test('quantizes room geometry and normalizes room metadata', async ({ page }) => {

@@ -21,6 +21,15 @@ export interface RoomDoor {
   height: number
 }
 
+export interface RoomWindow {
+  id: string
+  wall: WallKey
+  offset: number
+  width: number
+  height: number
+  sill: number
+}
+
 export interface FloorPlanRoom {
   id: string
   name: string
@@ -31,6 +40,7 @@ export interface FloorPlanRoom {
   height: number
   wallThickness: number
   doors: RoomDoor[]
+  windows: RoomWindow[]
   type: RoomType
   color: string | null
   notes: string
@@ -131,14 +141,17 @@ interface SceneExtras {
   history: HistoryState
   documentRevision: number
   lastSavedRevision: number
+  selectedFurnitureId: string | null
 }
 
 export type NewRoomInput = Omit<
   FloorPlanRoom,
-  'id' | 'name' | 'doors' | 'type' | 'color' | 'notes'
+  'id' | 'name' | 'doors' | 'windows' | 'type' | 'color' | 'notes'
 > & {
   id?: string
   name?: string
+  doors?: RoomDoor[]
+  windows?: RoomWindow[]
   type?: RoomType
   color?: string | null
   notes?: string
@@ -151,6 +164,7 @@ interface SceneActions {
   addFurniture: (item: FurnitureItem) => void
   updateFurniture: (id: string, patch: Partial<Omit<FurnitureItem, 'id'>>) => void
   removeFurniture: (id: string) => void
+  selectFurniture: (id: string | null) => void
   setFurniturePlacement: (placement: FurniturePlacement | null) => void
   setCameraMode: (mode: CameraMode) => void
   setFirstPersonSettings: (patch: Partial<FirstPersonSettings>) => void
@@ -167,6 +181,8 @@ interface SceneActions {
   setSelectedRoomDimensions: (patch: Partial<Pick<FloorPlanRoom, 'width' | 'depth' | 'height'>>) => void
   upsertDoor: (roomId: string, door: Omit<RoomDoor, 'id'> & { id?: string }) => void
   removeDoor: (roomId: string, doorId: string) => void
+  upsertWindow: (roomId: string, window: Omit<RoomWindow, 'id'> & { id?: string }) => void
+  removeWindow: (roomId: string, windowId: string) => void
   undo: () => void
   redo: () => void
   clearHistory: () => void
@@ -208,6 +224,9 @@ const MIN_ROOM_DEPTH = 1
 const MIN_ROOM_HEIGHT = 2
 const MIN_DOOR_WIDTH = 0.6
 const MIN_DOOR_HEIGHT = 1.8
+const MIN_WINDOW_WIDTH = 0.4
+const MIN_WINDOW_HEIGHT = 0.3
+const WALL_KEYS: WallKey[] = ['north', 'south', 'east', 'west']
 const MIN_CANVAS_SIZE = 6
 const MAX_CANVAS_SIZE = 200
 const MIN_PIXELS_PER_METER = 16
@@ -233,21 +252,106 @@ const effectiveSnapStep = (state: Pick<SceneState, 'floorPlan'>) =>
 // Kept only for migrating old saved geometry, which was stored on whole metres.
 const legacySnapToMeter = (value: number) => Math.round(value)
 
-export const normalizeRoom = (room: Partial<FloorPlanRoom>): FloorPlanRoom => ({
-  ...room,
-  id: room.id ?? `room-${Date.now()}`,
-  name: room.name ?? 'Room',
-  x: room.x ?? 0,
-  z: room.z ?? 0,
-  width: room.width ?? 4,
-  depth: room.depth ?? 4,
-  height: room.height ?? 2.7,
-  wallThickness: room.wallThickness ?? 0.15,
-  doors: Array.isArray(room.doors) ? room.doors : [],
-  type: isRoomType(room.type) ? room.type : DEFAULT_ROOM_TYPE,
-  color: normalizeRoomColor(room.color),
-  notes: typeof room.notes === 'string' ? room.notes.slice(0, 500) : '',
-})
+const isWallKey = (value: unknown): value is WallKey =>
+  typeof value === 'string' && WALL_KEYS.includes(value as WallKey)
+
+const wallSpan = (room: Pick<FloorPlanRoom, 'width' | 'depth'>, wall: WallKey) =>
+  wall === 'north' || wall === 'south' ? room.width : room.depth
+
+const doorOffsetLimit = (room: FloorPlanRoom, wall: WallKey, doorWidth: number) =>
+  Math.max(0, wallSpan(room, wall) / 2 - doorWidth / 2)
+
+const sanitizeDoor = (
+  room: FloorPlanRoom,
+  door: Partial<RoomDoor> & { id?: string },
+): RoomDoor => {
+  const wall = isWallKey(door.wall) ? door.wall : 'north'
+  const maxWidth = Math.max(MIN_DOOR_WIDTH, wallSpan(room, wall) - 0.2)
+  const width = clampFinite(door.width ?? 1, 1, MIN_DOOR_WIDTH, maxWidth)
+  const height = clampFinite(
+    door.height ?? 2.1,
+    2.1,
+    MIN_DOOR_HEIGHT,
+    Math.max(MIN_DOOR_HEIGHT, room.height - 0.1),
+  )
+  const offsetLimit = doorOffsetLimit(room, wall, width)
+
+  return {
+    id: door.id ?? `${wall}-door-${Date.now()}`,
+    wall,
+    offset: roundToStep(clampFinite(door.offset ?? 0, 0, -offsetLimit, offsetLimit), MIN_SNAP_STEP),
+    width,
+    height,
+  }
+}
+
+const sanitizeWindow = (
+  room: FloorPlanRoom,
+  window: Partial<RoomWindow> & { id?: string },
+  fallbackId?: string,
+): RoomWindow => {
+  const wall = isWallKey(window.wall) ? window.wall : 'north'
+  const maxWidth = Math.max(MIN_WINDOW_WIDTH, wallSpan(room, wall) - 0.2)
+  const width = clampFinite(window.width ?? 1.2, 1.2, MIN_WINDOW_WIDTH, maxWidth)
+  const sill = clampFinite(window.sill ?? 0.9, 0.9, 0, Math.max(0, room.height - MIN_WINDOW_HEIGHT))
+  const height = clampFinite(
+    window.height ?? 1.2,
+    1.2,
+    MIN_WINDOW_HEIGHT,
+    Math.max(MIN_WINDOW_HEIGHT, room.height - sill - 0.1),
+  )
+  const offsetLimit = doorOffsetLimit(room, wall, width)
+
+  return {
+    id: window.id ?? fallbackId ?? `${wall}-window-${Date.now()}`,
+    wall,
+    offset: roundToStep(clampFinite(window.offset ?? 0, 0, -offsetLimit, offsetLimit), MIN_SNAP_STEP),
+    width,
+    height,
+    sill,
+  }
+}
+
+const sanitizeRoomWindows = (
+  room: FloorPlanRoom,
+  windows: unknown,
+): RoomWindow[] =>
+  (Array.isArray(windows) ? windows : [])
+    .filter((window): window is Partial<RoomWindow> => Boolean(window) && typeof window === 'object')
+    .map((window, index) => sanitizeWindow(room, window, `window-${index}`))
+
+export const normalizeRoom = (room: Partial<FloorPlanRoom>): FloorPlanRoom => {
+  const draft: FloorPlanRoom = {
+    ...room,
+    id: room.id ?? `room-${Date.now()}`,
+    name: room.name ?? 'Room',
+    x: room.x ?? 0,
+    z: room.z ?? 0,
+    width: room.width ?? 4,
+    depth: room.depth ?? 4,
+    height: room.height ?? 2.7,
+    wallThickness: room.wallThickness ?? 0.15,
+    doors: [],
+    windows: [],
+    type: isRoomType(room.type) ? room.type : DEFAULT_ROOM_TYPE,
+    color: normalizeRoomColor(room.color),
+    notes: typeof room.notes === 'string' ? room.notes.slice(0, 500) : '',
+  }
+
+  const base: FloorPlanRoom = {
+    ...draft,
+    doors: Array.isArray(room.doors)
+      ? room.doors.map((door, index) =>
+          sanitizeDoor(draft, { ...door, id: door?.id ?? `door-${index}` }),
+        )
+      : [],
+  }
+
+  return {
+    ...base,
+    windows: sanitizeRoomWindows(base, room.windows),
+  }
+}
 
 const sanitizeRoomDimensions = (
   room: Pick<FloorPlanRoom, 'width' | 'depth' | 'height'>,
@@ -393,25 +497,7 @@ const restoreDocument = (state: SceneState, document: SceneDocument) => ({
   },
 })
 
-const doorOffsetLimit = (room: FloorPlanRoom, wall: WallKey, doorWidth: number) => {
-  const span = wall === 'north' || wall === 'south' ? room.width : room.depth
-  return Math.max(0, span / 2 - doorWidth / 2)
-}
 
-const sanitizeDoor = (room: FloorPlanRoom, door: Omit<RoomDoor, 'id'> & { id?: string }): RoomDoor => {
-  const maxWidth = (door.wall === 'north' || door.wall === 'south' ? room.width : room.depth) - 0.2
-  const width = clampFinite(door.width, 1, MIN_DOOR_WIDTH, maxWidth)
-  const height = clampFinite(door.height, 2.1, MIN_DOOR_HEIGHT, room.height - 0.1)
-  const offsetLimit = doorOffsetLimit(room, door.wall, width)
-
-  return {
-    id: door.id ?? `${door.wall}-door-${Date.now()}`,
-    wall: door.wall,
-    offset: clampFinite(door.offset, 0, -offsetLimit, offsetLimit),
-    width,
-    height,
-  }
-}
 
 const getFurnitureHalfExtents = (item: FurnitureItem) => ({
   x: Math.max(0.2, (item.scale?.[0] ?? 1) * 0.5),
@@ -483,6 +569,7 @@ const createInitialState = (
   history: createEmptyHistory(),
   documentRevision: 0,
   lastSavedRevision: 0,
+  selectedFurnitureId: null,
 
   setWall: (wall, patch) =>
     set((state) => {
@@ -554,6 +641,11 @@ const createInitialState = (
       ],
       ...recordHistory(state),
     })),
+
+  selectFurniture: (id) =>
+    set((state) =>
+      state.selectedFurnitureId === id ? state : { selectedFurnitureId: id },
+    ),
 
   setFurniturePlacement: (placement) =>
     set(() => ({
@@ -728,7 +820,7 @@ const createInitialState = (
       const step = effectiveSnapStep(state)
       const name = room.name ?? `Room ${state.floorPlan.rooms.length + 1}`
       const dimensions = sanitizeRoomDimensions(room, step)
-      const candidateRoom: FloorPlanRoom = {
+      const roomBase: FloorPlanRoom = {
         id: roomId,
         name,
         x: roundToStep(toFinite(room.x, 0), step),
@@ -738,9 +830,15 @@ const createInitialState = (
         height: dimensions.height,
         wallThickness: Math.max(room.wallThickness ?? 0.12, 0.05),
         doors: [],
+        windows: [],
         type: isRoomType(room.type) ? room.type : DEFAULT_ROOM_TYPE,
         color: normalizeRoomColor(room.color),
         notes: typeof room.notes === 'string' ? room.notes.slice(0, 500) : '',
+      }
+      const candidateRoom: FloorPlanRoom = {
+        ...roomBase,
+        doors: (room.doors ?? []).map((door, index) => sanitizeDoor(roomBase, { ...door, id: door?.id ?? `door-${index}` })),
+        windows: sanitizeRoomWindows(roomBase, room.windows),
       }
 
       const nextRoom = clampRoomToCanvas(candidateRoom, state.floorPlan.canvas)
@@ -826,6 +924,10 @@ const createInitialState = (
         doors: sourceRoom.doors.map((door, index) => ({
           ...door,
           id: `${door.wall}-door-${stamp}-${index}`,
+        })),
+        windows: sourceRoom.windows.map((window, index) => ({
+          ...window,
+          id: `${window.wall}-window-${stamp}-${index}`,
         })),
       }
 
@@ -914,7 +1016,7 @@ const createInitialState = (
       const merged = { ...currentRoom, ...patch }
       const sanitizeDimension = (value: number, fallback: number, minimum: number) =>
         Math.max(minimum, roundToStep(clampFinite(value, fallback, minimum, 1000), step))
-      const roomBeforeClamp: FloorPlanRoom = {
+      const roomBase: FloorPlanRoom = {
         ...merged,
         x: 'x' in patch ? roundToStep(toFinite(merged.x, currentRoom.x), step) : currentRoom.x,
         z: 'z' in patch ? roundToStep(toFinite(merged.z, currentRoom.z), step) : currentRoom.z,
@@ -931,12 +1033,19 @@ const createInitialState = (
             ? clampFinite(merged.height, currentRoom.height, MIN_ROOM_HEIGHT, 1000)
             : currentRoom.height,
         wallThickness: Math.max(toFinite(merged.wallThickness, currentRoom.wallThickness), 0.05),
+        doors: currentRoom.doors,
+        windows: currentRoom.windows,
         type: isRoomType(merged.type) ? merged.type : currentRoom.type,
         color: normalizeRoomColor(merged.color),
         notes:
           typeof merged.notes === 'string'
             ? merged.notes.slice(0, 500)
             : currentRoom.notes,
+      }
+      const roomBeforeClamp: FloorPlanRoom = {
+        ...roomBase,
+        doors: currentRoom.doors.map((door) => sanitizeDoor(roomBase, door)),
+        windows: currentRoom.windows.map((window) => sanitizeWindow(roomBase, window)),
       }
 
       const nextRoom = clampRoomToCanvas(roomBeforeClamp, state.floorPlan.canvas)
@@ -1121,6 +1230,69 @@ const createInitialState = (
       }
     }),
 
+  upsertWindow: (roomId, window) =>
+    set((state) => {
+      const roomIndex = state.floorPlan.rooms.findIndex((room) => room.id === roomId)
+      if (roomIndex < 0) {
+        return state
+      }
+
+      const room = state.floorPlan.rooms[roomIndex]
+      const sanitizedWindow = sanitizeWindow(room, window)
+      const existingIndex = room.windows.findIndex((item) => item.id === sanitizedWindow.id)
+      const nextWindows = [...room.windows]
+
+      if (existingIndex >= 0) {
+        nextWindows[existingIndex] = sanitizedWindow
+      } else {
+        nextWindows.push(sanitizedWindow)
+      }
+
+      const nextRooms = [...state.floorPlan.rooms]
+      nextRooms[roomIndex] = {
+        ...room,
+        windows: nextWindows,
+      }
+
+      return {
+        floorPlan: {
+          ...state.floorPlan,
+          rooms: nextRooms,
+          constraintMessage: null,
+        },
+        ...recordHistory(state, `window:${roomId}:upsert`),
+      }
+    }),
+
+  removeWindow: (roomId, windowId) =>
+    set((state) => {
+      const roomIndex = state.floorPlan.rooms.findIndex((room) => room.id === roomId)
+      if (roomIndex < 0) {
+        return state
+      }
+
+      const room = state.floorPlan.rooms[roomIndex]
+      const nextWindows = room.windows.filter((window) => window.id !== windowId)
+      if (nextWindows.length === room.windows.length) {
+        return state
+      }
+
+      const nextRooms = [...state.floorPlan.rooms]
+      nextRooms[roomIndex] = {
+        ...room,
+        windows: nextWindows,
+      }
+
+      return {
+        floorPlan: {
+          ...state.floorPlan,
+          rooms: nextRooms,
+          constraintMessage: null,
+        },
+        ...recordHistory(state, `window:${roomId}:remove`),
+      }
+    }),
+
   undo: () =>
     set((state) => {
       if (state.history.past.length === 0) {
@@ -1178,6 +1350,7 @@ const createInitialState = (
   resetScene: () =>
     set((state) => ({
       ...createInitialSceneData(),
+      selectedFurnitureId: null,
       ...recordHistory(state),
     })),
 })
@@ -1185,7 +1358,7 @@ const createInitialState = (
 export const useSceneStore = create<SceneState>()(
   persist((set, get) => createInitialState(set, get), {
     name: 'roometry-scene',
-    version: 8,
+    version: 9,
     storage: createJSONStorage(() => localStorage),
     partialize: (state) => ({
       walls: state.walls,

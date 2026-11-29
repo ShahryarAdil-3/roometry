@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSceneStore } from '@store/useSceneStore'
 import {
+  getRoomMetrics,
   pickRulerStep,
   roundToStep,
   toScreenFromWorld,
@@ -13,6 +14,8 @@ import FocusControls from './2d/FocusControls'
 import WorkspaceOverlay from './2d/WorkspaceOverlay'
 import Rulers from './2d/Rulers'
 import RoomsLayer from './2d/RoomsLayer'
+import PlanGeometry from './2d/PlanGeometry'
+import FurnitureFootprints from './2d/FurnitureFootprints'
 import DraftRect from './2d/DraftRect'
 import ConstraintModal from './2d/ConstraintModal'
 import ConfirmDeleteModal from './2d/ConfirmDeleteModal'
@@ -31,6 +34,9 @@ export default function Canvas2D() {
   const updateRoom = useSceneStore((state) => state.updateRoom)
   const removeRoom = useSceneStore((state) => state.removeRoom)
   const selectRoom = useSceneStore((state) => state.selectRoom)
+  const furniture = useSceneStore((state) => state.furniture)
+  const selectedFurnitureId = useSceneStore((state) => state.selectedFurnitureId)
+  const selectFurniture = useSceneStore((state) => state.selectFurniture)
   const setUiMode = useSceneStore((state) => state.setUiMode)
   const setCameraMode = useSceneStore((state) => state.setCameraMode)
   const clearConstraintMessage = useSceneStore((state) => state.clearConstraintMessage)
@@ -51,6 +57,7 @@ export default function Canvas2D() {
   const [dragState, setDragState] = useState(null)
   const [resizeState, setResizeState] = useState(null)
   const [panState, setPanState] = useState(null)
+  const [guides, setGuides] = useState(null)
   const [view, setView] = useState({ x: 0, z: 0, zoom: 1 })
   const [showTopChrome, setShowTopChrome] = useState(true)
   const [showBottomChrome, setShowBottomChrome] = useState(true)
@@ -72,6 +79,55 @@ export default function Canvas2D() {
   const snap = useCallback(
     (value) => (floorPlan.snapEnabled ? roundToStep(value, activeSnapStep) : value),
     [activeSnapStep, floorPlan.snapEnabled],
+  )
+
+  const alignToRooms = useCallback(
+    (roomId, room, rawX, rawZ) => {
+      const threshold = 8 / (pixelsPerMeter * view.zoom)
+      const others = floorPlan.rooms.filter((item) => item.id !== roomId)
+      const verticalTargets = []
+      const horizontalTargets = []
+
+      for (const other of others) {
+        verticalTargets.push(other.x, other.x + other.width, other.x + other.width / 2)
+        horizontalTargets.push(other.z, other.z + other.depth, other.z + other.depth / 2)
+      }
+      verticalTargets.push(0, -canvas.width / 2, canvas.width / 2)
+      horizontalTargets.push(0, -canvas.depth / 2, canvas.depth / 2)
+
+      const movingX = [rawX, rawX + room.width, rawX + room.width / 2]
+      const movingZ = [rawZ, rawZ + room.depth, rawZ + room.depth / 2]
+
+      let bestX = null
+      for (const moving of movingX) {
+        for (const target of verticalTargets) {
+          const delta = target - moving
+          if (Math.abs(delta) <= threshold && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) {
+            bestX = { delta, target }
+          }
+        }
+      }
+
+      let bestZ = null
+      for (const moving of movingZ) {
+        for (const target of horizontalTargets) {
+          const delta = target - moving
+          if (Math.abs(delta) <= threshold && (!bestZ || Math.abs(delta) < Math.abs(bestZ.delta))) {
+            bestZ = { delta, target }
+          }
+        }
+      }
+
+      return {
+        x: rawX + (bestX?.delta ?? 0),
+        z: rawZ + (bestZ?.delta ?? 0),
+        guides: {
+          vertical: bestX ? [bestX.target] : [],
+          horizontal: bestZ ? [bestZ.target] : [],
+        },
+      }
+    },
+    [canvas.depth, canvas.width, floorPlan.rooms, pixelsPerMeter, view.zoom],
   )
 
   const clampView = useCallback(
@@ -224,6 +280,7 @@ export default function Canvas2D() {
       view,
     )
 
+    setGuides(null)
     setDragState({
       roomId: room.id,
       pointerOffsetX: worldPoint.x - room.x,
@@ -281,15 +338,22 @@ export default function Canvas2D() {
         view,
       )
 
-      moveRoom(
-        dragState.roomId,
-        snap(worldPoint.x - dragState.pointerOffsetX),
-        snap(worldPoint.z - dragState.pointerOffsetZ),
-      )
+      const room = floorPlan.rooms.find((item) => item.id === dragState.roomId)
+      if (!room) {
+        return
+      }
+
+      const rawX = snap(worldPoint.x - dragState.pointerOffsetX)
+      const rawZ = snap(worldPoint.z - dragState.pointerOffsetZ)
+      const aligned = alignToRooms(dragState.roomId, room, rawX, rawZ)
+
+      setGuides(aligned.guides)
+      moveRoom(dragState.roomId, aligned.x, aligned.z)
     }
 
     const onUp = () => {
       setDragState(null)
+      setGuides(null)
     }
 
     window.addEventListener('pointermove', onMove)
@@ -299,7 +363,7 @@ export default function Canvas2D() {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
     }
-  }, [canvasRect, dragState, moveRoom, pixelsPerMeter, snap, view])
+  }, [alignToRooms, canvasRect, dragState, floorPlan.rooms, moveRoom, pixelsPerMeter, snap, view])
 
   useEffect(() => {
     if (!resizeState || !canvasRect) {
@@ -586,6 +650,20 @@ export default function Canvas2D() {
 
   const rulerStep = useMemo(() => pickRulerStep(pixelsPerMeter * view.zoom), [pixelsPerMeter, view.zoom])
 
+  const totals = useMemo(
+    () =>
+      floorPlan.rooms.reduce(
+        (accumulator, room) => {
+          const metrics = getRoomMetrics(room)
+          accumulator.area += metrics.area
+          accumulator.perimeter += metrics.perimeter
+          return accumulator
+        },
+        { area: 0, perimeter: 0 },
+      ),
+    [floorPlan.rooms],
+  )
+
   const gridOffsets = useMemo(() => {
     const spacing = pixelsPerMeter * view.zoom
     if (!canvasRect || !Number.isFinite(spacing) || spacing <= 0) {
@@ -656,6 +734,9 @@ export default function Canvas2D() {
         showBottomChrome ? (
           <div className="floor-map-footnote">
             Canvas: {canvas.width.toFixed(1)}m x {canvas.depth.toFixed(1)}m
+            {floorPlan.rooms.length > 0
+              ? ` | ${floorPlan.rooms.length} room${floorPlan.rooms.length === 1 ? '' : 's'} · ${totals.area.toFixed(1)} m² · ${totals.perimeter.toFixed(1)} m perimeter`
+              : ''}
             {floorPlan.constraintMessage ? ` | ${floorPlan.constraintMessage}` : ''}
           </div>
         ) : null
@@ -683,6 +764,7 @@ export default function Canvas2D() {
               return
             }
             selectRoom(null)
+            selectFurniture(null)
           }}
           onContextMenu={(event) => event.preventDefault()}
           role="application"
@@ -733,6 +815,17 @@ export default function Canvas2D() {
             )
           })()}
 
+          <PlanGeometry
+            rooms={floorPlan.rooms}
+            selectedRoomId={floorPlan.selectedRoomId}
+            canvasRect={canvasRect}
+            pixelsPerMeter={pixelsPerMeter}
+            view={view}
+            guides={guides}
+            onSelectRoom={selectRoom}
+            onBeginDrag={beginRoomDrag}
+          />
+
           <Rulers xTicks={xTicks} zTicks={zTicks} />
 
           <RoomsLayer
@@ -745,6 +838,17 @@ export default function Canvas2D() {
             onSelectRoom={selectRoom}
             onBeginDrag={beginRoomDrag}
             onBeginResize={beginRoomResize}
+          />
+
+          <FurnitureFootprints
+            furniture={furniture}
+            rooms={floorPlan.rooms}
+            selectedFurnitureId={selectedFurnitureId}
+            canvasRect={canvasRect}
+            pixelsPerMeter={pixelsPerMeter}
+            view={view}
+            snapStep={activeSnapStep}
+            onSelect={selectFurniture}
           />
 
           {draftRect && <DraftRect draftRect={draftRect} />}

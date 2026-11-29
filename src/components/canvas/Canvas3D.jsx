@@ -13,6 +13,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
   const furniture = useSceneStore((state) => state.furniture)
   const addFurniture = useSceneStore((state) => state.addFurniture)
   const updateFurniture = useSceneStore((state) => state.updateFurniture)
+  const selectFurniture = useSceneStore((state) => state.selectFurniture)
   const furniturePlacement = useSceneStore((state) => state.furniturePlacement)
   const setFurniturePlacement = useSceneStore((state) => state.setFurniturePlacement)
   const firstPerson = useSceneStore((state) => state.firstPerson)
@@ -25,6 +26,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
   const [guideLines, setGuideLines] = useState({ x: null, z: null })
   const [contextLost, setContextLost] = useState(false)
   const [canvasKey, setCanvasKey] = useState(0)
+  const [rendererReady, setRendererReady] = useState(false)
   const contextCleanupRef = useRef(null)
 
   useEffect(() => () => {
@@ -33,8 +35,10 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
 
   const handleCanvasCreated = useCallback(({ gl }) => {
     const canvas = gl.domElement
+    setRendererReady(true)
     const handleContextLost = (event) => {
       event.preventDefault()
+      setRendererReady(false)
       setContextLost(true)
     }
     const handleContextRestored = () => {
@@ -53,6 +57,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
 
   const retry3D = () => {
     setContextLost(false)
+    setRendererReady(false)
     setCanvasKey((key) => key + 1)
   }
 
@@ -200,6 +205,8 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       return
     }
 
+    selectFurniture(furnitureId)
+
     if (placementTemplate) {
       setMovingFurnitureId(furnitureId)
       setGhostPosition(item.position)
@@ -344,7 +351,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
   )
 
   return (
-    <div className="editor-canvas-stage">
+    <div className="editor-canvas-stage" data-renderer-ready={rendererReady ? 'true' : 'false'}>
       <Canvas
         key={canvasKey}
         shadows

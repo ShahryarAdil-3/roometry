@@ -16,6 +16,7 @@ import {
   isRoomType,
   resolveRoomColor,
 } from '@/config/roomTypes'
+import { getRoomMetrics } from '@utils/floorMap'
 
 const RESIZE_HANDLES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
@@ -51,6 +52,7 @@ export default function RoomsLayer({
     const type = isRoomType(room.type) ? room.type : DEFAULT_ROOM_TYPE
     const Icon = ROOM_ICONS[type]
     const hasNotes = typeof room.notes === 'string' && room.notes.trim().length > 0
+    const { area, perimeter } = getRoomMetrics(room)
 
     return (
       <button
@@ -67,20 +69,20 @@ export default function RoomsLayer({
         data-room-type={type}
         data-has-notes={hasNotes ? 'true' : undefined}
         aria-pressed={room.id === selectedRoomId}
-        aria-label={`Select ${room.name} (${ROOM_TYPES[type].label}), ${room.width.toFixed(1)} by ${room.depth.toFixed(1)} metres${hasNotes ? ', has notes' : ''}`}
+        aria-label={`Select ${room.name} (${ROOM_TYPES[type].label}), ${room.width.toFixed(1)} by ${room.depth.toFixed(1)} metres, ${area.toFixed(1)} square metres, ${perimeter.toFixed(1)} metre perimeter${hasNotes ? ', has notes' : ''}`}
         onClick={(event) => {
           event.stopPropagation()
           onSelectRoom(room.id)
         }}
         onPointerDown={(event) => onBeginDrag(event, room)}
-        title={`${room.name} · ${ROOM_TYPES[type].label}: ${room.width.toFixed(1)}m x ${room.depth.toFixed(1)}m`}
+        title={`${room.name} · ${ROOM_TYPES[type].label}: ${room.width.toFixed(1)}m x ${room.depth.toFixed(1)}m · ${area.toFixed(1)} m² · ${perimeter.toFixed(1)}m perimeter`}
       >
         <span className="room-rect-name">
           <Icon size={12} aria-hidden="true" />
           {room.name}
         </span>
         <small>
-          {room.width.toFixed(1)}m x {room.depth.toFixed(1)}m
+          {room.width.toFixed(1)} × {room.depth.toFixed(1)} m · {area.toFixed(1)} m²
         </small>
 
         {room.id === selectedRoomId &&

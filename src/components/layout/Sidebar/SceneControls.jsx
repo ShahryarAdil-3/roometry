@@ -62,6 +62,8 @@ export default function SceneControls({ onHide }) {
   const setSelectedRoomDimensions = useSceneStore((state) => state.setSelectedRoomDimensions)
   const upsertDoor = useSceneStore((state) => state.upsertDoor)
   const removeDoor = useSceneStore((state) => state.removeDoor)
+  const upsertWindow = useSceneStore((state) => state.upsertWindow)
+  const removeWindow = useSceneStore((state) => state.removeWindow)
 
   const cameraMode = useSceneStore((state) => state.cameraMode)
   const setCameraMode = useSceneStore((state) => state.setCameraMode)
@@ -89,11 +91,18 @@ export default function SceneControls({ onHide }) {
   const setActivePanel = (panel) => {
     setPanelSelection({ mode: floorPlan.uiMode, panel })
   }
-  const [selectedFurnitureId, setSelectedFurnitureId] = useState('')
+  const selectedFurnitureId = useSceneStore((state) => state.selectedFurnitureId ?? '')
+  const selectFurniture = useSceneStore((state) => state.selectFurniture)
   const [doorWall, setDoorWall] = useState('north')
   const [doorOffset, setDoorOffset] = useState(0)
   const [doorWidth, setDoorWidth] = useState(1)
   const [doorHeight, setDoorHeight] = useState(2.1)
+  const [windowId, setWindowId] = useState(null)
+  const [windowWall, setWindowWall] = useState('north')
+  const [windowOffset, setWindowOffset] = useState(0)
+  const [windowWidth, setWindowWidth] = useState(1.2)
+  const [windowHeight, setWindowHeight] = useState(1.2)
+  const [windowSill, setWindowSill] = useState(0.9)
   const furnitureConstraintAlertRef = useRef('')
   const { recentFurniture, addRecentFurniture } = useRecentFurniture()
 
@@ -287,6 +296,18 @@ export default function SceneControls({ onHide }) {
             setDoorOffset={setDoorOffset}
             setDoorWidth={setDoorWidth}
             setDoorHeight={setDoorHeight}
+            windowId={windowId}
+            windowWall={windowWall}
+            windowOffset={windowOffset}
+            windowWidth={windowWidth}
+            windowHeight={windowHeight}
+            windowSill={windowSill}
+            setWindowId={setWindowId}
+            setWindowWall={setWindowWall}
+            setWindowOffset={setWindowOffset}
+            setWindowWidth={setWindowWidth}
+            setWindowHeight={setWindowHeight}
+            setWindowSill={setWindowSill}
             setCanvasSettings={setCanvasSettings}
             setSnapSettings={setSnapSettings}
             selectRoom={selectRoom}
@@ -300,6 +321,8 @@ export default function SceneControls({ onHide }) {
             commitNumeric={commitNumeric}
             upsertDoor={upsertDoor}
             removeDoor={removeDoor}
+            upsertWindow={upsertWindow}
+            removeWindow={removeWindow}
           />
         )}
 
@@ -319,7 +342,7 @@ export default function SceneControls({ onHide }) {
             selectedRoom={selectedRoom}
             selectedFurniture={selectedFurniture}
             selectedFurnitureId={effectiveSelectedId}
-            setSelectedFurnitureId={setSelectedFurnitureId}
+            setSelectedFurnitureId={selectFurniture}
             roomFurniture={roomFurniture}
             updateSelectedFurniture={updateSelectedFurniture}
             handlePlaceFurniture={handlePlaceFurniture}

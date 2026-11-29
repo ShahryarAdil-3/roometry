@@ -20,6 +20,11 @@ export const roundToStep = (value, step) => {
   return Math.round(value / step) * step
 }
 
+export const getRoomMetrics = (room) => ({
+  area: room.width * room.depth,
+  perimeter: 2 * (room.width + room.depth),
+})
+
 export const pickRulerStep = (scale) => {
   const targetPx = 80
   for (const step of RULER_STEPS) {

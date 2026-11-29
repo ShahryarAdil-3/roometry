@@ -16,6 +16,18 @@ export default function PlannerControls({
   setDoorOffset,
   setDoorWidth,
   setDoorHeight,
+  windowId,
+  windowWall,
+  windowOffset,
+  windowWidth,
+  windowHeight,
+  windowSill,
+  setWindowId,
+  setWindowWall,
+  setWindowOffset,
+  setWindowWidth,
+  setWindowHeight,
+  setWindowSill,
   setCanvasSettings,
   setSnapSettings,
   selectRoom,
@@ -29,8 +41,11 @@ export default function PlannerControls({
   commitNumeric,
   upsertDoor,
   removeDoor,
+  upsertWindow,
+  removeWindow,
 }) {
   const currentWallDoor = selectedRoom?.doors.find((door) => door.wall === doorWall)
+  const editingWindow = selectedRoom?.windows.find((window) => window.id === windowId)
 
   return (
     <>
@@ -442,6 +457,117 @@ export default function PlannerControls({
                     setDoorOffset(door.offset)
                     setDoorWidth(door.width)
                     setDoorHeight(door.height)
+                  }}
+                >
+                  Edit
+                </button>
+              </li>
+            ))}
+          </ul>
+        </ControlSection>
+      )}
+
+      {selectedRoom && (
+        <ControlSection
+          title="Windows"
+          icon="windows"
+          hint="Add glazed openings to any wall; sill is measured from the floor."
+        >
+          <label>
+            Wall
+            <select value={windowWall} onChange={(e) => setWindowWall(e.target.value)}>
+              {wallOrder.map((wallKey) => (
+                <option key={wallKey} value={wallKey}>
+                  {wallKey}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="inline-row inline-row-2">
+            <label>
+              Offset
+              <input
+                type="number"
+                step="0.1"
+                value={windowOffset}
+                onChange={(e) => setWindowOffset(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              Width
+              <input
+                type="number"
+                min="0.4"
+                step="0.1"
+                value={windowWidth}
+                onChange={(e) => setWindowWidth(Number(e.target.value))}
+              />
+            </label>
+          </div>
+
+          <div className="inline-row inline-row-2">
+            <label>
+              Height
+              <input
+                type="number"
+                min="0.3"
+                step="0.1"
+                value={windowHeight}
+                onChange={(e) => setWindowHeight(Number(e.target.value))}
+              />
+            </label>
+            <label>
+              Sill (m)
+              <input
+                type="number"
+                min="0"
+                step="0.1"
+                value={windowSill}
+                onChange={(e) => setWindowSill(Number(e.target.value))}
+              />
+            </label>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              upsertWindow(selectedRoom.id, {
+                id: editingWindow?.id,
+                wall: windowWall,
+                offset: windowOffset,
+                width: windowWidth,
+                height: windowHeight,
+                sill: windowSill,
+              })
+              setWindowId(null)
+            }}
+          >
+            {editingWindow ? 'Update Window' : 'Add Window'} ({windowWall})
+          </button>
+
+          {editingWindow && (
+            <button type="button" onClick={() => removeWindow(selectedRoom.id, editingWindow.id)}>
+              Remove {windowWall} Window
+            </button>
+          )}
+
+          <ul className="furniture-list compact-list">
+            {(selectedRoom.windows ?? []).map((window) => (
+              <li key={window.id}>
+                <span>
+                  {window.wall}: {window.width.toFixed(1)} x {window.height.toFixed(1)}m, sill{' '}
+                  {window.sill.toFixed(1)}m
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWindowId(window.id)
+                    setWindowWall(window.wall)
+                    setWindowOffset(window.offset)
+                    setWindowWidth(window.width)
+                    setWindowHeight(window.height)
+                    setWindowSill(window.sill)
                   }}
                 >
                   Edit

@@ -1,5 +1,84 @@
 # Changelog
 
+## M2 — 2D planner geometry, windows and dashboard previews (2026-11-29)
+
+### Added: plan geometry layer (SVG)
+- Rooms are now drawn as an SVG layer under the DOM room buttons: filled
+  outlines using the resolved room colour, wall thickness, a door opening with
+  swing arc and leaf per configured door, and window bands with frame, glass and
+  jamb ticks. The existing room buttons remain for labels, resize handles and
+  accessible names, so drag/resize and keyboard control are unchanged.
+- Files: `src/components/canvas/2d/PlanGeometry.jsx` (new),
+  `src/components/canvas/Canvas2D.jsx`, `src/styles/floor-map.css`,
+  `src/styles/theme-overrides.css`
+
+### Added: windows (persist schema v9)
+- Rooms gain a `windows` list: multiple windows per wall with wall, offset,
+  width, height and sill. Values are clamped to the wall span and room height;
+  offsets snap to the plan step to avoid floating-point dust. The Planner panel
+  has a Windows section (add, edit, remove), and deletes/duplicates carry
+  windows with the room.
+- **Backwards compatibility:** the persist version moved from 8 to 9. The
+  migration adds `windows: []` to older rooms and keeps doors, metadata and
+  geometry intact. The same normalization runs on hydration, so older cloud and
+  guest projects open cleanly.
+- Files: `src/store/useSceneStore.ts`,
+  `src/components/layout/Sidebar/planner/PlannerControls.jsx`,
+  `src/components/layout/Sidebar/SceneControls.jsx`,
+  `src/components/ui/ControlIcons.jsx`
+
+### Added: alignment guides, live metrics and furniture footprints
+- Dragging a room now aligns to other rooms' edges/centres and the canvas
+  edges/centre within 8 px, drawing dashed blue guide lines.
+- Room labels, the canvas footer and room titles show live area (m²) and
+  perimeter (m); totals update across all rooms.
+- 2D furniture footprints render rotated to the item's Y rotation, can be
+  dragged inside their room (respecting the snap step and rotated extents), and
+  selection is shared with the 3D view.
+- Files: `src/components/canvas/2d/FurnitureFootprints.jsx` (new),
+  `src/utils/floorMap.js`, `src/components/canvas/2d/RoomsLayer.jsx`
+
+### Added: dashboard plan previews
+- Project cards render a scaled-down SVG plan of the saved rooms (outlines,
+  fills and door arcs) instead of a letter placeholder when a plan exists.
+- Card dimensions and furniture count are derived from the saved plan/snapshot,
+  so they stay correct after the first save instead of showing the creation
+  defaults.
+- Files: `src/components/ProjectPlanThumbnail.jsx` (new),
+  `src/pages/Dashboard/Dashboard.jsx`, `src/pages/Dashboard/Dashboard.css`
+
+### Fixed: rooms created from the dashboard were off-centre
+- **Problem:** `handleCreateProject` stored rooms in canvas coordinates
+  (`x: 2, z: 2`) while the editor treats room coordinates as world-centred.
+  New projects opened with the room pushed into the bottom-right and partly
+  outside the workspace; older such projects stayed off-centre on load.
+- **Fix:** new projects centre the room at the origin, and loading a snapshot
+  clamps every room into the current canvas, so existing projects are repaired
+  visually (and on their next save) without deleting data.
+- Files: `src/pages/Dashboard/Dashboard.jsx`, `src/pages/Editor/Editor.jsx`
+
+### Fixed: 3D test race
+- The 3D canvas mounts before R3F finishes creating its WebGL renderer. The
+  test previously probed `getContext` immediately, which could claim the canvas
+  with a different context type and break renderer creation. `Canvas3D` now
+  exposes `data-renderer-ready` from `onCreated`, and the test waits for it.
+- Files: `src/components/canvas/Canvas3D.jsx`, `tests/editor.spec.ts`
+
+### Verification
+- Playwright covers the v8→v9 window migration, window add/clamp/duplicate/
+  remove, doors and windows rendering in the SVG plan, live area/perimeter text,
+  window persistence through save/reload, and the existing undo/redo, autosave,
+  3D and import flows (12 tests).
+- `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass.
+- Visual checks in Chromium covered the 2D plan in light/dark themes (doors,
+  windows, guides, footprints), the dashboard plan thumbnails, and the
+  centred-room fix. No code was committed or deployed.
+
+### Known limitations
+- Windows are drawn in the 2D plan only; the 3D room still models walls with
+  door openings but no window cut-outs.
+- The dashboard still uses its light palette in dark mode (pre-existing).
+
 ## M1 — Room metadata, undo/redo, autosave and shortcuts (2026-11-29)
 
 ### Added: room type, floor colour and notes (persist schema v8)

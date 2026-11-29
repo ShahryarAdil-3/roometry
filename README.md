@@ -33,9 +33,10 @@ npm test         # Playwright desktop regression tests
 
 For the browser tests, install Chromium once with `npx playwright install chromium`.
 Playwright starts Vite automatically and checks the auth redirect, desktop-width
-notice, guest create/save/reload flow, v6→v8 and v7→v8 scene migrations, room
-metadata and snapping, undo/redo coalescing, duplicate-room placement, shortcut
-help, autosave, and live 2D/3D canvases at a 1440 px viewport.
+notice, guest create/save/reload flow, v6→v9 scene migrations, room metadata and
+snapping, undo/redo coalescing, duplicate-room placement, shortcut help,
+autosave, door/window rendering and persistence in the 2D plan, live
+area/perimeter text, and live 2D/3D canvases at a 1440 px viewport.
 
 ### Firebase configuration
 
@@ -88,6 +89,8 @@ Check the currently deployed rules first — older `rooms` documents without a
   kept in this browser only.
 - **Signed-in mode** — projects are stored in Firestore under the user's uid and
   follow the user across browsers.
+- **Dashboard** — project cards show a mini plan preview of the saved rooms,
+  plus the current room dimensions and furniture count.
 - **Import Floor Plan** — choose **Import Floor Plan** on the dashboard and
   upload a PNG, JPEG, WebP or BMP. Enter the image scale, adjust wall contrast,
   review the detected rooms and create an editable 2D project. The importer runs
@@ -96,8 +99,11 @@ Check the currently deployed rules first — older `rooms` documents without a
   controls, the canvas toggles between the 2D planner and the 3D view, and the
   right panel edits the selected room. Rooms carry a type, floor colour and
   free-text notes; the type sets the default colour and icon in the 2D plan.
-  Saves write the whole floor plan plus the 3D snapshot; loading prefers the
-  snapshot and falls back to the legacy top-level `floorPlan` field.
+  The 2D plan draws wall outlines, door swings, window bands, alignment guides
+  and furniture footprints, with live area/perimeter readouts. Doors and windows
+  are configured per wall in the Planner panel. Saves write the whole floor plan
+  plus the 3D snapshot; loading prefers the snapshot and clamps rooms into the
+  current canvas so legacy projects stay visible.
 - **Editing conveniences** — Undo/Redo cover document edits within the current
   session (50 steps, with quick drags and typing bursts grouped into one step).
   Existing projects autosave 1.5 s after the last change; the header shows
@@ -127,10 +133,15 @@ src/
 - **Floor plan is the source of truth.** `floorPlan.rooms[]` is the only stored
   room geometry. The 3D view reads the selected room through the
   `useActiveRoom` selector, so there is no mirrored room copy that can drift
-  out of sync. Persisted scene state migrates to version 8: rooms gain `type`,
-  `color` and `notes` defaults, the obsolete `room` field is discarded, and
-  saved geometry is preserved. Undo history, the dirty revision counters and
-  in-progress drags are intentionally session-only and are not persisted.
+  out of sync. Persisted scene state migrates to version 9: v8 rooms gain a
+  `windows` list, v7 rooms also gain `type`, `color` and `notes` defaults, the
+  obsolete `room` field is discarded, and saved geometry is preserved. Undo
+  history, the dirty revision counters and in-progress drags are intentionally
+  session-only and are not persisted.
+- **2D plan layering.** An SVG layer draws room fills, door swings and window
+  bands; transparent DOM buttons on top keep labels, resize handles, keyboard
+  access and hit targets. Furniture footprints are DOM buttons positioned in
+  world coordinates and share selection with the 3D view.
 - **Snapping is step-based.** The visible grid is 1 m, while room moves and
   resizes quantize to the configured snap step (0.1 m by default, 0.01 m when
   snapping is off). Legacy integer geometry is preserved during migration.
@@ -145,6 +156,9 @@ src/
 - Signed-in cloud saves have not been exercised against a dedicated test account
   in this environment; guest save/load is verified.
 - The 3D scene renders the selected room only, not the whole multi-room plan.
+- Windows are 2D-only: the 3D room still cuts door openings but has no window
+  cut-outs or glazing.
+- The dashboard keeps its light palette when the app theme is dark (pre-existing).
 - Image import targets straight-down, high-contrast plans with dark walls and a
   light margin. Rooms become editable rectangular bounds, so irregular shapes
   are approximated; labels are renamed manually. Large open-plan openings may

@@ -59,14 +59,28 @@ const deriveProjectName = (snapshot) => {
   return `Project ${new Date().toLocaleDateString()}`
 }
 
+const clampCoord = (value, min, max) => (max < min ? min : Math.min(Math.max(value, min), max))
+
+const clampRoomToCanvas = (room, canvas) => ({
+  ...room,
+  x: clampCoord(room.x, -canvas.width / 2, canvas.width / 2 - room.width),
+  z: clampCoord(room.z, -canvas.depth / 2, canvas.depth / 2 - room.depth),
+})
+
 const applySnapshotToStore = (snapshot) => {
   if (!snapshot || typeof snapshot !== 'object') return false
 
   const current = useSceneStore.getState()
   const incomingFloorPlan = { ...(snapshot.floorPlan ?? {}) }
   delete incomingFloorPlan.livePreview
+  const incomingCanvas = {
+    ...current.floorPlan.canvas,
+    ...(incomingFloorPlan.canvas ?? {}),
+  }
   const incomingRooms = Array.isArray(incomingFloorPlan.rooms)
-    ? cloneSerializable(incomingFloorPlan.rooms).map(normalizeRoom)
+    ? cloneSerializable(incomingFloorPlan.rooms)
+        .map(normalizeRoom)
+        .map((room) => clampRoomToCanvas(room, incomingCanvas))
     : current.floorPlan.rooms
   const selectedRoomId =
     incomingRooms.find((room) => room.id === incomingFloorPlan.selectedRoomId)?.id ??
@@ -103,10 +117,7 @@ const applySnapshotToStore = (snapshot) => {
       floorPlan: {
         ...current.floorPlan,
         ...incomingFloorPlan,
-        canvas: {
-          ...current.floorPlan.canvas,
-          ...(incomingFloorPlan.canvas ?? {}),
-        },
+        canvas: incomingCanvas,
         rooms: incomingRooms,
         selectedRoomId,
         constraintMessage: null,
