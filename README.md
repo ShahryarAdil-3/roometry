@@ -102,8 +102,8 @@ Check the currently deployed rules first — older `rooms` documents without a
   free-text notes; the type sets the default colour and icon in the 2D plan.
   The 2D plan draws wall outlines, door swings, window bands, alignment guides
   and furniture footprints, with live area/perimeter readouts. Doors and windows
-  are configured per wall in the Planner panel; the 3D room mirrors them with
-  openings and window glazing. **Export** in the 2D header
+  are configured per wall in the Planner panel; the 3D view renders every room
+  and mirrors those openings with window glazing. **Export** in the 2D header
   previews a print-ready sheet and downloads it as SVG or PNG. Saves write the
   whole floor plan plus the 3D snapshot; loading prefers the snapshot and clamps
   rooms into the current canvas so legacy projects stay visible.
@@ -134,9 +134,10 @@ src/
 ## Notable behaviour
 
 - **Floor plan is the source of truth.** `floorPlan.rooms[]` is the only stored
-  room geometry. The 3D view reads the selected room through the
-  `useActiveRoom` selector, so there is no mirrored room copy that can drift
-  out of sync. Persisted scene state migrates to version 9: v8 rooms gain a
+  room geometry. The 3D view centres on the selected room through the
+  `useActiveRoom` selector and renders the remaining rooms around it, so there
+  is no mirrored room copy that can drift out of sync. Persisted scene state
+  migrates to version 9: v8 rooms gain a
   `windows` list, v7 rooms also gain `type`, `color` and `notes` defaults, the
   obsolete `room` field is discarded, and saved geometry is preserved. Undo
   history, the dirty revision counters and in-progress drags are intentionally
@@ -152,6 +153,12 @@ src/
 - **3D wall openings.** `buildWallPieces` splits each wall into solid panels at
   door and window edges (unions overlaps, ignores out-of-bounds offsets), so
   the 3D room shows real openings; window panes and frames are added on top.
+- **Whole-plan 3D scene.** The 3D view renders every room in the plan, not just
+  the selected one. The selected room is translated to the scene origin, so
+  first-person movement, furniture placement and camera presets stay in
+  room-local coordinates while the other rooms sit around it. Orbit and top
+  presets scale with the distance to the farthest room corner, and wall planes
+  are inset 4 mm per room so shared boundaries never z-fight.
 - **Snapping is step-based.** The visible grid is 1 m, while room moves and
   resizes quantize to the configured snap step (0.1 m by default, 0.01 m when
   snapping is off). Legacy integer geometry is preserved during migration.
@@ -165,7 +172,10 @@ src/
 
 - Signed-in cloud saves have not been exercised against a dedicated test account
   in this environment; guest save/load is verified.
-- The 3D scene renders the selected room only, not the whole multi-room plan.
+- The 3D view shows the whole plan but only the selected room is interactive;
+  switch rooms from the 2D planner. Shared walls are drawn once per room (a few
+  millimetres apart) rather than merged into one partition, and the ceiling
+  hides interiors from above.
 - Windows are no longer 2D-only: the 3D walls cut door and window openings and
   draw a frameless glazing pane inside a four-strip frame. Glazing is a single
   translucent pane (no openable sashes or reflections), and first-person

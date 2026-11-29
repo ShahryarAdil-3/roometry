@@ -9,6 +9,22 @@ import { DEFAULT_ROOM_DIMENSIONS, useSceneStore } from '@store/useSceneStore'
 import CameraSync from './3d/CameraSync'
 import FirstPersonController from './3d/FirstPersonController'
 
+const FALLBACK_ROOM = {
+  id: 'default-room',
+  name: 'Room',
+  x: -DEFAULT_ROOM_DIMENSIONS.width / 2,
+  z: -DEFAULT_ROOM_DIMENSIONS.depth / 2,
+  width: DEFAULT_ROOM_DIMENSIONS.width,
+  depth: DEFAULT_ROOM_DIMENSIONS.depth,
+  height: DEFAULT_ROOM_DIMENSIONS.height,
+  wallThickness: 0.12,
+  doors: [],
+  windows: [],
+  type: 'living',
+  color: null,
+  notes: '',
+}
+
 export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }) {
   const furniture = useSceneStore((state) => state.furniture)
   const addFurniture = useSceneStore((state) => state.addFurniture)
@@ -61,8 +77,23 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     setCanvasKey((key) => key + 1)
   }
 
-  const selectedRoom = floorPlan.rooms.find((roomItem) => roomItem.id === floorPlan.selectedRoomId)
-  const room = selectedRoom ?? DEFAULT_ROOM_DIMENSIONS
+  const selectedRoom = floorPlan.rooms.find((roomItem) => roomItem.id === floorPlan.selectedRoomId) ?? null
+  // The selected room is translated to the origin so first-person movement and
+  // furniture placement keep using room-local coordinates.
+  const sceneRoom = selectedRoom ?? FALLBACK_ROOM
+  const sceneRooms = floorPlan.rooms.length ? floorPlan.rooms : [FALLBACK_ROOM]
+  const sceneOffset = useMemo(
+    () => [-sceneRoom.x - sceneRoom.width / 2, 0, -sceneRoom.z - sceneRoom.depth / 2],
+    [sceneRoom.x, sceneRoom.width, sceneRoom.z, sceneRoom.depth],
+  )
+  const focusCenterX = sceneRoom.x + sceneRoom.width / 2
+  const focusCenterZ = sceneRoom.z + sceneRoom.depth / 2
+  const planRadius = sceneRooms.reduce((max, item) => {
+    const dx = Math.max(Math.abs(item.x - focusCenterX), Math.abs(item.x + item.width - focusCenterX))
+    const dz = Math.max(Math.abs(item.z - focusCenterZ), Math.abs(item.z + item.depth - focusCenterZ))
+    return Math.max(max, Math.hypot(dx, dz))
+  }, Math.hypot(sceneRoom.width, sceneRoom.depth) / 2)
+  const room = sceneRoom
   const selectedDoors = selectedRoom?.doors ?? []
   const placementTemplate =
     furniturePlacement && furniturePlacement.roomId === selectedRoom?.id ? furniturePlacement : null
@@ -71,7 +102,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     [furniture, selectedRoom?.id],
   )
   const minDistance = Math.max(4, Math.max(room.width, room.depth) * 0.5)
-  const maxDistance = Math.max(12, Math.max(room.width, room.depth) * 1.8)
+  const maxDistance = Math.max(12, planRadius * 2.6)
   const useFirstPerson = cameraMode === 'firstPerson'
   const resolvedCameraMode = cameraMode
 
@@ -310,14 +341,17 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         return
       }
 
-      const next = clampPlacementPoint(event.point)
+      const next = clampPlacementPoint({
+        x: event.point.x - sceneOffset[0],
+        z: event.point.z - sceneOffset[2],
+      })
       if (next) {
         setGhostPosition(next.position)
         setGuideLines({ x: next.guideX, z: next.guideZ })
         setGhostBlocked(isFurnitureColliding(next.position, placementTemplate.scale, movingFurnitureId))
       }
     },
-    [clampPlacementPoint, ghostPosition, isFurnitureColliding, movingFurnitureId, placementTemplate],
+    [clampPlacementPoint, ghostPosition, isFurnitureColliding, movingFurnitureId, placementTemplate, sceneOffset],
   )
 
   const handleFloorPointerDown = useCallback(
@@ -351,7 +385,12 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
   )
 
   return (
-    <div className="editor-canvas-stage" data-renderer-ready={rendererReady ? 'true' : 'false'}>
+    <div
+      className="editor-canvas-stage"
+      data-renderer-ready={rendererReady ? 'true' : 'false'}
+      data-scene-rooms={floorPlan.rooms.length}
+      data-scene-focus={selectedRoom?.id ?? 'none'}
+    >
       <Canvas
         key={canvasKey}
         shadows
@@ -361,7 +400,10 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       >
       <CameraSync preset={preset} />
       <color attach="background" args={['#d4cfc8']} />
-      <fog attach="fog" args={['#d4cfc8', 10, 36]} />
+      <fog
+        attach="fog"
+        args={['#d4cfc8', Math.max(10, planRadius * 1.2), Math.max(36, planRadius * 3.4)]}
+      />
       <hemisphereLight intensity={0.6} groundColor="#8a7260" color="#f5e8d5" />
       <ambientLight intensity={0.2} color="#f5e8d5" />
       <directionalLight
@@ -374,11 +416,21 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       <directionalLight position={[-5, 4, -6]} intensity={0.5} color="#f0d5b8" />
       <spotLight position={[0, room.height + 2.5, 0]} angle={0.55} intensity={0.4} color="#fff8f0" />
 
-      <Room
-        onFurniturePointerDown={handleFurniturePointerDown}
-        onFloorPointerMove={handleFloorPointerMove}
-        onFloorPointerDown={handleFloorPointerDown}
-      />
+      <group position={sceneOffset}>
+        {sceneRooms.map((roomItem) => {
+          const isActive = roomItem.id === selectedRoom?.id
+          return (
+            <Room
+              key={roomItem.id}
+              room={roomItem}
+              interactive={isActive}
+              onFurniturePointerDown={isActive ? handleFurniturePointerDown : undefined}
+              onFloorPointerMove={isActive ? handleFloorPointerMove : undefined}
+              onFloorPointerDown={isActive ? handleFloorPointerDown : undefined}
+            />
+          )
+        })}
+      </group>
 
       {useFirstPerson ? (
         <FirstPersonController
@@ -414,42 +466,44 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         <Vignette eskil={false} offset={0.19} darkness={0.56} />
       </EffectComposer>
 
-      {placementTemplate && ghostPosition && (
-        <mesh
-          position={ghostPosition}
-          rotation={[0, placementTemplate.rotationY ?? 0, 0]}
-          scale={placementTemplate.scale}
-          renderOrder={2}
-        >
-          <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial
-            color={ghostBlocked ? '#e76b6b' : placementTemplate.material?.color ?? '#7aa8c7'}
-            transparent
-            opacity={0.35}
-            wireframe
-          />
-        </mesh>
-      )}
+      <group position={sceneOffset}>
+        {placementTemplate && ghostPosition && (
+          <mesh
+            position={ghostPosition}
+            rotation={[0, placementTemplate.rotationY ?? 0, 0]}
+            scale={placementTemplate.scale}
+            renderOrder={2}
+          >
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial
+              color={ghostBlocked ? '#e76b6b' : placementTemplate.material?.color ?? '#7aa8c7'}
+              transparent
+              opacity={0.35}
+              wireframe
+            />
+          </mesh>
+        )}
 
-      {placementTemplate && (guideLines.x !== null || guideLines.z !== null) && (
-        <group>
-          {guideLines.x !== null && (
-            <mesh position={[guideLines.x, 0.02, 0]}>
-              <boxGeometry args={[0.02, 0.02, room.depth]} />
-              <meshStandardMaterial color="#7dd3fc" transparent opacity={0.6} />
-            </mesh>
-          )}
-          {guideLines.z !== null && (
-            <mesh position={[0, 0.02, guideLines.z]}>
-              <boxGeometry args={[room.width, 0.02, 0.02]} />
-              <meshStandardMaterial color="#7dd3fc" transparent opacity={0.6} />
-            </mesh>
-          )}
-        </group>
-      )}
+        {placementTemplate && (guideLines.x !== null || guideLines.z !== null) && (
+          <group>
+            {guideLines.x !== null && (
+              <mesh position={[guideLines.x, 0.02, 0]}>
+                <boxGeometry args={[0.02, 0.02, room.depth]} />
+                <meshStandardMaterial color="#7dd3fc" transparent opacity={0.6} />
+              </mesh>
+            )}
+            {guideLines.z !== null && (
+              <mesh position={[0, 0.02, guideLines.z]}>
+                <boxGeometry args={[room.width, 0.02, 0.02]} />
+                <meshStandardMaterial color="#7dd3fc" transparent opacity={0.6} />
+              </mesh>
+            )}
+          </group>
+        )}
+      </group>
 
       {placementTemplate && (
-        <Html fullscreen>
+        <Html fullscreen style={{ pointerEvents: 'none' }}>
           <div className="placement-hud">
             <div className="placement-hud-title">
               Placing: {placementTemplate.type}
@@ -471,7 +525,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       )}
 
       {useFirstPerson && (nearbyFurnitureId || grabbedFurnitureId) && !placementTemplate && !movingFurnitureId && (
-        <Html fullscreen>
+        <Html fullscreen style={{ pointerEvents: 'none' }}>
           <div className="fp-furniture-hint">
             {grabbedFurnitureId
               ? 'Dragging furniture. Click again or press F to release.'

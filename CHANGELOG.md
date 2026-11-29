@@ -1,5 +1,55 @@
 # Changelog
 
+## M5 — whole-plan 3D scene (2026-11-29)
+
+### Added: every room in the 3D view
+- The 3D view now renders the entire floor plan, not just the selected room.
+  All rooms sit inside one group that is translated so the selected room's
+  centre lands on the scene origin. First-person movement, furniture placement
+  and the camera presets keep working in room-local coordinates, so switching
+  rooms in the 2D planner re-centres the same 3D scene instead of rebuilding
+  it.
+- The selected room stays the only interactive one: it owns floor pointer
+  handlers and furniture selection, while the surrounding rooms render as
+  read-only context. `Room` now takes an explicit `room` prop plus an
+  `interactive` flag instead of reading the active room from the store.
+- Fog range and the orbit/top camera presets scale with the distance from the
+  selected room to the farthest room corner, so a large plan stays framed and a
+  single room still fills the view. The stage exposes `data-scene-rooms` and
+  `data-scene-focus` attributes for tests.
+- Files: `src/scenes/Room.tsx`, `src/components/canvas/Canvas3D.jsx`,
+  `src/pages/Editor/Editor.jsx`, `tests/helpers/threeRoomPlan.ts` (new),
+  `tests/multi-room-3d.spec.ts` (new), `tests/floor-plan-import.spec.ts`,
+  `tests/editor.spec.ts`
+
+### Fixed: furniture placement was blocked by the HUD overlays
+- The placement HUD and the nearby-furniture hint use drei `<Html fullscreen>`,
+  whose wrapper stretched over the canvas with `pointer-events: auto`. It
+  swallowed pointer-down events before React Three Fiber could hit the floor,
+  so clicking to place furniture did nothing and the ghost never settled.
+  Both overlays now set `pointerEvents: 'none'`; the floor receives the clicks
+  again and new furniture stores room-local coordinates (verified as
+  `[1.98, 0.4, 0.5]` for the selected room).
+
+### Verification
+- A new browser test imports a three-room plan, enters 3D, asserts three scene
+  rooms, then switches rooms in the 2D planner and confirms the focused room
+  changes with no page errors. The guest 3D test now also asserts a single
+  scene room.
+- Full suite: 15 Playwright tests pass. Visual checks in Chromium covered orbit,
+  top-down and first-person views of the three-room plan, and a placed chair
+  persisted into the scene store.
+- `npm run lint`, `npm run typecheck`, `npx playwright test` and
+  `npm run build` pass. Nothing was committed or deployed.
+
+### Known limitations
+- Only the selected room is interactive; switch rooms from the 2D planner.
+- Shared walls are drawn once per room a few millimetres apart rather than
+  merged into one partition, and the ceiling hides interiors from above.
+- The imported test plan has no doors or windows, so 3D glazing on a
+  multi-room plan was not visually re-checked; M4 covers openings on a single
+  room.
+
 ## M4 — 3D window openings and glazing (2026-11-29)
 
 ### Added: window cut-outs in the 3D room

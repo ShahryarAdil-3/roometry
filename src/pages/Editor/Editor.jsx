@@ -426,6 +426,23 @@ function Editor() {
     return routeProjectId ?? params.get('id')
   }, [location.search, routeProjectId])
 
+  const planFocusRadius = useMemo(() => {
+    const base = Math.hypot(room.width, room.depth) / 2
+
+    if (!activeRoom || floorPlan.rooms.length === 0) {
+      return base
+    }
+
+    const centerX = activeRoom.x + activeRoom.width / 2
+    const centerZ = activeRoom.z + activeRoom.depth / 2
+
+    return floorPlan.rooms.reduce((max, item) => {
+      const dx = Math.max(Math.abs(item.x - centerX), Math.abs(item.x + item.width - centerX))
+      const dz = Math.max(Math.abs(item.z - centerZ), Math.abs(item.z + item.depth - centerZ))
+      return Math.max(max, Math.hypot(dx, dz))
+    }, base)
+  }, [activeRoom, floorPlan.rooms, room.depth, room.width])
+
   const activePreset = useMemo(() => {
     const base = cameraPresets[cameraMode] ?? cameraPresets.orbit
 
@@ -443,16 +460,23 @@ function Editor() {
     }
 
     if (cameraMode === 'orbit') {
-      const radius = Math.max(room.width, room.depth)
       return {
         ...base,
-        position: [radius * 0.65, Math.max(2.2, room.height * 0.85), radius * 0.85],
+        position: [planFocusRadius * 0.95, Math.max(2.2, room.height * 0.85), planFocusRadius * 1.25],
         target: [0, Math.min(1.6, room.height * 0.55), 0],
       }
     }
 
+    if (cameraMode === 'top') {
+      return {
+        ...base,
+        position: [0, Math.max(10, planFocusRadius * 2.6), 0.001],
+        target: [0, 0, 0],
+      }
+    }
+
     return base
-  }, [cameraMode, cameraPresets, room.depth, room.height, room.width, uiMode])
+  }, [cameraMode, cameraPresets, planFocusRadius, room.height, uiMode])
 
   const [authUser, setAuthUser] = useState(() => auth?.currentUser ?? null)
   const [activeProjectId, setActiveProjectId] = useState(queryProjectId)
