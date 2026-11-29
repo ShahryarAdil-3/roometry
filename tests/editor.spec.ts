@@ -1,4 +1,19 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Download } from '@playwright/test'
+
+async function readDownloadBytes(download: Download) {
+  const stream = await download.createReadStream()
+  const chunks: Uint8Array[] = []
+  for await (const chunk of stream) {
+    chunks.push(chunk as Uint8Array)
+  }
+  const bytes = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0))
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.length
+  }
+  return bytes
+}
 
 test('redirects unauthenticated editor visits to login', async ({ page }) => {
   await page.goto('/app/protected-project')
@@ -72,6 +87,39 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
   await expect(page.locator('.plan-window')).toHaveCount(1)
   await expect(page.locator('.room-rect small')).toContainText('110.0 m²')
   await expect(page.locator('.floor-map-footnote')).toContainText('110.0 m²')
+
+  await page.getByRole('button', { name: 'Export', exact: true }).click()
+  const exportDialog = page.getByRole('dialog', { name: 'Export 2D plan' })
+  await expect(exportDialog).toBeVisible()
+  const exportPreview = exportDialog.locator('.plan-export-preview')
+  await expect(exportPreview.locator('svg')).toHaveCount(1)
+  await expect(exportPreview).toContainText('Phase 3 Regression')
+  await expect(exportPreview).toContainText('110.0 m²')
+  await expect(exportPreview.locator('.plan-export-north')).toContainText('N')
+  await expect(exportPreview.locator('.plan-export-scale')).toContainText(/\d+ m/)
+  await expect(exportPreview.locator('.plan-export-door')).toHaveCount(1)
+  await expect(exportPreview.locator('.plan-export-window')).toHaveCount(1)
+
+  const svgDownloadPromise = page.waitForEvent('download')
+  await exportDialog.getByRole('button', { name: 'Download SVG' }).click()
+  const svgDownload = await svgDownloadPromise
+  expect(svgDownload.suggestedFilename()).toBe('phase-3-regression.svg')
+  const svgText = new TextDecoder().decode(await readDownloadBytes(svgDownload))
+  expect(svgText).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
+  expect(svgText).toContain('Phase 3 Regression')
+  expect(svgText).toContain('class="plan-export-scale"')
+  expect(svgText).toContain('class="plan-export-north"')
+
+  const pngDownloadPromise = page.waitForEvent('download')
+  await exportDialog.getByRole('button', { name: 'Download PNG' }).click()
+  const pngDownload = await pngDownloadPromise
+  expect(pngDownload.suggestedFilename()).toBe('phase-3-regression.png')
+  const png = await readDownloadBytes(pngDownload)
+  expect(png.length).toBeGreaterThan(1000)
+  expect([...png.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+  await exportDialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(exportDialog).toBeHidden()
 
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Project saved!', { exact: true })).toBeVisible()

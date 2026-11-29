@@ -247,6 +247,14 @@ export function ControlIcon({ name, size = 16, className = '' }) {
             <line x1="8" y1="10.5" x2="13" y2="10.5" {...stroke} />
           </>
         )
+      case 'export':
+        return (
+          <>
+            <path d="M12 4V15" {...stroke} />
+            <polyline points="8,11 12,15 16,11" {...stroke} />
+            <path d="M5 20H19" {...stroke} />
+          </>
+        )
       case 'theme-minimal':
         return (
           <>

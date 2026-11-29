@@ -932,7 +932,7 @@ function Editor() {
                   preset={activePreset}
                 />
               ) : (
-                <Canvas2D />
+                <Canvas2D projectName={projectName} />
               )}
             </CanvasErrorBoundary>
           </CanvasContainer>

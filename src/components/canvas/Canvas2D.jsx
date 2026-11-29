@@ -8,6 +8,7 @@ import {
   toScreenFromWorld,
   toWorldFromScreen,
 } from '@utils/floorMap'
+import { buildPlanSvg, downloadPlanPng, downloadPlanSvg } from '@utils/planExport'
 import CanvasShell from './2d/CanvasShell'
 import CanvasToolbar from './2d/CanvasToolbar'
 import FocusControls from './2d/FocusControls'
@@ -19,6 +20,7 @@ import FurnitureFootprints from './2d/FurnitureFootprints'
 import DraftRect from './2d/DraftRect'
 import ConstraintModal from './2d/ConstraintModal'
 import ConfirmDeleteModal from './2d/ConfirmDeleteModal'
+import PlanExportModal from './2d/PlanExportModal'
 
 const MIN_DRAW_SIZE = 16
 const MIN_ROOM_SIZE = 1
@@ -27,7 +29,7 @@ const MAX_VIEW_ZOOM = 4
 const RULER_GUTTER = 18
 const GRID_UNIT_METERS = 1
 
-export default function Canvas2D() {
+export default function Canvas2D({ projectName = '' }) {
   const floorPlan = useSceneStore((state) => state.floorPlan)
   const createRoom = useSceneStore((state) => state.createRoom)
   const moveRoom = useSceneStore((state) => state.moveRoom)
@@ -62,6 +64,7 @@ export default function Canvas2D() {
   const [showTopChrome, setShowTopChrome] = useState(true)
   const [showBottomChrome, setShowBottomChrome] = useState(true)
   const [confirmDeleteRoomId, setConfirmDeleteRoomId] = useState(null)
+  const [exportDialog, setExportDialog] = useState({ open: false, plan: null, busy: false, error: null })
   const lastFitKeyRef = useRef('')
   const didDrawRef = useRef(false)
   const wheelHandlerRef = useRef(null)
@@ -648,6 +651,44 @@ export default function Canvas2D() {
     setUiMode('visualize')
   }
 
+  const openExport = () => {
+    const plan = buildPlanSvg({ rooms: floorPlan.rooms, furniture, projectName })
+    if (!plan) {
+      return
+    }
+
+    setExportDialog({ open: true, plan, busy: false, error: null })
+  }
+
+  const closeExport = () => {
+    setExportDialog({ open: false, plan: null, busy: false, error: null })
+  }
+
+  const downloadSvg = () => {
+    if (exportDialog.plan) {
+      downloadPlanSvg(exportDialog.plan)
+    }
+  }
+
+  const downloadPng = async () => {
+    if (!exportDialog.plan) {
+      return
+    }
+
+    const plan = exportDialog.plan
+    setExportDialog((current) => ({ ...current, busy: true, error: null }))
+    try {
+      await downloadPlanPng(plan)
+      setExportDialog((current) => ({ ...current, busy: false }))
+    } catch (error) {
+      setExportDialog((current) => ({
+        ...current,
+        busy: false,
+        error: error?.message ?? 'The PNG export failed.',
+      }))
+    }
+  }
+
   const rulerStep = useMemo(() => pickRulerStep(pixelsPerMeter * view.zoom), [pixelsPerMeter, view.zoom])
 
   const totals = useMemo(
@@ -730,6 +771,8 @@ export default function Canvas2D() {
       canvas={canvas}
       onResetView={resetView}
       onFitCanvas={fitCanvasToView}
+      onOpenExport={openExport}
+      exportEnabled={floorPlan.rooms.length > 0}
       footnote={
         showBottomChrome ? (
           <div className="floor-map-footnote">
@@ -864,6 +907,14 @@ export default function Canvas2D() {
           removeRoom(roomId)
           setConfirmDeleteRoomId(null)
         }}
+      />
+      <PlanExportModal
+        plan={exportDialog.open ? exportDialog.plan : null}
+        busy={exportDialog.busy}
+        error={exportDialog.error}
+        onClose={closeExport}
+        onDownloadSvg={downloadSvg}
+        onDownloadPng={downloadPng}
       />
     </CanvasShell>
   )

@@ -116,6 +116,17 @@
   color: var(--primary);
 }
 
+.floor-map-view-tools button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.floor-map-view-tools button:disabled:hover {
+  border-color: var(--surface-border);
+  background: var(--surface-soft-bg);
+  color: var(--text-secondary);
+}
+
 .floor-map-readout {
   display: inline-flex;
   align-items: center;

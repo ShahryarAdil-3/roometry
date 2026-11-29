@@ -8,6 +8,8 @@ export default function CanvasHeader({
   canvas,
   onResetView,
   onFitCanvas,
+  onOpenExport,
+  exportEnabled,
 }) {
   return (
     <header className="floor-map-header">
@@ -26,6 +28,15 @@ export default function CanvasHeader({
           <button type="button" onClick={onFitCanvas}>
             <ControlIcon name="workspace" size={13} />
             Fit
+          </button>
+          <button
+            type="button"
+            onClick={onOpenExport}
+            disabled={!exportEnabled}
+            title={exportEnabled ? 'Export the plan as SVG or PNG' : 'Add a room to export the plan'}
+          >
+            <ControlIcon name="export" size={13} />
+            Export
           </button>
           <span className="floor-map-readout">
             {view.zoom.toFixed(2)}× zoom

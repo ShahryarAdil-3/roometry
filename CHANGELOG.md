@@ -1,5 +1,44 @@
 # Changelog
 
+## M3 — 2D plan export (SVG + PNG) (2026-11-29)
+
+### Added: export dialog and downloads
+- The 2D planner header gains an **Export** button (disabled until a room
+  exists). It opens a preview of the complete sheet — rooms with resolved
+  colours, door swings, window bands and furniture footprints, plus a scale
+  bar, north arrow and title block (project name, room count, total area and
+  perimeter, date).
+- **Download SVG** writes the serialized sheet directly. **Download PNG**
+  rasterizes the same SVG through an `Image` and a 2D canvas (long edge capped
+  at 2400 px) and saves a PNG blob. Filenames are slugged from the project name
+  (`phase-3-regression.svg` / `.png`). Everything runs in the browser: no new
+  dependency, upload or network call.
+- The preview scales the whole sheet into the dialog, so the title block and
+  scale bar are visible without scrolling.
+- Files: `src/utils/planExport.js` (new),
+  `src/components/canvas/2d/PlanExportModal.jsx` (new),
+  `src/components/canvas/Canvas2D.jsx`,
+  `src/components/canvas/2d/CanvasShell.jsx`,
+  `src/components/canvas/2d/CanvasHeader.jsx`,
+  `src/components/ui/ControlIcons.jsx`, `src/pages/Editor/Editor.jsx`,
+  `src/pages/Editor/Editor.css`, `src/styles/floor-map.css`
+
+### Verification
+- The guest Playwright flow opens the dialog, checks the preview contains the
+  project name, totals, north arrow, scale bar, and one door/window layer, then
+  reads both downloads back through the browser: the SVG keeps its markup and
+  the PNG starts with the PNG signature and is non-trivial in size.
+- `npm run lint`, `npm run typecheck`, `npx playwright test` (12 tests) and
+  `npm run build` pass.
+- Visual checks in Chromium covered the dialog and the downloaded PNG/SVG for a
+  single room and a three-room imported plan (exported totals matched the
+  footer), including title-block margins. Nothing was committed or deployed.
+
+### Known limitations
+- The export is a static paper-style sheet: it omits the editor grid, rulers,
+  selection highlights and chrome, and always uses the light paper palette.
+- PNG output is capped at 2400 px on the long edge; use SVG for print scaling.
+
 ## M2 — 2D planner geometry, windows and dashboard previews (2026-11-29)
 
 ### Added: plan geometry layer (SVG)

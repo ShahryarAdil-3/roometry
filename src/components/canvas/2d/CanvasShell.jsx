@@ -9,6 +9,8 @@ export default function CanvasShell({
   canvas,
   onResetView,
   onFitCanvas,
+  onOpenExport,
+  exportEnabled,
   children,
   footnote,
 }) {
@@ -22,6 +24,8 @@ export default function CanvasShell({
           canvas={canvas}
           onResetView={onResetView}
           onFitCanvas={onFitCanvas}
+          onOpenExport={onOpenExport}
+          exportEnabled={exportEnabled}
         />
       )}
 
