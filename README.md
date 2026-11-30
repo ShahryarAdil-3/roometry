@@ -33,11 +33,13 @@ npm test         # Playwright desktop regression tests
 
 For the browser tests, install Chromium once with `npx playwright install chromium`.
 Playwright starts Vite automatically and checks the auth redirect, desktop-width
-notice, guest create/save/reload flow, v6→v9 scene migrations, room metadata and
-snapping, undo/redo coalescing, duplicate-room placement, shortcut help,
-autosave, door/window rendering and persistence in the 2D plan, live
-area/perimeter text, the SVG/PNG plan export downloads, 3D wall openings and
-window glazing, and live 2D/3D canvases at a 1440 px viewport.
+notice (and its way back to the dashboard), guest create/save/reload flow, v6→v9
+scene migrations, room metadata and snapping, undo/redo coalescing,
+duplicate-room placement, shortcut help, autosave, door/window rendering and
+persistence in the 2D plan, live area/perimeter text, the SVG/PNG plan export
+downloads, 3D wall openings and window glazing, live 2D/3D canvases at a
+1440 px viewport, landing/auth/dashboard navigation, dashboard rename
+persistence and dark-theme backgrounds.
 
 ### Firebase configuration
 
@@ -91,7 +93,9 @@ Check the currently deployed rules first — older `rooms` documents without a
 - **Signed-in mode** — projects are stored in Firestore under the user's uid and
   follow the user across browsers.
 - **Dashboard** — project cards show a mini plan preview of the saved rooms,
-  plus the current room dimensions and furniture count.
+  plus the current room dimensions and furniture count. Click a card (or press
+  Enter on it) to open the project; the pencil and trash buttons rename and
+  delete without opening it.
 - **Import Floor Plan** — choose **Import Floor Plan** on the dashboard and
   upload a PNG, JPEG, WebP or BMP. Enter the image scale, adjust wall contrast,
   review the detected rooms and create an editable 2D project. The importer runs
@@ -113,7 +117,8 @@ Check the currently deployed rules first — older `rooms` documents without a
   Saved / Unsaved changes / Saving… / Save failed. `Ctrl/Cmd+S` saves,
   `Ctrl/Cmd+Z` undoes, `Ctrl/Cmd+Shift+Z` (or `Ctrl+Y`) redoes, and `?` opens
   the full shortcut reference. `Duplicate` copies the selected room into free
-  adjacent space.
+  adjacent space. **Dashboard** in the header saves any pending edits and then
+  returns to the project list, in both 2D and 3D modes.
 
 ## Project layout
 
@@ -167,6 +172,10 @@ src/
   fetched the first time the 3D view opens.
 - **Crash containment.** Render errors from the canvases show a recovery panel,
   and a lost WebGL context offers a retry that rebuilds the renderer.
+- **Theme coverage.** The light/dark toggle applies to every page: the token
+  set in `index.css` gains a dark variant, and the dashboard, landing and auth
+  pages scope their own dark tokens and surfaces. The editor keeps its own
+  scoped palette.
 
 ## Known limitations
 
@@ -180,19 +189,20 @@ src/
   draw a frameless glazing pane inside a four-strip frame. Glazing is a single
   translucent pane (no openable sashes or reflections), and first-person
   collision remains wall-based, so only doors create pass-through gaps.
-- The dashboard keeps its light palette when the app theme is dark (pre-existing).
-- Plan export is a static paper-style sheet: no grid, rulers or selection, and
-  always the light palette. PNG is capped at 2400 px on the long edge; use SVG
-  for print scaling.
+- Windows narrower than 1024 px show a notice rather than a compact layout; the
+  notice includes a button back to the dashboard.
+- Autosave only runs for projects that already exist. A brand-new guest or cloud
+  project needs one manual save first, because saving is also what creates the
+  project record. The header's Dashboard button performs that save for you
+  before leaving.
 - Image import targets straight-down, high-contrast plans with dark walls and a
   light margin. Rooms become editable rectangular bounds, so irregular shapes
   are approximated; labels are renamed manually. Large open-plan openings may
   remain connected, while skewed photos, furniture-heavy scans and faint walls
   need contrast adjustment or manual correction.
-- Windows narrower than 1024 px show a notice rather than a compact layout.
-- Autosave only runs for projects that already exist. A brand-new guest or cloud
-  project needs one manual save first, because saving is also what creates the
-  project record.
+- Plan export is a static paper-style sheet: no grid, rulers or selection, and
+  always the light palette. PNG is capped at 2400 px on the long edge; use SVG
+  for print scaling.
 - Undo history is capped at 50 steps and cleared on reload or project switch;
   it is not shared between tabs.
 - `npm run build` transpiles TypeScript but does not type-check it; run

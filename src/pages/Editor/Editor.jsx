@@ -215,6 +215,8 @@ const SidePanel = ({ children, isOpen, onToggle, title }) => {
 // ── Header ────────────────────────────────────────────────────────────────
 const EditorHeader = ({
   projectName,
+  onBack,
+  backDisabled,
   onSave,
   onUndo,
   onRedo,
@@ -235,6 +237,20 @@ const EditorHeader = ({
       className="editor-header"
     >
       <div className="editor-header-left">
+        <motion.button
+          type="button"
+          className="editor-menu-btn editor-back-btn"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={onBack}
+          disabled={backDisabled}
+          aria-label="Back to dashboard"
+          title={backDisabled ? 'Saving — wait a moment' : 'Back to dashboard (saves first)'}
+        >
+          <ChevronLeft size={20} />
+          <span>Dashboard</span>
+        </motion.button>
+
         <motion.button
           className="editor-menu-btn"
           whileHover={{ scale: 1.05 }}
@@ -884,6 +900,16 @@ function Editor() {
     void performSave({ auto: false })
   }
 
+  const handleBackToDashboard = useCallback(async () => {
+    if (isDirty) {
+      const saved = await performSave({ auto: false })
+      if (!saved) {
+        return
+      }
+    }
+    navigate('/dashboard')
+  }, [isDirty, navigate, performSave])
+
   const saveStatus =
     savePhase === 'saving'
       ? { label: 'Saving…', tone: 'saving' }
@@ -901,11 +927,16 @@ function Editor() {
           This studio is built for desktop screens. Widen the window to at least
           1024 px to use the editor.
         </p>
+        <button type="button" className="editor-narrow-back" onClick={handleBackToDashboard}>
+          Back to dashboard
+        </button>
       </div>
 
       {/* Header */}
       <EditorHeader
         projectName={projectName}
+        onBack={handleBackToDashboard}
+        backDisabled={savePhase === 'saving'}
         onSave={handleSave}
         onUndo={undo}
         onRedo={redo}

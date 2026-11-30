@@ -34,6 +34,41 @@
   --transition-slow: 0.5s ease;
 }
 
+[data-theme='dark'] .landing-shell {
+  --primary-light: rgba(192, 122, 69, 0.16);
+  --primary-dark: #d99a68;
+
+  --secondary: #e8ecf0;
+  --secondary-light: #8a9aaa;
+  --secondary-lighter: #5a6a7a;
+
+  --background: #1a1f26;
+  --background-light: #22282f;
+  --background-dark: #161b21;
+
+  --text: #e8ecf0;
+  --text-secondary: #8a9aaa;
+  --text-muted: #5a6a7a;
+
+  --border: #2e3640;
+  --border-light: #252c35;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='dark'] .landing-header {
+  background: rgba(26, 31, 38, 0.95);
+}
+
+[data-theme='dark'] .hero-gradient-overlay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(192, 122, 69, 0.12) 0%, transparent 70%),
+    radial-gradient(ellipse at 80% 50%, rgba(200, 160, 100, 0.06) 0%, transparent 50%);
+}
+
 /* Landing Shell */
 .landing-shell {
   min-height: 100vh;
@@ -422,6 +457,12 @@
   transition: all var(--transition);
   cursor: pointer;
   overflow: hidden;
+}
+
+.preview-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
 .preview-card-glow {

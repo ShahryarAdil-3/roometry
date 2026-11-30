@@ -99,6 +99,10 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
       </aside>
 
       <main className="auth-main">
+        <Link to="/" className="auth-mobile-home" aria-label="Back to the Roometry home page">
+          <Mark />
+          <span>ROOMETRY</span>
+        </Link>
         <div className="auth-theme-toggle">
           <ThemeToggle />
         </div>
@@ -231,15 +235,15 @@ export const Login = () => {
           <ArrowRight size={16} />
         </button>
 
-        <div className="relative py-1 text-center text-[10px] uppercase tracking-[0.2em] text-[#6e675f]">
-          <span className="relative z-10 bg-[#f3efe7] px-2">or</span>
+        <div className="auth-divider relative py-1 text-center text-[10px] uppercase tracking-[0.2em]">
+          <span className="auth-divider-label relative z-10 px-2">or</span>
           <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#ddd6cb]" />
         </div>
 
         <button
           type="button"
           onClick={handleGuestMode}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md border border-[#ddd6cb] bg-[#fbf9f5] px-4 text-sm font-medium text-[#6e675f] transition-colors hover:border-[#1e4636] hover:text-[#161410]"
+          className="auth-guest-button inline-flex h-12 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors"
         >
           Continue as guest
         </button>
@@ -344,15 +348,15 @@ export const Register = () => {
           <ArrowRight size={16} />
         </button>
 
-        <div className="relative py-1 text-center text-[10px] uppercase tracking-[0.2em] text-[#6e675f]">
-          <span className="relative z-10 bg-[#f3efe7] px-2">or</span>
+        <div className="auth-divider relative py-1 text-center text-[10px] uppercase tracking-[0.2em]">
+          <span className="auth-divider-label relative z-10 px-2">or</span>
           <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#ddd6cb]" />
         </div>
 
         <button
           type="button"
           onClick={handleGuestMode}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md border border-[#ddd6cb] bg-[#fbf9f5] px-4 text-sm font-medium text-[#6e675f] transition-colors hover:border-[#1e4636] hover:text-[#161410]"
+          className="auth-guest-button inline-flex h-12 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors"
         >
           Continue as guest
         </button>

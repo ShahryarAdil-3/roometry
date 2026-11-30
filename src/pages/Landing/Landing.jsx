@@ -52,27 +52,33 @@ const PreviewCard = ({ title, description, icon: Icon, delay = 0 }) => {
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
     >
-      <div className="preview-card-glow" />
-      <div className="preview-card-content">
-        <motion.div
-          className="preview-card-icon"
-          animate={{
-            rotate: isHovered ? [0, 5, -5, 0] : 0,
-            scale: isHovered ? 1.1 : 1
-          }}
-          transition={{ duration: 0.3 }}
-        >
-          {React.createElement(Icon, { size: 28 })}
-        </motion.div>
-        <h3 className="preview-card-title">{title}</h3>
-        <p className="preview-card-description">{description}</p>
-        <motion.div
-          className="preview-card-arrow"
-          animate={{ x: isHovered ? 5 : 0 }}
-        >
-          <ArrowRight size={18} />
-        </motion.div>
-      </div>
+      <Link
+        to="/register"
+        className="preview-card-link"
+        aria-label={`Create a free account to try ${title}`}
+      >
+        <div className="preview-card-glow" />
+        <div className="preview-card-content">
+          <motion.div
+            className="preview-card-icon"
+            animate={{
+              rotate: isHovered ? [0, 5, -5, 0] : 0,
+              scale: isHovered ? 1.1 : 1
+            }}
+            transition={{ duration: 0.3 }}
+          >
+            {React.createElement(Icon, { size: 28 })}
+          </motion.div>
+          <h3 className="preview-card-title">{title}</h3>
+          <p className="preview-card-description">{description}</p>
+          <motion.div
+            className="preview-card-arrow"
+            animate={{ x: isHovered ? 5 : 0 }}
+          >
+            <ArrowRight size={18} />
+          </motion.div>
+        </div>
+      </Link>
     </motion.div>
   )
 }

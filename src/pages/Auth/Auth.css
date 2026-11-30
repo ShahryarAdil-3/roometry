@@ -130,6 +130,26 @@
   right: 24px;
 }
 
+.auth-mobile-home {
+  display: none;
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  align-items: center;
+  gap: 8px;
+  color: var(--page-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .auth-mobile-home {
+    display: inline-flex;
+  }
+}
+
 .auth-card {
   width: min(100%, 440px);
   border: 1px solid var(--surface-border);
@@ -266,6 +286,25 @@
   text-decoration: none;
 }
 
+.auth-divider {
+  color: #6e675f;
+}
+
+.auth-divider-label {
+  background: #fbf8f3;
+}
+
+.auth-guest-button {
+  border: 1px solid #ddd6cb;
+  background: #fbf9f5;
+  color: #6e675f;
+}
+
+.auth-guest-button:hover {
+  border-color: #1e4636;
+  color: #161410;
+}
+
 @media (max-width: 900px) {
   .auth-page {
     grid-template-columns: 1fr;
@@ -305,6 +344,59 @@
 
 .auth-page button:not(:disabled) {
   cursor: pointer;
+}
+
+/* ── Dark-mode overrides ─────────────────────────────────────────────────── */
+[data-theme='dark'] .auth-page {
+  --page-bg: #101419;
+  --page-text: #e8ecf0;
+  --text-secondary: #8a9aaa;
+  --text-muted: #5a6a7a;
+  --text-label: #6b7a88;
+  --surface-border: #2e3640;
+  --surface-soft-bg: #1a1f26;
+  --surface-soft-border: #2e3640;
+  --divider: #252c35;
+  --primary-light: rgba(192, 122, 69, 0.16);
+  --primary-dark: #d99a68;
+}
+
+[data-theme='dark'] .auth-main {
+  background:
+    radial-gradient(circle at 85% 12%, rgba(192, 122, 69, 0.1), transparent 22%),
+    var(--page-bg);
+}
+
+[data-theme='dark'] .auth-card {
+  background: rgba(34, 40, 47, 0.85);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] .auth-field {
+  background: #22282f;
+}
+
+[data-theme='dark'] .auth-divider {
+  color: var(--text-muted);
+}
+
+[data-theme='dark'] .auth-divider > div {
+  background: var(--surface-border);
+}
+
+[data-theme='dark'] .auth-divider-label {
+  background: #232a30;
+}
+
+[data-theme='dark'] .auth-guest-button {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--surface-border);
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .auth-guest-button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -30,6 +30,9 @@ test('shows the desktop-width notice instead of a crushed editor', async ({ page
 
   await expect(page.getByRole('alert')).toContainText('Roometry needs a wider window.')
   await expect(page.getByRole('button', { name: 'Save', exact: true })).not.toBeVisible()
+
+  await page.getByRole('button', { name: 'Back to dashboard', exact: true }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
 })
 
 test('creates, saves, reloads, and visualizes a guest project', async ({ page }) => {
@@ -180,6 +183,19 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
     return project?.floorPlan?.rooms?.[0]?.width
   }), { timeout: 10_000 }).toBe(10)
   await expect(saveStatus).toHaveText('Saved')
+
+  await widthInput.fill('9')
+  await widthInput.blur()
+  await expect(saveStatus).toHaveText('Unsaved changes')
+
+  await page.getByRole('button', { name: 'Back to dashboard' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(page.locator('.project-card-title', { hasText: 'Phase 3 Regression' })).toBeVisible()
+  expect(await page.evaluate(() => {
+    const projects = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
+    const project = projects.find((entry: { name?: string }) => entry.name === 'Phase 3 Regression')
+    return project?.floorPlan?.rooms?.[0]?.width
+  })).toBe(9)
 
   expect(pageErrors).toEqual([])
 })

@@ -71,6 +71,34 @@
   color-scheme: light;
 }
 
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --page-bg: #101419;
+  --page-text: #e8ecf0;
+  --text-secondary: #8a9aaa;
+  --text-muted: #5a6a7a;
+  --text-label: #6b7a88;
+
+  --primary-light: rgba(192, 122, 69, 0.16);
+  --primary-subtle: rgba(192, 122, 69, 0.22);
+  --primary-dark: #d99a68;
+
+  --surface-bg: #22282f;
+  --surface-soft-bg: #1a1f26;
+  --surface-border: #2e3640;
+  --surface-soft-border: #2e3640;
+  --divider: #252c35;
+  --grid-dot: #2e3640;
+
+  --gradient-glass: linear-gradient(135deg, rgba(34, 40, 47, 0.92) 0%, rgba(34, 40, 47, 0.62) 100%);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
 * {
   box-sizing: border-box;
 }

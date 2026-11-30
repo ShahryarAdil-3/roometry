@@ -1,5 +1,61 @@
 # Changelog
 
+## M6 — page navigation and theme consistency (2026-11-30)
+
+### Added: a way out of every page
+- The editor header now has a **Dashboard** button in both 2D and 3D modes.
+  It saves pending edits first (so a brand-new project is created rather than
+  dropped), stays on the page if the save fails, and is disabled while a save
+  is already in flight. The desktop-width notice shown below 1024 px gets the
+  same button, so the "widen your window" guard is no longer a dead end.
+- The landing page's three preview cards were styled like links (arrow, pointer
+  cursor, hover lift) but did nothing. They are now real links to `/register`.
+- The auth pages only had a home link inside the story panel, which is hidden
+  below 900 px. A compact ROOMETRY link now appears on narrow screens.
+
+### Fixed: dashboard cards and modals
+- The whole project card opens the project on click, Enter or Space; before,
+  only the hover-only eye button worked. Inner edit/delete/more buttons stop
+  propagation, and the card has a visible focus ring.
+- **Edit Project erased names.** The name field was seeded once at mount, when
+  no project was selected yet, so it opened empty and saved `name: ''`,
+  silently wiping the title (cards then fell back to "Project N"). The field
+  now re-seeds every time the modal opens, and Save is disabled while the name
+  is blank.
+- Create Project kept its draft name/dimensions after Cancel; opening it again
+  showed the abandoned input. Cancel, backdrop and close now reset the form.
+
+### Fixed: project thumbnails crashed the dashboard for older rooms
+- `ProjectPlanThumbnail` mapped `room.doors` unconditionally, so any project
+  saved or imported before doors existed threw `Cannot read properties of
+  undefined (reading 'map')` and took the whole dashboard down. It now treats a
+  missing door list as empty, so legacy and imported rooms render again.
+
+### Added: dark theme on the public pages
+- The theme toggle did nothing on the landing, auth and dashboard pages because
+  they had no dark tokens. `index.css` now defines a `[data-theme='dark']` token
+  set, and each page scopes dark values to its own root: dashboard and landing
+  palette blocks, auth card/input surfaces, dashboard error banners and import
+  overlay, landing header and hero glow. The editor keeps its existing scoped
+  palette and gains the shared accent tokens.
+
+### Verification
+- New `tests/pages.spec.ts`: preview cards reach `/register`; the narrow-screen
+  auth home link returns to `/`; a dashboard card opens its project, the rename
+  dialog re-seeds its field and the new name persists to localStorage; dark
+  theme computes dark backgrounds on the dashboard and toggles back to light.
+- `tests/editor.spec.ts` now clicks the narrow-window back button, and the guest
+  flow saves a last edit (9 m width) before leaving through the header button.
+  `tests/multi-room-3d.spec.ts` leaves the 3D view through the same button.
+- Full suite passes (19 tests across 6 files, 1 worker); `npm run lint`,
+  `npm run typecheck` and `npm run build` pass. Nothing was committed or
+  deployed.
+
+### Known limitations
+- The static plan export is still always light regardless of theme.
+- Dark mode is driven by page-scoped tokens; a new page must define its own
+  dark values or it will render light.
+
 ## M5 — whole-plan 3D scene (2026-11-29)
 
 ### Added: every room in the 3D view

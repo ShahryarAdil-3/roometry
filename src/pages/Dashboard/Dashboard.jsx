@@ -93,6 +93,17 @@ const ProjectCard = ({
       exit={{ opacity: 0, y: -20, scale: 0.95 }}
       whileHover={{ scale: 1.02 }}
       className="project-card"
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${room.name || `project ${index + 1}`}`}
+      onClick={() => onOpen(room)}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onOpen(room)
+        }
+      }}
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
     >
@@ -230,14 +241,23 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
   const [pixelsPerMeter, setPixelsPerMeter] = useState(36)
   const [template, setTemplate] = useState('blank')
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onCreate({ name, width, depth, pixelsPerMeter, template })
+  const resetForm = () => {
     setName('')
     setWidth(18)
     setDepth(14)
     setPixelsPerMeter(36)
     setTemplate('blank')
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    onCreate({ name, width, depth, pixelsPerMeter, template })
+    resetForm()
+    onClose()
+  }
+
+  const handleClose = () => {
+    resetForm()
     onClose()
   }
 
@@ -251,7 +271,7 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="modal-overlay"
-          onClick={onClose}
+          onClick={handleClose}
         >
           <motion.div
             initial={{ y: 50, opacity: 0, scale: 0.95 }}
@@ -263,7 +283,7 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
           >
             <div className="modal-header">
               <h2 className="modal-title">Create New Project</h2>
-              <button className="modal-close" onClick={onClose}>
+              <button className="modal-close" onClick={handleClose}>
                 &times;
               </button>
             </div>
@@ -337,7 +357,7 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
               </div>
 
               <div className="modal-actions">
-                <button type="button" className="modal-button-secondary" onClick={onClose}>
+                <button type="button" className="modal-button-secondary" onClick={handleClose}>
                   Cancel
                 </button>
                 <button type="submit" className="modal-button-primary">
@@ -405,10 +425,22 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
 // Edit Project Modal
 const EditProjectModal = ({ isOpen, onClose, onSave, project }) => {
   const [name, setName] = useState(project?.name || '')
+  const [lastOpen, setLastOpen] = useState(isOpen)
+
+  // Re-seed the field each time the modal opens so it never shows a stale draft
+  // or an empty name captured before the project was selected.
+  if (isOpen !== lastOpen) {
+    setLastOpen(isOpen)
+    if (isOpen) {
+      setName(project?.name || '')
+    }
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    onSave({ ...project, name })
+    const nextName = name.trim()
+    if (!nextName) return
+    onSave({ ...project, name: nextName })
     onClose()
   }
 
@@ -455,7 +487,7 @@ const EditProjectModal = ({ isOpen, onClose, onSave, project }) => {
                 <button type="button" className="modal-button-secondary" onClick={onClose}>
                   Cancel
                 </button>
-                <button type="submit" className="modal-button-primary">
+                <button type="submit" className="modal-button-primary" disabled={!name.trim()}>
                   <Pencil size={16} />
                   Save Changes
                 </button>

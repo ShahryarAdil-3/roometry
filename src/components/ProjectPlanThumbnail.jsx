@@ -31,7 +31,7 @@ export default function ProjectPlanThumbnail({ rooms, className = '' }) {
             rx={Math.min(room.width, room.depth) * 0.04}
             strokeWidth={Math.max(0.06, room.wallThickness ?? 0.15)}
           />
-          {room.doors.map((door) => (
+          {(room.doors ?? []).map((door) => (
             <ThumbnailDoor key={door.id} room={room} door={door} />
           ))}
         </g>

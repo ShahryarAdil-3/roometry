@@ -42,5 +42,8 @@ test('renders every imported room in the 3D scene', async ({ page }) => {
   await expect(stage3D).toHaveAttribute('data-scene-rooms', '3')
   await expect(stage3D).not.toHaveAttribute('data-scene-focus', firstFocus as string)
 
+  await page.getByRole('button', { name: 'Back to dashboard' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+
   expect(pageErrors).toEqual([])
 })
