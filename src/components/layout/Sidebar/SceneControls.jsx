@@ -1,5 +1,5 @@
 // Sidebar controls for the scene and planner.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSceneStore } from '@store/useSceneStore'
 import { ControlIcon } from '@components/ui/ControlIcons'
 import useRecentFurniture from '@hooks/useRecentFurniture'
@@ -103,7 +103,6 @@ export default function SceneControls({ onHide }) {
   const [windowWidth, setWindowWidth] = useState(1.2)
   const [windowHeight, setWindowHeight] = useState(1.2)
   const [windowSill, setWindowSill] = useState(0.9)
-  const furnitureConstraintAlertRef = useRef('')
   const { recentFurniture, addRecentFurniture } = useRecentFurniture()
 
   const selectedRoom = useMemo(
@@ -145,7 +144,6 @@ export default function SceneControls({ onHide }) {
 
   const handlePlaceFurniture = (template) => {
     if (!selectedRoom) {
-      window.alert('Select a room before placing furniture.')
       return
     }
 
@@ -177,20 +175,6 @@ export default function SceneControls({ onHide }) {
       [key]: nextValues,
     })
   }
-
-  useEffect(() => {
-    const message = floorPlan.constraintMessage
-    if (!message || !message.toLowerCase().includes('furniture')) {
-      return
-    }
-
-    if (furnitureConstraintAlertRef.current === message) {
-      return
-    }
-
-    furnitureConstraintAlertRef.current = message
-    window.alert(message)
-  }, [floorPlan.constraintMessage])
 
   return (
     <aside className="scene-controls">

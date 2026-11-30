@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import ControlSection from '../ControlSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
+import NumberField from '@components/ui/NumberField'
 import { isSupportedTextureUrl } from '@utils/textureUrl'
 
 const TextureUrlInput = ({ value, onCommit, placeholder, className }) => {
@@ -407,13 +408,12 @@ export default function SceneControlsPanel({
           <div className="transform-grid">
             <label>
               X
-              <input
-                type="number"
-                step="0.1"
+              <NumberField
+                step={0.1}
                 value={selectedFurniture.position[0]}
-                onChange={(e) =>
+                onCommit={(value) =>
                   updateSelectedFurniture('position', [
-                    Number(e.target.value),
+                    value,
                     selectedFurniture.position[1],
                     selectedFurniture.position[2],
                   ])
@@ -422,14 +422,13 @@ export default function SceneControlsPanel({
             </label>
             <label>
               Y
-              <input
-                type="number"
-                step="0.1"
+              <NumberField
+                step={0.1}
                 value={selectedFurniture.position[1]}
-                onChange={(e) =>
+                onCommit={(value) =>
                   updateSelectedFurniture('position', [
                     selectedFurniture.position[0],
-                    Number(e.target.value),
+                    value,
                     selectedFurniture.position[2],
                   ])
                 }
@@ -437,29 +436,27 @@ export default function SceneControlsPanel({
             </label>
             <label>
               Z
-              <input
-                type="number"
-                step="0.1"
+              <NumberField
+                step={0.1}
                 value={selectedFurniture.position[2]}
-                onChange={(e) =>
+                onCommit={(value) =>
                   updateSelectedFurniture('position', [
                     selectedFurniture.position[0],
                     selectedFurniture.position[1],
-                    Number(e.target.value),
+                    value,
                   ])
                 }
               />
             </label>
             <label>
               Rot Y
-              <input
-                type="number"
-                step="0.1"
+              <NumberField
+                step={0.1}
                 value={selectedFurniture.rotation[1]}
-                onChange={(e) =>
+                onCommit={(value) =>
                   updateSelectedFurniture('rotation', [
                     selectedFurniture.rotation[0],
-                    Number(e.target.value),
+                    value,
                     selectedFurniture.rotation[2],
                   ])
                 }
@@ -467,13 +464,12 @@ export default function SceneControlsPanel({
             </label>
             <label>
               Scale
-              <input
-                type="number"
-                step="0.1"
+              <NumberField
+                min={0.1}
+                step={0.1}
                 value={selectedFurniture.scale[0]}
-                onChange={(e) => {
-                  const nextScale = Number(e.target.value)
-                  updateSelectedFurniture('scale', [nextScale, nextScale, nextScale])
+                onCommit={(value) => {
+                  updateSelectedFurniture('scale', [value, value, value])
                 }}
               />
             </label>

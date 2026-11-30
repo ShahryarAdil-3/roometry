@@ -957,28 +957,39 @@ const createInitialState = (
 
       const currentRoom = state.floorPlan.rooms[roomIndex]
       const step = effectiveSnapStep(state)
-      const nextRoom = clampRoomToCanvas(
-        {
-          ...currentRoom,
-          x: roundToStep(toFinite(nextX, currentRoom.x), step),
-          z: roundToStep(toFinite(nextZ, currentRoom.z), step),
-        },
-        state.floorPlan.canvas,
-      )
+      const desiredX = roundToStep(toFinite(nextX, currentRoom.x), step)
+      const desiredZ = roundToStep(toFinite(nextZ, currentRoom.z), step)
 
-      const placementIssue = validateRoomPlacement(
-        nextRoom,
-        state.floorPlan.rooms,
-        state.floorPlan.canvas,
-        roomId,
-      )
-      if (placementIssue) {
-        return {
-          floorPlan: {
-            ...state.floorPlan,
-            constraintMessage: placementIssue,
-          },
-        }
+      // Dragging must never stop on a popup. If the exact target overlaps a
+      // neighbour, slide along the free axis so the room settles flush against
+      // it instead of being rejected mid-drag.
+      const placeAt = (x: number, z: number) => {
+        const candidate = clampRoomToCanvas({ ...currentRoom, x, z }, state.floorPlan.canvas)
+        const issue = validateRoomPlacement(
+          candidate,
+          state.floorPlan.rooms,
+          state.floorPlan.canvas,
+          roomId,
+        )
+        return issue ? null : candidate
+      }
+
+      const desired = placeAt(desiredX, desiredZ)
+      const xOnly = placeAt(desiredX, currentRoom.z)
+      const zOnly = placeAt(currentRoom.x, desiredZ)
+      const nextRoom =
+        desired ??
+        [xOnly, zOnly]
+          .filter((candidate): candidate is FloorPlanRoom => candidate !== null)
+          .sort((a, b) => {
+            const distanceA = Math.hypot(a.x - desiredX, a.z - desiredZ)
+            const distanceB = Math.hypot(b.x - desiredX, b.z - desiredZ)
+            return distanceA - distanceB
+          })[0]
+
+      if (!nextRoom) {
+        // Fully boxed in: keep the room where it is without interrupting work.
+        return state
       }
 
       moved = nextRoom.x !== currentRoom.x || nextRoom.z !== currentRoom.z

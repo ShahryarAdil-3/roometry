@@ -27,6 +27,7 @@ interface WallWithOpeningsProps {
     roomWidth: number
     roomDepth: number
     roomHeight: number
+    wallThickness: number
     color: string
     textureUrl?: string
     doors: RoomDoor[]
@@ -64,16 +65,7 @@ const prepareTexture = (texture: THREE.Texture | null, repeat: [number, number])
     return prepared
 }
 
-function Surface({
-    size,
-    position,
-    rotation,
-    color,
-    textureUrl,
-    repeat = [1, 1],
-    onPointerMove,
-    onPointerDown,
-}: SurfaceProps) {
+const usePreparedTexture = (textureUrl: string | undefined, repeat: [number, number]) => {
     const resolvedTextureUrl =
         typeof textureUrl === 'string' && isSupportedTextureUrl(textureUrl) ? textureUrl : null
     const loadedTexture = useTexture(resolvedTextureUrl ?? FALLBACK_TEXTURE)
@@ -88,6 +80,21 @@ function Surface({
     useEffect(() => () => {
         map?.dispose()
     }, [map])
+
+    return map
+}
+
+function Surface({
+    size,
+    position,
+    rotation,
+    color,
+    textureUrl,
+    repeat = [1, 1],
+    onPointerMove,
+    onPointerDown,
+}: SurfaceProps) {
+    const map = usePreparedTexture(textureUrl, repeat)
 
     return (
         <mesh
@@ -105,10 +112,34 @@ function Surface({
 
 const FRAME_THICKNESS = 0.07
 const GLASS_COLOR = '#9ec9dd'
+const MIN_WALL_THICKNESS = 0.06
+const MAX_WALL_THICKNESS = 0.4
 // Adjacent rooms share a boundary plane, so each room draws its walls a few
 // millimetres inside its own footprint to keep the coplanar surfaces from
 // z-fighting.
 const WALL_INSET = 0.004
+
+const clampWallThickness = (value: number | undefined) =>
+    Math.min(MAX_WALL_THICKNESS, Math.max(MIN_WALL_THICKNESS, value ?? 0.12))
+
+interface WallPieceProps {
+    size: [number, number, number]
+    position: [number, number, number]
+    color: string
+    textureUrl?: string
+    repeat?: [number, number]
+}
+
+function WallPiece({ size, position, color, textureUrl, repeat = [1, 1] }: WallPieceProps) {
+    const map = usePreparedTexture(textureUrl, repeat)
+
+    return (
+        <mesh position={position} receiveShadow>
+            <boxGeometry args={size} />
+            <meshStandardMaterial color={color} map={map} roughness={0.65} metalness={0.05} />
+        </mesh>
+    )
+}
 
 const shadeColor = (color: string, factor: number) => {
     if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
@@ -154,14 +185,27 @@ interface WindowGlazingProps {
     wall: WallKey
     roomWidth: number
     roomDepth: number
+    wallThickness: number
     roomWindow: RoomWindow
     frameColor: string
 }
 
-function WindowGlazing({ wall, roomWidth, roomDepth, roomWindow, frameColor }: WindowGlazingProps) {
+function WindowGlazing({
+    wall,
+    roomWidth,
+    roomDepth,
+    wallThickness,
+    roomWindow,
+    frameColor,
+}: WindowGlazingProps) {
     const horizontal = wall === 'north' || wall === 'south'
-    const wallZ = wall === 'north' ? -roomDepth / 2 + WALL_INSET : roomDepth / 2 - WALL_INSET
-    const wallX = wall === 'west' ? -roomWidth / 2 + WALL_INSET : roomWidth / 2 - WALL_INSET
+    const midPlane = wallThickness / 2
+    const wallZ = wall === 'north'
+        ? -roomDepth / 2 + WALL_INSET + midPlane
+        : roomDepth / 2 - WALL_INSET - midPlane
+    const wallX = wall === 'west'
+        ? -roomWidth / 2 + WALL_INSET + midPlane
+        : roomWidth / 2 - WALL_INSET - midPlane
     const rotation = wallRotation(wall)
     const place = (along: number, y: number): [number, number, number] =>
         horizontal ? [along, y, wallZ] : [wallX, y, along]
@@ -208,6 +252,7 @@ function WallWithOpenings({
     roomWidth,
     roomDepth,
     roomHeight,
+    wallThickness,
     color,
     textureUrl,
     doors,
@@ -215,9 +260,18 @@ function WallWithOpenings({
 }: WallWithOpeningsProps) {
     const horizontal = wall === 'north' || wall === 'south'
     const axisSpan = horizontal ? roomWidth : roomDepth
-    const wallZ = wall === 'north' ? -roomDepth / 2 + WALL_INSET : roomDepth / 2 - WALL_INSET
-    const wallX = wall === 'west' ? -roomWidth / 2 + WALL_INSET : roomWidth / 2 - WALL_INSET
-    const rotation = wallRotation(wall)
+    const thickness = clampWallThickness(wallThickness)
+    // Boxes grow inward from the room boundary, so the footprint (and the
+    // shared plane with a neighbouring room) stays exactly where the old
+    // planes were.
+    const outerZ = wall === 'north'
+        ? -roomDepth / 2 + WALL_INSET
+        : roomDepth / 2 - WALL_INSET
+    const centerZ = wall === 'north' ? outerZ + thickness / 2 : outerZ - thickness / 2
+    const outerX = wall === 'west'
+        ? -roomWidth / 2 + WALL_INSET
+        : roomWidth / 2 - WALL_INSET
+    const centerX = wall === 'west' ? outerX + thickness / 2 : outerX - thickness / 2
     const wallDoors = doors.filter((door) => door.wall === wall)
     const wallWindows = windows.filter((roomWindow) => roomWindow.wall === wall)
     const pieces = buildWallPieces(axisSpan, roomHeight, [
@@ -239,11 +293,14 @@ function WallWithOpenings({
     return (
         <>
             {pieces.map((piece, index) => (
-                <Surface
+                <WallPiece
                     key={`${wall}-piece-${index}`}
-                    size={[piece.width, piece.height]}
-                    position={horizontal ? [piece.x, piece.y, wallZ] : [wallX, piece.y, piece.x]}
-                    rotation={rotation}
+                    size={horizontal
+                        ? [piece.width, piece.height, thickness]
+                        : [thickness, piece.height, piece.width]}
+                    position={horizontal
+                        ? [piece.x, piece.y, centerZ]
+                        : [centerX, piece.y, piece.x]}
                     color={color}
                     textureUrl={textureUrl}
                     repeat={[Math.max(0.4, piece.width * 0.25), Math.max(0.3, piece.height * 0.5)]}
@@ -255,6 +312,7 @@ function WallWithOpenings({
                     wall={wall}
                     roomWidth={roomWidth}
                     roomDepth={roomDepth}
+                    wallThickness={thickness}
                     roomWindow={roomWindow}
                     frameColor={frameColor}
                 />
@@ -303,6 +361,7 @@ export default function Room({
                     roomWidth={room.width}
                     roomDepth={room.depth}
                     roomHeight={room.height}
+                    wallThickness={room.wallThickness}
                     color={walls.north.color}
                     textureUrl={walls.north.textureUrl}
                     doors={room.doors}
@@ -315,6 +374,7 @@ export default function Room({
                     roomWidth={room.width}
                     roomDepth={room.depth}
                     roomHeight={room.height}
+                    wallThickness={room.wallThickness}
                     color={walls.south.color}
                     textureUrl={walls.south.textureUrl}
                     doors={room.doors}
@@ -327,6 +387,7 @@ export default function Room({
                     roomWidth={room.width}
                     roomDepth={room.depth}
                     roomHeight={room.height}
+                    wallThickness={room.wallThickness}
                     color={walls.west.color}
                     textureUrl={walls.west.textureUrl}
                     doors={room.doors}
@@ -339,6 +400,7 @@ export default function Room({
                     roomWidth={room.width}
                     roomDepth={room.depth}
                     roomHeight={room.height}
+                    wallThickness={room.wallThickness}
                     color={walls.east.color}
                     textureUrl={walls.east.textureUrl}
                     doors={room.doors}

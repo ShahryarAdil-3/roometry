@@ -106,14 +106,22 @@ Check the currently deployed rules first — older `rooms` documents without a
   free-text notes; the type sets the default colour and icon in the 2D plan.
   The 2D plan draws wall outlines, door swings, window bands, alignment guides
   and furniture footprints, with live area/perimeter readouts. Doors and windows
-  are configured per wall in the Planner panel; the 3D view renders every room
-  and mirrors those openings with window glazing. **Export** in the 2D header
+  are configured per wall in the Planner panel: Offset is metres from the wall
+  centre (negative moves toward the wall's start), Start/Centre/End snap an
+  opening flush to either wall end, and every door and window row has its own
+  Edit and Remove buttons. The 3D view renders every room, gives the walls their
+  real thickness (boxes, not paper-thin planes) and mirrors the openings with
+  window glazing set mid-wall. **Export** in the 2D header
   previews a print-ready sheet and downloads it as SVG or PNG. Saves write the
   whole floor plan plus the 3D snapshot; loading prefers the snapshot and clamps
   rooms into the current canvas so legacy projects stay visible.
 - **Editing conveniences** — Undo/Redo cover document edits within the current
   session (50 steps, with quick drags and typing bursts grouped into one step).
-  Existing projects autosave 1.5 s after the last change; the header shows
+  Dragging a room into a neighbour never blocks with a dialog: the room slides
+  along the free axis and settles flush against the neighbour. Blocked actions
+  (overlaps, out-of-bounds furniture) appear as a dismissible toast over the
+  canvas and in the sidebar instead of a modal. Existing projects autosave 1.5 s
+  after the last change; the header shows
   Saved / Unsaved changes / Saving… / Save failed. `Ctrl/Cmd+S` saves,
   `Ctrl/Cmd+Z` undoes, `Ctrl/Cmd+Shift+Z` (or `Ctrl+Y`) redoes, and `?` opens
   the full shortcut reference. `Duplicate` copies the selected room into free
@@ -157,7 +165,9 @@ src/
   No network calls or extra dependencies.
 - **3D wall openings.** `buildWallPieces` splits each wall into solid panels at
   door and window edges (unions overlaps, ignores out-of-bounds offsets), so
-  the 3D room shows real openings; window panes and frames are added on top.
+  the 3D room shows real openings. Each panel is a box carrying the room's
+  `wallThickness` (clamped to 6–40 cm), so walls read as solid masonry from
+  inside and outside; window panes and frames sit mid-wall.
 - **Whole-plan 3D scene.** The 3D view renders every room in the plan, not just
   the selected one. The selected room is translated to the scene origin, so
   first-person movement, furniture placement and camera presets stay in

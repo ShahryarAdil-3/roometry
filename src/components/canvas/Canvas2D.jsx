@@ -18,7 +18,6 @@ import RoomsLayer from './2d/RoomsLayer'
 import PlanGeometry from './2d/PlanGeometry'
 import FurnitureFootprints from './2d/FurnitureFootprints'
 import DraftRect from './2d/DraftRect'
-import ConstraintModal from './2d/ConstraintModal'
 import ConfirmDeleteModal from './2d/ConfirmDeleteModal'
 import PlanExportModal from './2d/PlanExportModal'
 
@@ -899,7 +898,20 @@ export default function Canvas2D({ projectName = '' }) {
 
       </div>
 
-      <ConstraintModal message={floorPlan.constraintMessage} onDismiss={clearConstraintMessage} />
+      {floorPlan.constraintMessage && (
+        <div className="canvas-constraint-toast" role="status">
+          <span>{floorPlan.constraintMessage}</span>
+          <button
+            type="button"
+            className="canvas-constraint-dismiss"
+            aria-label="Dismiss message"
+            onClick={clearConstraintMessage}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <ConfirmDeleteModal
         roomId={confirmDeleteRoomId}
         onCancel={() => setConfirmDeleteRoomId(null)}

@@ -133,6 +133,17 @@
   color: #8a9aaa;
 }
 
+[data-theme='dark'] .canvas-constraint-toast {
+  border-color: rgba(192, 122, 69, 0.55);
+  background: #2a2119;
+  color: #e8bd92;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] .canvas-constraint-dismiss:hover {
+  background: rgba(192, 122, 69, 0.22);
+}
+
 [data-theme='dark'] .floor-map-canvas-toolbar {
   background: #22282f;
   border-color: #2e3640;

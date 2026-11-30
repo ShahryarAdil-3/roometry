@@ -1,6 +1,7 @@
 // Planner tab controls for the sidebar.
 import ControlSection from '../ControlSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
+import NumberField from '@components/ui/NumberField'
 import { ROOM_TYPES, resolveRoomColor } from '@/config/roomTypes'
 
 export default function PlannerControls({
@@ -46,6 +47,51 @@ export default function PlannerControls({
 }) {
   const currentWallDoor = selectedRoom?.doors.find((door) => door.wall === doorWall)
   const editingWindow = selectedRoom?.windows.find((window) => window.id === windowId)
+  const spanAlong = (room, wall) =>
+    wall === 'north' || wall === 'south' ? room?.width ?? 0 : room?.depth ?? 0
+  const doorLimit = Math.max(0, Number((spanAlong(selectedRoom, doorWall) / 2 - doorWidth / 2).toFixed(2)))
+  const windowLimit = Math.max(0, Number((spanAlong(selectedRoom, windowWall) / 2 - windowWidth / 2).toFixed(2)))
+
+  // Presets act immediately on an opening that already exists on this wall;
+  // for a new opening they just seed the Offset field for Add.
+  const applyDoorOffset = (offset) => {
+    setDoorOffset(offset)
+    if (currentWallDoor) {
+      upsertDoor(selectedRoom.id, {
+        id: currentWallDoor.id,
+        wall: doorWall,
+        offset,
+        width: doorWidth,
+        height: doorHeight,
+      })
+    }
+  }
+  const applyWindowOffset = (offset) => {
+    setWindowOffset(offset)
+    if (editingWindow) {
+      upsertWindow(selectedRoom.id, {
+        id: editingWindow.id,
+        wall: windowWall,
+        offset,
+        width: windowWidth,
+        height: windowHeight,
+        sill: windowSill,
+      })
+    }
+  }
+  const handleDoorWallChange = (wall) => {
+    setDoorWall(wall)
+    const existing = selectedRoom?.doors.find((door) => door.wall === wall)
+    if (existing) {
+      setDoorOffset(existing.offset)
+      setDoorWidth(existing.width)
+      setDoorHeight(existing.height)
+    } else {
+      setDoorOffset(0)
+      setDoorWidth(1)
+      setDoorHeight(2.1)
+    }
+  }
 
   return (
     <>
@@ -144,13 +190,12 @@ export default function PlannerControls({
 
         <label>
           Snap Step (m)
-          <input
-            type="number"
-            min="0.05"
-            max="1"
-            step="0.05"
+          <NumberField
+            min={0.05}
+            max={1}
+            step={0.05}
             value={floorPlan.snapStep}
-            onChange={(e) => setSnapSettings({ step: Number(e.target.value) })}
+            onCommit={(value) => setSnapSettings({ step: value })}
           />
         </label>
       </ControlSection>
@@ -254,32 +299,29 @@ export default function PlannerControls({
             <div className="inline-row">
               <label>
                 Width (m)
-                <input
-                  type="number"
-                  min="1"
-                  step="0.1"
+                <NumberField
+                  min={1}
+                  step={0.1}
                   value={selectedRoom.width}
-                  onChange={(e) => setSelectedRoomDimensions({ width: Number(e.target.value) })}
+                  onCommit={(value) => setSelectedRoomDimensions({ width: value })}
                 />
               </label>
               <label>
                 Depth (m)
-                <input
-                  type="number"
-                  min="1"
-                  step="0.1"
+                <NumberField
+                  min={1}
+                  step={0.1}
                   value={selectedRoom.depth}
-                  onChange={(e) => setSelectedRoomDimensions({ depth: Number(e.target.value) })}
+                  onCommit={(value) => setSelectedRoomDimensions({ depth: value })}
                 />
               </label>
               <label>
                 Height (m)
-                <input
-                  type="number"
-                  min="2"
-                  step="0.1"
+                <NumberField
+                  min={2}
+                  step={0.1}
                   value={selectedRoom.height}
-                  onChange={(e) => setSelectedRoomDimensions({ height: Number(e.target.value) })}
+                  onCommit={(value) => setSelectedRoomDimensions({ height: value })}
                 />
               </label>
             </div>
@@ -287,34 +329,29 @@ export default function PlannerControls({
             <div className="inline-row inline-row-2">
               <label>
                 Origin X
-                <input
-                  type="number"
-                  step="0.1"
+                <NumberField
+                  step={0.1}
                   value={selectedRoom.x}
-                  onChange={(e) => updateRoom(selectedRoom.id, { x: Number(e.target.value) })}
+                  onCommit={(value) => updateRoom(selectedRoom.id, { x: value })}
                 />
               </label>
               <label>
                 Origin Z
-                <input
-                  type="number"
-                  step="0.1"
+                <NumberField
+                  step={0.1}
                   value={selectedRoom.z}
-                  onChange={(e) => updateRoom(selectedRoom.id, { z: Number(e.target.value) })}
+                  onCommit={(value) => updateRoom(selectedRoom.id, { z: value })}
                 />
               </label>
             </div>
 
             <label>
-              Wall Thickness (2D only)
-              <input
-                type="number"
-                min="0.05"
-                step="0.01"
+              Wall Thickness (m)
+              <NumberField
+                min={0.05}
+                step={0.01}
                 value={selectedRoom.wallThickness}
-                onChange={(e) =>
-                  updateRoom(selectedRoom.id, { wallThickness: Number(e.target.value) })
-                }
+                onCommit={(value) => updateRoom(selectedRoom.id, { wallThickness: value })}
               />
             </label>
 
@@ -382,7 +419,7 @@ export default function PlannerControls({
         <ControlSection title="Doors" icon="doors" hint="One configurable door per wall.">
           <label>
             Wall
-            <select value={doorWall} onChange={(e) => setDoorWall(e.target.value)}>
+            <select value={doorWall} onChange={(e) => handleDoorWallChange(e.target.value)}>
               {wallOrder.map((wallKey) => (
                 <option key={wallKey} value={wallKey}>
                   {wallKey}
@@ -394,34 +431,55 @@ export default function PlannerControls({
           <div className="inline-row">
             <label>
               Offset
-              <input
-                type="number"
-                step="0.1"
+              <NumberField
+                step={0.1}
                 value={doorOffset}
-                onChange={(e) => setDoorOffset(Number(e.target.value))}
+                onCommit={setDoorOffset}
               />
             </label>
             <label>
               Width
-              <input
-                type="number"
-                min="0.6"
-                step="0.1"
+              <NumberField
+                min={0.6}
+                step={0.1}
                 value={doorWidth}
-                onChange={(e) => setDoorWidth(Number(e.target.value))}
+                onCommit={setDoorWidth}
               />
             </label>
             <label>
               Height
-              <input
-                type="number"
-                min="1.8"
-                step="0.1"
+              <NumberField
+                min={1.8}
+                step={0.1}
                 value={doorHeight}
-                onChange={(e) => setDoorHeight(Number(e.target.value))}
+                onCommit={setDoorHeight}
               />
             </label>
           </div>
+
+          <div className="inline-row inline-row-3">
+            <button
+              type="button"
+              title={`Flush with the wall's start (${-doorLimit} m)`}
+              onClick={() => applyDoorOffset(-doorLimit)}
+            >
+              Start
+            </button>
+            <button type="button" onClick={() => applyDoorOffset(0)}>
+              Centre
+            </button>
+            <button
+              type="button"
+              title={`Flush with the wall's end (${doorLimit} m)`}
+              onClick={() => applyDoorOffset(doorLimit)}
+            >
+              End
+            </button>
+          </div>
+          <p className="subtle-note">
+            Offset is measured from the wall centre; negative values move toward the wall&apos;s
+            start.
+          </p>
 
           <button
             type="button"
@@ -450,17 +508,26 @@ export default function PlannerControls({
                 <span>
                   {door.wall}: {door.width.toFixed(1)} x {door.height.toFixed(1)}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDoorWall(door.wall)
-                    setDoorOffset(door.offset)
-                    setDoorWidth(door.width)
-                    setDoorHeight(door.height)
-                  }}
-                >
-                  Edit
-                </button>
+                <span className="opening-row-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDoorWall(door.wall)
+                      setDoorOffset(door.offset)
+                      setDoorWidth(door.width)
+                      setDoorHeight(door.height)
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${door.wall} door`}
+                    onClick={() => removeDoor(selectedRoom.id, door.id)}
+                  >
+                    Remove
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
@@ -487,47 +554,48 @@ export default function PlannerControls({
           <div className="inline-row inline-row-2">
             <label>
               Offset
-              <input
-                type="number"
-                step="0.1"
-                value={windowOffset}
-                onChange={(e) => setWindowOffset(Number(e.target.value))}
-              />
+              <NumberField step={0.1} value={windowOffset} onCommit={setWindowOffset} />
             </label>
             <label>
               Width
-              <input
-                type="number"
-                min="0.4"
-                step="0.1"
-                value={windowWidth}
-                onChange={(e) => setWindowWidth(Number(e.target.value))}
-              />
+              <NumberField min={0.4} step={0.1} value={windowWidth} onCommit={setWindowWidth} />
             </label>
           </div>
 
           <div className="inline-row inline-row-2">
             <label>
               Height
-              <input
-                type="number"
-                min="0.3"
-                step="0.1"
-                value={windowHeight}
-                onChange={(e) => setWindowHeight(Number(e.target.value))}
-              />
+              <NumberField min={0.3} step={0.1} value={windowHeight} onCommit={setWindowHeight} />
             </label>
             <label>
               Sill (m)
-              <input
-                type="number"
-                min="0"
-                step="0.1"
-                value={windowSill}
-                onChange={(e) => setWindowSill(Number(e.target.value))}
-              />
+              <NumberField min={0} step={0.1} value={windowSill} onCommit={setWindowSill} />
             </label>
           </div>
+
+          <div className="inline-row inline-row-3">
+            <button
+              type="button"
+              title={`Flush with the wall's start (${-windowLimit} m)`}
+              onClick={() => applyWindowOffset(-windowLimit)}
+            >
+              Start
+            </button>
+            <button type="button" onClick={() => applyWindowOffset(0)}>
+              Centre
+            </button>
+            <button
+              type="button"
+              title={`Flush with the wall's end (${windowLimit} m)`}
+              onClick={() => applyWindowOffset(windowLimit)}
+            >
+              End
+            </button>
+          </div>
+          <p className="subtle-note">
+            Offset is measured from the wall centre; negative values move toward the wall&apos;s
+            start.
+          </p>
 
           <button
             type="button"
@@ -559,19 +627,33 @@ export default function PlannerControls({
                   {window.wall}: {window.width.toFixed(1)} x {window.height.toFixed(1)}m, sill{' '}
                   {window.sill.toFixed(1)}m
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWindowId(window.id)
-                    setWindowWall(window.wall)
-                    setWindowOffset(window.offset)
-                    setWindowWidth(window.width)
-                    setWindowHeight(window.height)
-                    setWindowSill(window.sill)
-                  }}
-                >
-                  Edit
-                </button>
+                <span className="opening-row-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWindowId(window.id)
+                      setWindowWall(window.wall)
+                      setWindowOffset(window.offset)
+                      setWindowWidth(window.width)
+                      setWindowHeight(window.height)
+                      setWindowSill(window.sill)
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${window.wall} window`}
+                    onClick={() => {
+                      removeWindow(selectedRoom.id, window.id)
+                      if (windowId === window.id) {
+                        setWindowId(null)
+                      }
+                    }}
+                  >
+                    Remove
+                  </button>
+                </span>
               </li>
             ))}
           </ul>

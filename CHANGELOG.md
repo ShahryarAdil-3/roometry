@@ -1,5 +1,68 @@
 # Changelog
 
+## M7 — planner ergonomics: connecting rooms, openings, solid walls (2026-11-30)
+
+### Fixed: dragging a room into a neighbour no longer throws "Action blocked"
+- `moveRoom` rejected any position that overlapped another room and surfaced the
+  rejection through a modal dialog. Dragging two rooms together therefore popped
+  a blocking "Room overlaps with …" window mid-gesture. The planner now resolves
+  the drag instead: if the exact target overlaps, it keeps the axis that is free
+  (horizontal or vertical, whichever lands closer to the pointer), so the room
+  slides along the neighbour and settles flush against it. Only a fully boxed-in
+  room stays put. Move rejections no longer set a message at all.
+- The blocking `ConstraintModal` is gone. Constraint messages from resizing,
+  canvas changes or drawing overlaps now appear as a dismissible toast over the
+  canvas (light and dark), while the sidebar banner and footnote keep showing
+  them. The furniture `window.alert` popups and the dead "select a room" alert
+  were removed for the same reason.
+
+### Fixed: door and window controls only moved openings one way
+- **Root cause:** every numeric input was controlled with
+  `onChange={Number(e.target.value)}`. Typing "-" makes a number input report an
+  empty value, `Number('')` is 0, and React immediately re-rendered the field as
+  "0" — so a negative offset (or origin) could never be typed. Offset therefore
+  only ever increased to the right. A new `NumberField` keeps a text draft while
+  the field is focused, commits valid numbers live and restores the stored value
+  on blur, so negative and partial values are typeable everywhere it is used:
+  door/window offset, width, height and sill, room origins, room dimensions and
+  wall thickness, snap step, and the 3D furniture transform fields.
+- Each door and window now has a **Start / Centre / End** row that places the
+  opening flush with either end of its wall (Start = negative extreme, End =
+  positive extreme). Presets apply immediately when an opening already exists on
+  the wall and seed the Offset field otherwise. The Doors section explains that
+  offset is measured from the wall centre, and switching walls re-seeds the form
+  from the door already on that wall.
+
+### Fixed: windows could not be deleted directly
+- The Remove button only appeared after clicking Edit on a window. Every door and
+  window row now carries its own Remove button (the row buttons are grouped so
+  the list stays readable), and deleting the window being edited clears its form.
+
+### Added: real wall thickness in 3D
+- 3D walls were single-sided planes, so they disappeared edge-on and looked like
+  paper. Wall pieces are now boxes extruded from the room boundary inward using
+  the room's `wallThickness` (clamped to 6–40 cm, 12 cm default). Door and window
+  openings are still cut through by `buildWallPieces`, window glazing and frames
+  sit mid-wall, and the small inset that prevents z-fighting between flush
+  neighbours is preserved. The sidebar label is now "Wall Thickness (m)" instead
+  of "(2D only)".
+
+### Verification
+- New `tests/planner-ux.spec.ts`: negative door offsets commit through the
+  signed field; Start/End snap to ±1.5 m on a 4 m wall; per-row delete clears the
+  door and window lists; dragging room A 5 px into room B ends with A flush at
+  B's edge, no constraint message and no dialog or toast.
+- Full suite passes (21 tests across 7 files, 1 worker); `npm run lint`,
+  `npm run typecheck` and `npm run build` pass. 3D walls, the Doors panel and the
+  flush drag were checked with temporary screenshots (removed afterwards).
+  Nothing was committed or deployed.
+
+### Known limitations
+- Flush rooms draw their own wall each, so a shared boundary has two wall boxes
+  back to back; there is no automatic merge into one wall.
+- Door leaves are still openings only in 3D (no swinging slab).
+- Wall thickness above 40 cm is clamped for the 3D render.
+
 ## M6 — page navigation and theme consistency (2026-11-30)
 
 ### Added: a way out of every page
