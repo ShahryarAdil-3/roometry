@@ -206,10 +206,15 @@ src/
   project record. The header's Dashboard button performs that save for you
   before leaving.
 - Image import targets straight-down, high-contrast plans with dark walls and a
-  light margin. Rooms become editable rectangular bounds, so irregular shapes
-  are approximated; labels are renamed manually. Large open-plan openings may
-  remain connected, while skewed photos, furniture-heavy scans and faint walls
-  need contrast adjustment or manual correction.
+  light margin. Each room outline is traced from the free space, so alcoves,
+  notches and angled walls survive import; the pixel staircase is simplified to
+  straight edges, which smooths jogs smaller than a few pixels. Solid furniture
+  blocks and text are treated as floor rather than walls. The correction screen
+  draws the real outline, but dragging and resizing still work on each room's
+  bounding box, and merging two rooms produces a rectangle. Labels are renamed
+  manually. Large open-plan openings may remain connected, while skewed photos,
+  furniture-heavy scans and faint walls need contrast adjustment or manual
+  correction.
 - Plan export is a static paper-style sheet: no grid, rulers or selection, and
   always the light palette. PNG is capped at 2400 px on the long edge; use SVG
   for print scaling.

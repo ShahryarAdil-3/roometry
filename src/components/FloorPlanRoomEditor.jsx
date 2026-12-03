@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { moveRoomRect, resizeRoomRect } from '@utils/floorPlanAnalyser'
+import { isPointInPolygon } from '@utils/roomGeometry'
 
 const ROOM_FILLS = [
   'rgba(192,122,69,0.28)',
@@ -30,6 +31,16 @@ const MAX_PREVIEW_HEIGHT = 360
 const HANDLE_RADIUS = 9
 
 const fontFor = (size) => `600 ${size}px Manrope, system-ui, sans-serif`
+
+const roomOutline = (room) =>
+  Array.isArray(room.vertices) && room.vertices.length >= 3
+    ? room.vertices
+    : [
+        [room.x, room.z],
+        [room.x + room.width, room.z],
+        [room.x + room.width, room.z + room.depth],
+        [room.x, room.z + room.depth],
+      ]
 
 export default function FloorPlanRoomEditor({
   image,
@@ -110,13 +121,20 @@ export default function FloorPlanRoomEditor({
       const width = room.width * scale
       const depth = room.depth * scale
       const selected = index === selectedIndex
+      const outline = roomOutline(room)
 
       ctx.fillStyle = ROOM_FILLS[index % ROOM_FILLS.length]
-      ctx.fillRect(x, z, width, depth)
       ctx.strokeStyle = ROOM_STROKES[index % ROOM_STROKES.length]
+      ctx.beginPath()
+      outline.forEach(([pointX, pointZ], pointIndex) => {
+        if (pointIndex === 0) ctx.moveTo(pointX * scale, pointZ * scale)
+        else ctx.lineTo(pointX * scale, pointZ * scale)
+      })
+      ctx.closePath()
+      ctx.fill()
       ctx.lineWidth = selected ? 3 : 2
       ctx.setLineDash(selected ? [] : [6, 3])
-      ctx.strokeRect(x, z, width, depth)
+      ctx.stroke()
       ctx.setLineDash([])
 
       const label = room.name || `Room ${index + 1}`
@@ -184,10 +202,11 @@ export default function FloorPlanRoomEditor({
 
       for (let index = rooms.length - 1; index >= 0; index -= 1) {
         const room = rooms[index]
-        if (
-          point.x >= room.x && point.x <= room.x + room.width &&
-          point.z >= room.z && point.z <= room.z + room.depth
-        ) {
+        const inside = Array.isArray(room.vertices) && room.vertices.length >= 3
+          ? isPointInPolygon(point.x, point.z, room.vertices)
+          : point.x >= room.x && point.x <= room.x + room.width &&
+            point.z >= room.z && point.z <= room.z + room.depth
+        if (inside) {
           return { index, mode: 'move' }
         }
       }

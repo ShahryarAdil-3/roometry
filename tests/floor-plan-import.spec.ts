@@ -41,6 +41,15 @@ test('imports a door-separated image as three editable rooms', async ({ page }) 
     expect(room.z).toBeGreaterThanOrEqual(-canvas.depth / 2)
     expect(room.x + room.width).toBeLessThanOrEqual(canvas.width / 2)
     expect(room.z + room.depth).toBeLessThanOrEqual(canvas.depth / 2)
+
+    // Detection emits an outline, recentred with the room box.
+    expect(Array.isArray(room.vertices)).toBe(true)
+    expect(room.vertices.length).toBeGreaterThanOrEqual(4)
+    const xs = room.vertices.map(([x]: [number, number]) => x)
+    const zs = room.vertices.map(([, z]: [number, number]) => z)
+    expect(Math.min(...xs)).toBeCloseTo(room.x, 1)
+    expect(Math.min(...zs)).toBeCloseTo(room.z, 1)
+    expect(Math.max(...xs)).toBeCloseTo(room.x + room.width, 1)
   }
 
   // The imported plan is centred on its own bounding box, not on the raw image

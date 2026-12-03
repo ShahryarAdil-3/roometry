@@ -1,5 +1,49 @@
 # Changelog
 
+## M9 — floor-plan importer emits polygon outlines (2026-12-03)
+
+### Added: detection traces the real room outline
+- `floorPlanAnalyser` now traces the outer boundary of each free-space region
+  (`traceRegionOutline`): grid-aligned boundary edges are chained, the largest
+  ring wins (holes are ignored), and Douglas-Peucker simplification turns the
+  pixel staircase into a straight-edged polygon. Rectangles come out as four
+  corners; L-shaped rooms and alcoves keep their inner corners.
+- `analyseFloorPlan` returns vertex lists in original-image pixels, and
+  `roomsToMetres` converts them to metres, deriving each room's `x/z/width/depth`
+  from the outline's bounding box. Rooms without a usable outline fall back to
+  the old rectangle, so detection never loses a room.
+- The correction screen draws the polygon outline (fill and dashed border) and
+  uses point-in-polygon for hit testing, so clicking a notch no longer selects
+  the room behind it. Moving translates the outline; resizing scales it around
+  the room origin; merging two rooms drops their outlines and produces a
+  rectangle as before.
+- Dashboard import recentres the outline by the same offset as the room box, so
+  imported polygon rooms stay inside the canvas.
+
+### Fixed: detected furniture still acted as a wall
+- **Root cause:** the furniture-exclusion step copied the wall mask
+  (`new Uint8Array(closed)`) and only *re-set* non-furniture pixels to 1, so
+  classified furniture pixels were never cleared. Bounding-box rooms hid the
+  effect; tracing outlines exposed it as a notch cut into the room wherever a
+  bed or text label sat. The mask now starts empty and is built only from wall
+  pixels.
+- Removing furniture properly exposed a second flaw: short horizontal wall
+  stubs (for example a 100 x 10 px divider) satisfied the compactness checks and
+  were deleted with the furniture, merging neighbouring rooms. Furniture must
+  now also be roughly square (shorter side at least 30% of the longer side);
+  long thin wall runs are kept.
+
+### Verification
+- New analyser tests cover a synthetic concave region (six corners, 232 px²
+  area, reflex corner preserved), metres conversion with vertices, and the
+  outline-aware move/resize/merge helpers. The import E2E now asserts the saved
+  rooms carry four-or-more outline vertices that match their recentred boxes.
+- `npm run lint` and `npm run typecheck` are clean; the import, correction,
+  analyser and 3D multi-room specs all pass.
+- Known limit: the correction screen still moves/resizes bounding boxes, so a
+  polygon room cannot be reshaped there; use the 2D planner's corner editor
+  after import for finer edits.
+
 ## M8 — polygon rooms: outline geometry, 3D rendering, corner editor (2026-12-03)
 
 ### Added: rooms are outlines, not axis-aligned boxes

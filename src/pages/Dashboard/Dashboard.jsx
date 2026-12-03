@@ -917,6 +917,14 @@ function Dashboard() {
       z: Math.round((room.z - centreZ) * 100) / 100,
       width: room.width,
       depth: room.depth,
+      ...(Array.isArray(room.vertices) && room.vertices.length >= 3
+        ? {
+            vertices: room.vertices.map(([x, z]) => [
+              Math.round((x - centreX) * 100) / 100,
+              Math.round((z - centreZ) * 100) / 100,
+            ]),
+          }
+        : {}),
       height: room.height ?? 2.7,
       wallThickness: room.wallThickness ?? 0.15,
       doors: [],

@@ -328,6 +328,167 @@ function collectRegions(labels, width, height) {
   return [...regions.values()]
 }
 
+const ringArea = (points) => {
+  let area = 0
+  for (let index = 0; index < points.length; index += 1) {
+    const [x1, y1] = points[index]
+    const [x2, y2] = points[(index + 1) % points.length]
+    area += x1 * y2 - x2 * y1
+  }
+  return area / 2
+}
+
+const distanceToSegment = (point, start, end) => {
+  const dx = end[0] - start[0]
+  const dy = end[1] - start[1]
+  const lengthSq = dx * dx + dy * dy
+  if (lengthSq === 0) return Math.hypot(point[0] - start[0], point[1] - start[1])
+  const t = Math.max(
+    0,
+    Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / lengthSq),
+  )
+  return Math.hypot(point[0] - (start[0] + t * dx), point[1] - (start[1] + t * dy))
+}
+
+const douglasPeucker = (points, tolerance) => {
+  if (points.length <= 2) return points
+  const keep = new Uint8Array(points.length)
+  keep[0] = 1
+  keep[points.length - 1] = 1
+  const stack = [[0, points.length - 1]]
+
+  while (stack.length) {
+    const [start, end] = stack.pop()
+    let farthest = -1
+    let farthestDistance = tolerance
+    for (let index = start + 1; index < end; index += 1) {
+      const distance = distanceToSegment(points[index], points[start], points[end])
+      if (distance > farthestDistance) {
+        farthestDistance = distance
+        farthest = index
+      }
+    }
+    if (farthest >= 0) {
+      keep[farthest] = 1
+      stack.push([start, farthest], [farthest, end])
+    }
+  }
+
+  return points.filter((_, index) => keep[index])
+}
+
+// Splits a closed ring at its most distant pair so Douglas-Peucker can run on
+// two open chains without collapsing the polygon to a line.
+const simplifyRing = (points, tolerance) => {
+  if (!(tolerance > 0) || points.length < 4) return points
+
+  let farIndex = 1
+  let farDistance = -1
+  for (let index = 1; index < points.length; index += 1) {
+    const distance = Math.hypot(points[index][0] - points[0][0], points[index][1] - points[0][1])
+    if (distance > farDistance) {
+      farDistance = distance
+      farIndex = index
+    }
+  }
+
+  const first = douglasPeucker(points.slice(0, farIndex + 1), tolerance)
+  const second = douglasPeucker([...points.slice(farIndex), points[0]], tolerance)
+  return [...first.slice(0, -1), ...second.slice(0, -1)]
+}
+
+const tidyRing = (points) => {
+  const result = []
+  for (const point of points) {
+    const previous = result[result.length - 1]
+    if (previous && previous[0] === point[0] && previous[1] === point[1]) continue
+    result.push([point[0], point[1]])
+  }
+  if (
+    result.length > 2 &&
+    result[0][0] === result[result.length - 1][0] &&
+    result[0][1] === result[result.length - 1][1]
+  ) {
+    result.pop()
+  }
+
+  let changed = true
+  while (changed && result.length > 3) {
+    changed = false
+    for (let index = 0; index < result.length; index += 1) {
+      const previous = result[(index - 1 + result.length) % result.length]
+      const current = result[index]
+      const next = result[(index + 1) % result.length]
+      const cross =
+        (current[0] - previous[0]) * (next[1] - current[1]) -
+        (current[1] - previous[1]) * (next[0] - current[0])
+      if (cross === 0) {
+        result.splice(index, 1)
+        changed = true
+        break
+      }
+    }
+  }
+
+  return result.length >= 3 ? result : []
+}
+
+/**
+ * Traces the outer boundary of one region in a label grid and simplifies the
+ * pixel staircase into a polygon whose corners sit on the grid. The largest
+ * clockwise (in screen coordinates) ring wins, so interior holes are ignored.
+ */
+export function traceRegionOutline(labels, width, height, label, { tolerance = 1.5 } = {}) {
+  const isInside = (x, y) =>
+    x >= 0 && y >= 0 && x < width && y < height && labels[y * width + x] === label
+
+  const edges = []
+  const outgoing = new Map()
+  const key = (x, y) => `${x},${y}`
+  const addEdge = (sx, sy, ex, ey) => {
+    const edge = { sx, sy, ex, ey, used: false }
+    edges.push(edge)
+    const start = key(sx, sy)
+    const list = outgoing.get(start)
+    if (list) list.push(edge)
+    else outgoing.set(start, [edge])
+  }
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!isInside(x, y)) continue
+      if (!isInside(x, y - 1)) addEdge(x, y, x + 1, y)
+      if (!isInside(x + 1, y)) addEdge(x + 1, y, x + 1, y + 1)
+      if (!isInside(x, y + 1)) addEdge(x + 1, y + 1, x, y + 1)
+      if (!isInside(x - 1, y)) addEdge(x, y + 1, x, y)
+    }
+  }
+
+  let bestRing = []
+  let bestArea = 0
+
+  for (const first of edges) {
+    if (first.used) continue
+    const ring = []
+    let edge = first
+    while (edge && !edge.used) {
+      edge.used = true
+      ring.push([edge.sx, edge.sy])
+      const next = (outgoing.get(key(edge.ex, edge.ey)) || []).find((candidate) => !candidate.used)
+      edge = next
+    }
+    const area = ringArea(ring)
+    if (area > bestArea) {
+      bestArea = area
+      bestRing = ring
+    }
+  }
+
+  if (bestRing.length < 3) return []
+  const simplified = tidyRing(simplifyRing(bestRing, tolerance))
+  return simplified
+}
+
 // Pure pixel-space analysis. Returns rectangles in the coordinate space of the
 // supplied ImageData.
 export function analysePixels(imageData, {
@@ -412,6 +573,9 @@ export function analysePixels(imageData, {
       if (region.area < minFurnitureArea || region.area > maxFurnitureArea) continue
       if (Math.min(itemWidth, itemDepth) < compactThreshold) continue
       if (itemWidth > planWidthPx * 0.35 || itemDepth > planHeightPx * 0.35) continue
+      // Wall stubs are long and thin; furniture and text glyphs are compact.
+      // Without this, short dividers get deleted along with the furniture.
+      if (Math.min(itemWidth, itemDepth) / Math.max(itemWidth, itemDepth) < 0.3) continue
       furnitureLabels.add(region.label)
       furniture.push({
         minX: region.minX,
@@ -425,7 +589,9 @@ export function analysePixels(imageData, {
 
   let structureMask = closed
   if (furnitureLabels.size) {
-    structureMask = new Uint8Array(closed)
+    // Start empty: copying `closed` kept the furniture pixels set, which made
+    // every classified block act as a wall again (and notched room outlines).
+    structureMask = new Uint8Array(closed.length)
     for (let index = 0; index < structureMask.length; index += 1) {
       if (closed[index] && !furnitureLabels.has(closedLabels[index])) {
         structureMask[index] = 1
@@ -455,12 +621,18 @@ export function analysePixels(imageData, {
     const roomDepth = region.maxY - region.minY + 1
     if (roomWidth < minSide || roomDepth < minSide) continue
     if (region.area / (roomWidth * roomDepth) < maxRectFillRatio) continue
+
+    // Free space is the region itself, so its outer ring is the room outline
+    // including alcoves and notches. Rings that fail to simplify cleanly fall
+    // back to the bounding box so a room is never lost.
+    const vertices = traceRegionOutline(labels, width, height, region.label)
     rooms.push({
       minX: region.minX,
       minY: region.minY,
       maxX: region.maxX,
       maxY: region.maxY,
       area: region.area,
+      vertices: vertices.length >= 3 ? vertices : null,
     })
   }
 
@@ -519,7 +691,12 @@ export function analyseFloorPlan(image, options = {}) {
     threshold: analysis.threshold,
     autoThreshold: analysis.autoThreshold,
     filterRadius: analysis.filterRadius,
-    roomsPx: analysis.rooms.map(toOriginal),
+    roomsPx: analysis.rooms.map((rect) => ({
+      ...toOriginal(rect),
+      vertices: rect.vertices
+        ? rect.vertices.map(([x, y]) => [x / scale, y / scale])
+        : null,
+    })),
     furniturePx: analysis.furniture.map(toOriginal),
     planBoundsPx: analysis.planBounds ? toOriginal(analysis.planBounds) : null,
     warnings: analysis.warnings,
@@ -545,15 +722,28 @@ export function roomsToMetres(analysis, pixelsPerMetre, {
     throw new Error('Enter a positive image scale in pixels per metre.')
   }
 
-  const rooms = analysis.roomsPx.map((rect) => ({
-    x: roundDimension(rect.minX / ppm),
-    z: roundDimension(rect.minY / ppm),
-    width: roundDimension((rect.maxX - rect.minX) / ppm),
-    depth: roundDimension((rect.maxY - rect.minY) / ppm),
-    height: defaultHeight,
-    wallThickness,
-    doors: [],
-  }))
+  const rooms = analysis.roomsPx.map((rect) => {
+    const vertices = Array.isArray(rect.vertices) && rect.vertices.length >= 3
+      ? rect.vertices.map(([x, z]) => [roundDimension(x / ppm), roundDimension(z / ppm)])
+      : null
+    const xs = vertices ? vertices.map(([x]) => x) : [rect.minX / ppm, rect.maxX / ppm]
+    const zs = vertices ? vertices.map(([, z]) => z) : [rect.minY / ppm, rect.maxY / ppm]
+    const minX = roundDimension(Math.min(...xs))
+    const maxX = roundDimension(Math.max(...xs))
+    const minZ = roundDimension(Math.min(...zs))
+    const maxZ = roundDimension(Math.max(...zs))
+
+    return {
+      x: minX,
+      z: minZ,
+      width: roundDimension(maxX - minX),
+      depth: roundDimension(maxZ - minZ),
+      ...(vertices ? { vertices } : {}),
+      height: defaultHeight,
+      wallThickness,
+      doors: [],
+    }
+  })
 
   const bounds = analysis.planBoundsPx
     ? {
@@ -599,25 +789,48 @@ export function roomsToMetres(analysis, pixelsPerMetre, {
 
 const snap = (value, step) => (step > 0 ? Math.round(value / step) * step : value)
 
+const mapVertices = (room, mapper) =>
+  Array.isArray(room.vertices) && room.vertices.length >= 3
+    ? {
+        vertices: room.vertices.map(([x, z]) => [
+          roundDimension(mapper[0](x)),
+          roundDimension(mapper[1](z)),
+        ]),
+      }
+    : {}
+
 export function moveRoomRect(rect, deltaX, deltaZ, bounds, { snapStep = 0.05 } = {}) {
   const width = bounds?.width ?? Infinity
   const depth = bounds?.depth ?? Infinity
   const x = clamp(rect.x + deltaX, 0, Math.max(0, width - rect.width))
   const z = clamp(rect.z + deltaZ, 0, Math.max(0, depth - rect.depth))
+  const nextX = roundDimension(snap(x, snapStep))
+  const nextZ = roundDimension(snap(z, snapStep))
+  const shiftX = nextX - rect.x
+  const shiftZ = nextZ - rect.z
   return {
     ...rect,
-    x: roundDimension(snap(x, snapStep)),
-    z: roundDimension(snap(z, snapStep)),
+    x: nextX,
+    z: nextZ,
+    ...mapVertices(rect, [(value) => value + shiftX, (value) => value + shiftZ]),
   }
 }
 
 export function resizeRoomRect(rect, width, depth, bounds, { minSize = 0.5, snapStep = 0.05 } = {}) {
   const maxWidth = Math.max(minSize, (bounds?.width ?? Infinity) - rect.x)
   const maxDepth = Math.max(minSize, (bounds?.depth ?? Infinity) - rect.z)
+  const nextWidth = roundDimension(clamp(snap(width, snapStep), minSize, maxWidth))
+  const nextDepth = roundDimension(clamp(snap(depth, snapStep), minSize, maxDepth))
+  const scaleX = rect.width > 0 ? nextWidth / rect.width : 1
+  const scaleZ = rect.depth > 0 ? nextDepth / rect.depth : 1
   return {
     ...rect,
-    width: roundDimension(clamp(snap(width, snapStep), minSize, maxWidth)),
-    depth: roundDimension(clamp(snap(depth, snapStep), minSize, maxDepth)),
+    width: nextWidth,
+    depth: nextDepth,
+    ...mapVertices(rect, [
+      (value) => rect.x + (value - rect.x) * scaleX,
+      (value) => rect.z + (value - rect.z) * scaleZ,
+    ]),
   }
 }
 
@@ -626,8 +839,10 @@ export function mergeRoomRects(first, second) {
   const minZ = Math.min(first.z, second.z)
   const maxX = Math.max(first.x + first.width, second.x + second.width)
   const maxZ = Math.max(first.z + first.depth, second.z + second.depth)
+  // A merged room is a plain rectangle, so drop any outline the sources had.
+  const { vertices: _unused, ...rest } = first
   return {
-    ...first,
+    ...rest,
     x: roundDimension(minX),
     z: roundDimension(minZ),
     width: roundDimension(maxX - minX),
