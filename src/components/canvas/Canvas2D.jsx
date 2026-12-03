@@ -987,6 +987,10 @@ export default function Canvas2D({ projectName = '' }) {
             onSelectRoom={selectRoom}
             onBeginDrag={beginRoomDrag}
             onBeginVertexDrag={beginVertexDrag}
+            onSelectVertex={(room, index) => {
+              selectRoom(room.id)
+              setSelectedVertex({ roomId: room.id, index })
+            }}
             onAddVertex={addVertex}
           />
 

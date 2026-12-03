@@ -3,7 +3,7 @@ import ControlSection from '../ControlSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
 import NumberField from '@components/ui/NumberField'
 import { getRoomPolygon } from '@store/useSceneStore'
-import { isAxisAlignedRectangle, rectPolygon } from '@utils/roomGeometry'
+import { getPolygonBounds, isAxisAlignedRectangle, rectPolygon } from '@utils/roomGeometry'
 import { ROOM_TYPES, resolveRoomColor } from '@/config/roomTypes'
 
 export default function PlannerControls({
@@ -420,6 +420,13 @@ export default function PlannerControls({
       {selectedRoom && (() => {
         const outline = getRoomPolygon(selectedRoom)
         const rectangular = isAxisAlignedRectangle(outline)
+        const bounds = getPolygonBounds(outline)
+        const previewScale = Math.min(
+          (64 - 8) / Math.max(bounds.width, 0.001),
+          (44 - 8) / Math.max(bounds.depth, 0.001),
+        )
+        const previewPoint = ([x, z]) =>
+          `${4 + (x - bounds.minX) * previewScale},${4 + (z - bounds.minZ) * previewScale}`
 
         return (
           <ControlSection
@@ -428,11 +435,36 @@ export default function PlannerControls({
             defaultOpen
             hint="Turn on Edit room corners in the canvas toolbar, then drag a corner handle. Click a hollow dot between corners to add one; select a corner and press Delete to remove it."
           >
-            <p className="subtle-note">
-              {outline.length} corners · {rectangular ? 'rectangle' : 'custom outline'}
-            </p>
+            <div className="room-shape-summary">
+              <svg
+                className="room-shape-preview"
+                viewBox="0 0 64 44"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <polygon points={outline.map(previewPoint).join(' ')} />
+                {outline.map((point, index) => {
+                  const [cx, cy] = previewPoint(point).split(',')
+                  return (
+                    <circle key={`shape-dot-${index}`} cx={cx} cy={cy} r={1.7} />
+                  )
+                })}
+              </svg>
+              <p className="subtle-note">
+                <strong>{rectangular ? 'Rectangle' : 'Custom outline'}</strong>
+                <span>
+                  {outline.length} corner{outline.length === 1 ? '' : 's'}
+                </span>
+              </p>
+            </div>
             <button
               type="button"
+              disabled={rectangular}
+              title={
+                rectangular
+                  ? 'This room is already an axis-aligned rectangle'
+                  : 'Restore an axis-aligned rectangle'
+              }
               onClick={() =>
                 updateRoom(selectedRoom.id, {
                   vertices: rectPolygon(

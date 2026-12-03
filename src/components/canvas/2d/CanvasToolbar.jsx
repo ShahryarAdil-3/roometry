@@ -71,7 +71,7 @@ export default function CanvasToolbar({
               : 'Edit room corners'
         }
       >
-        <ControlIcon name="rooms" size={14} />
+        <ControlIcon name="vertices" size={14} />
       </button>
     </div>
   )

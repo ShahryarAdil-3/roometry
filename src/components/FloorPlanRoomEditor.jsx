@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { moveRoomRect, resizeRoomRect } from '@utils/floorPlanAnalyser'
-import { isPointInPolygon } from '@utils/roomGeometry'
+import { findInteriorPoint, isPointInPolygon } from '@utils/roomGeometry'
 
 const ROOM_FILLS = [
   'rgba(192,122,69,0.28)',
@@ -143,9 +143,14 @@ export default function FloorPlanRoomEditor({
       ctx.lineWidth = 3
       ctx.strokeStyle = 'rgba(20, 20, 20, 0.55)'
       ctx.fillStyle = '#ffffff'
-      const textY = z + Math.min(depth - 6, Math.max(16, fontSize + 4))
-      ctx.strokeText(label, x + 6, textY)
-      ctx.fillText(label, x + 6, textY)
+      // Anchor the label on a point that is actually inside the outline, so a
+      // concave room's name does not float in the notch or outside the room.
+      const [anchorX, anchorZ] = findInteriorPoint(outline)
+      const textWidth = ctx.measureText(label).width
+      const textX = Math.max(4, Math.min(displayWidth - textWidth - 4, anchorX * scale - textWidth / 2))
+      const textY = Math.max(fontSize + 2, Math.min(displayHeight - 4, anchorZ * scale + fontSize / 3))
+      ctx.strokeText(label, textX, textY)
+      ctx.fillText(label, textX, textY)
 
       if (selected) {
         ctx.fillStyle = '#ffffff'

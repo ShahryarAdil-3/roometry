@@ -435,8 +435,17 @@
 }
 
 .plan-vertex,
-.plan-vertex-add {
+.plan-vertex-add,
+.plan-vertex-hit {
   pointer-events: auto;
+}
+
+/* Invisible 18-22px grab area: the visible dot stays small, but corners are
+   easy to hit with a finger or a slightly-off mouse click. */
+.plan-vertex-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: grab;
 }
 
 .plan-vertex {
@@ -446,8 +455,15 @@
   cursor: grab;
 }
 
-.plan-vertex:hover {
+.plan-vertex:hover,
+.plan-vertex-hit:hover + .plan-vertex {
   fill: var(--primary-light);
+}
+
+.plan-vertex:focus-visible,
+.plan-vertex-add:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .plan-vertex.selected {
@@ -464,9 +480,18 @@
   cursor: copy;
 }
 
-.plan-vertex-add:hover {
+.plan-vertex-add:hover,
+.plan-vertex-hit:hover + .plan-vertex-add {
   opacity: 1;
   fill: var(--primary-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-tool-btn,
+  .plan-vertex,
+  .plan-vertex-add {
+    transition: none;
+  }
 }
 
 [data-theme='dark'] .plan-vertex,

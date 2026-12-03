@@ -116,8 +116,29 @@ test('adds, drags, deletes and resets polygon corners from the plan', async ({ p
   expect(pageErrors).toEqual([])
 })
 
-test('refuses a corner drag that would make the outline cross itself', async ({ page }) => {
+test('selects and deletes a corner from the keyboard', async ({ page }) => {
   test.setTimeout(90_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+
+  await createRoomProject(page, 'Keyboard Corners')
+  await page.getByRole('button', { name: 'Edit room corners', exact: true }).click()
+  await expect(page.locator('.plan-vertex')).toHaveCount(4)
+
+  await page.locator('.plan-vertex').nth(1).focus()
+  await expect(page.locator('.plan-vertex.selected')).toHaveCount(1)
+  await expect(page.locator('.plan-vertex').nth(1)).toHaveAttribute('aria-label', /selected/)
+
+  await page.keyboard.press('Delete')
+  await expect(page.locator('.plan-vertex')).toHaveCount(3)
+
+  const after = await readRoom(page)
+  expect(after.vertices).toHaveLength(3)
+  expect(after.rooms).toBe(1)
+  expect(pageErrors).toEqual([])
+})
+
+test('refuses a corner drag that would make the outline cross itself', async ({ page }) => {  test.setTimeout(90_000)
 
   await createRoomProject(page, 'Crossing Corners')
   await page.getByRole('button', { name: 'Edit room corners', exact: true }).click()

@@ -96,6 +96,7 @@ export default function PlanGeometry({
   onSelectRoom,
   onBeginDrag,
   onBeginVertexDrag,
+  onSelectVertex,
   onAddVertex,
 }) {
   if (!canvasRect) {
@@ -165,37 +166,73 @@ export default function PlanGeometry({
               <g className="plan-vertex-layer">
                 {points.map((point, index) => {
                   const next = points[(index + 1) % points.length]
+                  const midX = (point.x + next.x) / 2
+                  const midY = (point.y + next.y) / 2
                   return (
-                    <circle
-                      key={`add-${room.id}-${index}`}
-                      className="plan-vertex-add"
-                      cx={(point.x + next.x) / 2}
-                      cy={(point.y + next.y) / 2}
-                      r={3.5}
-                      role="button"
-                      aria-label={`Add corner to ${room.name} between corners ${index + 1} and ${((index + 1) % points.length) + 1}`}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onAddVertex?.(room, index)
-                      }}
-                    />
+                    <g key={`add-${room.id}-${index}`}>
+                      <circle
+                        className="plan-vertex-hit"
+                        cx={midX}
+                        cy={midY}
+                        r={9}
+                        aria-hidden="true"
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onAddVertex?.(room, index)
+                        }}
+                      />
+                      <circle
+                        className="plan-vertex-add"
+                        cx={midX}
+                        cy={midY}
+                        r={3.75}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Add corner to ${room.name} between corners ${index + 1} and ${((index + 1) % points.length) + 1}`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onAddVertex?.(room, index)
+                        }}
+                      />
+                    </g>
                   )
                 })}
-                {points.map((point, index) => (
-                  <circle
-                    key={`vertex-${room.id}-${index}`}
-                    className={`plan-vertex ${selectedVertexIndex === index ? 'selected' : ''}`}
-                    cx={point.x}
-                    cy={point.y}
-                    r={4.5}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Corner ${index + 1} of ${room.name}`}
-                    onPointerDown={(event) => onBeginVertexDrag?.(event, room, index)}
-                    onClick={(event) => event.stopPropagation()}
-                  />
-                ))}
+                {points.map((point, index) => {
+                  const selectedCorner = selectedVertexIndex === index
+                  return (
+                    <g key={`vertex-${room.id}-${index}`}>
+                      <circle
+                        className="plan-vertex-hit"
+                        cx={point.x}
+                        cy={point.y}
+                        r={11}
+                        aria-hidden="true"
+                        onPointerDown={(event) => onBeginVertexDrag?.(event, room, index)}
+                        onClick={(event) => event.stopPropagation()}
+                      />
+                      <circle
+                        className={`plan-vertex ${selectedCorner ? 'selected' : ''}`}
+                        cx={point.x}
+                        cy={point.y}
+                        r={5}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Corner ${index + 1} of ${room.name}${selectedCorner ? ', selected' : ''}`}
+                        onFocus={() => onSelectVertex?.(room, index)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            onSelectVertex?.(room, index)
+                          }
+                        }}
+                        onPointerDown={(event) => onBeginVertexDrag?.(event, room, index)}
+                        onClick={(event) => event.stopPropagation()}
+                      />
+                    </g>
+                  )
+                })}
               </g>
             )}
 

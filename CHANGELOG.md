@@ -1,5 +1,37 @@
 # Changelog
 
+## M10 — corner editing: touch targets, keyboard access, room-shape summary (2026-12-03)
+
+### Changed: corner handles are usable, not just visible
+- Every corner handle and midpoint add-dot sits on an invisible 18–22 px
+  hit circle, so grabbing a corner no longer demands pixel-perfect pointing
+  while the visible dots stay 5 px and the plan stays legible. Hover, focus
+  and active states use the existing primary tokens, and the transitions are
+  disabled under `prefers-reduced-motion`.
+- Corner handles are real focusable buttons: focusing one selects it, Enter or
+  Space re-selects it, and Delete removes it. The aria-label appends
+  `, selected` so screen readers know which corner is active, and the canvas
+  toolbar's reshape button now uses a four-corner glyph instead of a pencil.
+
+### Added: room-shape summary in the sidebar
+- A new **Room shape** section shows a scaled SVG preview of the outline with
+  each corner marked, whether the room is a "Rectangle" or a "Custom outline",
+  and its corner count. **Reset to rectangle** is disabled with an explanatory
+  title while the room already is one.
+
+### Fixed: plan labels on concave rooms
+- The floor-plan correction screen anchors each room label at an interior point
+  (`findInteriorPoint`) instead of the bounding-box centre, so labels no longer
+  fall into an L-shaped room's missing quarter, and the label is clamped to the
+  canvas edges.
+
+### Verification
+- `npm run lint`, `npm run typecheck` and `npm run build` are clean. The full
+  Playwright suite passes 41/41, including a new keyboard test that focuses a
+  corner, checks the selected state and aria-label, and deletes it with the
+  Delete key. The editor, sidebar summary and import correction screen were
+  checked in light and dark themes.
+
 ## M9 — floor-plan importer emits polygon outlines (2026-12-03)
 
 ### Added: detection traces the real room outline

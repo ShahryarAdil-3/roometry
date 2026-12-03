@@ -543,6 +543,46 @@
   margin-bottom: 7px !important;
 }
 
+/* ── Room shape summary ──────────────────────────────────────────────────── */
+.room-shape-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.room-shape-preview {
+  width: 64px;
+  height: 44px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-soft-bg);
+}
+
+.room-shape-preview polygon {
+  fill: var(--primary-light);
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.room-shape-preview circle {
+  fill: var(--primary);
+}
+
+.room-shape-summary .subtle-note {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 !important;
+}
+
+.room-shape-summary .subtle-note strong {
+  color: var(--page-text);
+  font-weight: 600;
+}
+
 .text-link {
   background: none;
   border: none;

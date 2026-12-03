@@ -60,6 +60,16 @@ export function ControlIcon({ name, size = 16, className = '' }) {
             <rect x="10" y="13" width="4" height="7" {...stroke} />
           </>
         )
+      case 'vertices':
+        return (
+          <>
+            <path d="M4 18 6 6 15 4 20 13 12 20Z" {...stroke} />
+            <circle cx="6" cy="6" r="1.2" fill="currentColor" />
+            <circle cx="15" cy="4" r="1.2" fill="currentColor" />
+            <circle cx="20" cy="13" r="1.2" fill="currentColor" />
+            <circle cx="12" cy="20" r="1.2" fill="currentColor" />
+          </>
+        )
       case 'doors':
         return (
           <>
