@@ -224,14 +224,15 @@ test('creates a polygon room and validates furniture against its outline', async
     useSceneStore.getState().updateRoom(roomId as string, { height: 3 })
     const allowedHeight = useSceneStore.getState().floorPlan.rooms[0].height
 
-    useSceneStore.getState().addFurniture({
+    // Simulate an invalid legacy item; new insertion correctly refuses it.
+    useSceneStore.setState(state => ({ furniture: [...state.furniture, {
       id: 'notch-chair',
       type: 'chair',
       roomId: roomId as string,
       position: [2, 0.5, 2],
       rotation: [0, 0, 0],
       scale: [1, 1, 1],
-    })
+    }] }))
     useSceneStore.getState().updateRoom(roomId as string, { height: 2.8 })
     const afterBlocked = useSceneStore.getState()
 

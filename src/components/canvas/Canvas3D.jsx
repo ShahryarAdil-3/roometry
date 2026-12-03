@@ -3,13 +3,15 @@ import { Canvas } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import * as THREE from 'three'
 import Room from '@scenes/Room'
 import { DEFAULT_ROOM_DIMENSIONS, getRoomPolygon, useSceneStore } from '@store/useSceneStore'
 import {
   clampFootprintToPolygon,
+  getFootprintCorners,
   getPolygonBounds,
   isAxisAlignedRectangle,
+  isFootprintInsidePolygon,
+  polygonsOverlap,
   translatePolygon,
 } from '@utils/roomGeometry'
 import { getSunPosition } from '@utils/sunPosition'
@@ -46,7 +48,6 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
   const [nearbyFurnitureId, setNearbyFurnitureId] = useState(null)
   const [grabbedFurnitureId, setGrabbedFurnitureId] = useState(null)
   const [ghostPosition, setGhostPosition] = useState(null)
-  const [ghostBlocked, setGhostBlocked] = useState(false)
   const [movingFurnitureId, setMovingFurnitureId] = useState(null)
   const [guideLines, setGuideLines] = useState({ x: null, z: null })
   const [contextLost, setContextLost] = useState(false)
@@ -148,7 +149,6 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         setFurniturePlacement(null)
         setMovingFurnitureId(null)
         setGhostPosition(null)
-        setGhostBlocked(false)
         return
       }
 
@@ -223,46 +223,26 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [nearbyFurnitureId, placementTemplate?.snapToGrid, selectedRoomFurniture, setFurniturePlacement, useFirstPerson])
 
-  const getHalfExtents = useCallback((scale) => ({
-    x: Math.max(0.2, (scale?.[0] ?? 1) * 0.5),
-    y: Math.max(0.2, (scale?.[1] ?? 1) * 0.5),
-    z: Math.max(0.2, (scale?.[2] ?? 1) * 0.5),
-  }), [])
+  const isPlacementBlocked = useCallback((position) => {
+    const scale = placementTemplate?.scale
+    const yaw = placementTemplate?.rotationY ?? 0
+    if (!position || !scale || scale.length !== 3 ||
+        !position.every(Number.isFinite) || !scale.every((value) => Number.isFinite(value) && value > 0) || !Number.isFinite(yaw)) {
+      return true
+    }
+    if (!isFootprintInsidePolygon([position[0], position[2]], scale[0] / 2, scale[2] / 2, yaw, placementPolygon.polygon)) {
+      return true
+    }
+    const footprint = getFootprintCorners(position[0], position[2], scale[0] / 2, scale[2] / 2, yaw)
+    return selectedRoomFurniture.some((item) => item.id !== movingFurnitureId && polygonsOverlap(
+      footprint,
+      getFootprintCorners(item.position[0], item.position[2], item.scale[0] / 2, item.scale[2] / 2, item.rotation?.[1] ?? 0),
+    ))
+  }, [movingFurnitureId, placementPolygon, placementTemplate, selectedRoomFurniture])
 
-  const isFurnitureColliding = useCallback(
-    (position, scale, ignoreId) => {
-      if (!position || !scale) {
-        return false
-      }
-
-      const half = getHalfExtents(scale)
-      const minX = position[0] - half.x
-      const maxX = position[0] + half.x
-      const minZ = position[2] - half.z
-      const maxZ = position[2] + half.z
-
-      return selectedRoomFurniture.some((item) => {
-        if (item.id === ignoreId) {
-          return false
-        }
-
-        const otherHalf = getHalfExtents(item.scale)
-        const otherMinX = item.position[0] - otherHalf.x
-        const otherMaxX = item.position[0] + otherHalf.x
-        const otherMinZ = item.position[2] - otherHalf.z
-        const otherMaxZ = item.position[2] + otherHalf.z
-
-        const separated =
-          maxX <= otherMinX ||
-          minX >= otherMaxX ||
-          maxZ <= otherMinZ ||
-          minZ >= otherMaxZ
-
-        return !separated
-      })
-    },
-    [getHalfExtents, selectedRoomFurniture],
-  )
+  // Derived rather than latched on pointer movement: Q/E, size changes, room
+  // edits and other furniture updates must all revalidate the displayed ghost.
+  const ghostBlocked = Boolean(placementTemplate && ghostPosition && isPlacementBlocked(ghostPosition))
 
   const handleFurniturePointerDown = (furnitureId) => {
     const item = selectedRoomFurniture.find((entry) => entry.id === furnitureId)
@@ -271,13 +251,6 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     }
 
     selectFurniture(furnitureId)
-
-    if (placementTemplate) {
-      setMovingFurnitureId(furnitureId)
-      setGhostPosition(item.position)
-      setGuideLines({ x: null, z: null })
-      return
-    }
 
     setFurniturePlacement({
       type: item.type,
@@ -291,6 +264,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     })
     setMovingFurnitureId(furnitureId)
     setGhostPosition(item.position)
+    setGuideLines({ x: null, z: null })
 
     if (!useFirstPerson) {
       return
@@ -309,35 +283,24 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         return null
       }
 
-      const halfX = Math.max(0.2, (placementTemplate.scale?.[0] ?? 1) * 0.5)
-      const halfY = Math.max(0.2, (placementTemplate.scale?.[1] ?? 1) * 0.5)
-      const halfZ = Math.max(0.2, (placementTemplate.scale?.[2] ?? 1) * 0.5)
+      const scale = placementTemplate.scale
+      const yaw = placementTemplate.rotationY ?? 0
+      if (!scale || scale.length !== 3 || !scale.every((value) => Number.isFinite(value) && value > 0) ||
+          !Number.isFinite(yaw) || !Number.isFinite(point.x) || !Number.isFinite(point.z)) return null
+      const [halfX, halfY, halfZ] = scale.map((value) => value / 2)
+      const rotatedX = Math.abs(Math.cos(yaw)) * halfX + Math.abs(Math.sin(yaw)) * halfZ
+      const rotatedZ = Math.abs(Math.sin(yaw)) * halfX + Math.abs(Math.cos(yaw)) * halfZ
 
       const snapStep = placementTemplate.snapToGrid
         ? Math.max(0.05, floorPlan.snapStep || 0.25)
         : 0
 
-      let rawX = THREE.MathUtils.clamp(point.x, -room.width / 2 + halfX, room.width / 2 - halfX)
-      let rawZ = THREE.MathUtils.clamp(point.z, -room.depth / 2 + halfZ, room.depth / 2 - halfZ)
+      let rawX = point.x
+      let rawZ = point.z
 
       if (snapStep) {
         rawX = Math.round(rawX / snapStep) * snapStep
         rawZ = Math.round(rawZ / snapStep) * snapStep
-      }
-
-      if (!placementPolygon.rectangular) {
-        const [clampedX, clampedZ] = clampFootprintToPolygon(
-          [rawX, rawZ],
-          halfX,
-          halfZ,
-          placementTemplate.rotationY ?? 0,
-          placementPolygon.polygon,
-        )
-        return {
-          position: [clampedX, halfY, clampedZ],
-          guideX: null,
-          guideZ: null,
-        }
       }
 
       const alignThreshold = 0.35
@@ -346,10 +309,10 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
 
       const centerX = 0
       const centerZ = 0
-      const leftX = -room.width / 2 + halfX
-      const rightX = room.width / 2 - halfX
-      const topZ = -room.depth / 2 + halfZ
-      const bottomZ = room.depth / 2 - halfZ
+      const leftX = -room.width / 2 + rotatedX
+      const rightX = room.width / 2 - rotatedX
+      const topZ = -room.depth / 2 + rotatedZ
+      const bottomZ = room.depth / 2 - rotatedZ
 
       if (Math.abs(rawX - centerX) <= alignThreshold) {
         rawX = centerX
@@ -373,10 +336,15 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         guideZ = bottomZ
       }
 
+      // Even rectangles go through the yaw-aware polygon clamp. The clamp can
+      // return a fallback when no footprint fits; isPlacementBlocked rechecks it.
+      const [clampedX, clampedZ] = clampFootprintToPolygon(
+        [rawX, rawZ], halfX, halfZ, yaw, placementPolygon.polygon,
+      )
       return {
-        position: [rawX, halfY, rawZ],
-        guideX,
-        guideZ,
+        position: [clampedX, halfY, clampedZ],
+        guideX: placementPolygon.rectangular && clampedX === rawX ? guideX : null,
+        guideZ: placementPolygon.rectangular && clampedZ === rawZ ? guideZ : null,
       }
     },
     [floorPlan.snapStep, placementPolygon, placementTemplate, room.depth, room.width],
@@ -387,7 +355,6 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       if (!placementTemplate) {
         if (ghostPosition) {
           setGhostPosition(null)
-          setGhostBlocked(false)
         }
         return
       }
@@ -399,15 +366,14 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       if (next) {
         setGhostPosition(next.position)
         setGuideLines({ x: next.guideX, z: next.guideZ })
-        setGhostBlocked(isFurnitureColliding(next.position, placementTemplate.scale, movingFurnitureId))
       }
     },
-    [activeRoomOrigin, clampPlacementPoint, ghostPosition, isFurnitureColliding, movingFurnitureId, placementTemplate],
+    [activeRoomOrigin, clampPlacementPoint, ghostPosition, placementTemplate],
   )
 
   const handleFloorPointerDown = useCallback(
     (event) => {
-      if (!placementTemplate || !ghostPosition || ghostBlocked) {
+      if (!placementTemplate || !ghostPosition || isPlacementBlocked(ghostPosition)) {
         return
       }
 
@@ -434,7 +400,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         label: placementTemplate.label,
       })
     },
-    [addFurniture, ghostBlocked, ghostPosition, movingFurnitureId, placementTemplate, updateFurniture],
+    [addFurniture, isPlacementBlocked, ghostPosition, movingFurnitureId, placementTemplate, updateFurniture],
   )
 
   return (
@@ -532,7 +498,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         <Vignette eskil={false} offset={0.19} darkness={0.56} />
       </EffectComposer>
 
-      <group position={sceneOffset}>
+      <group position={[activeRoomOrigin[0], 0, activeRoomOrigin[1]]}>
         {placementTemplate && ghostPosition && (
           <mesh
             position={ghostPosition}
@@ -584,7 +550,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
               Keys: Q/E rotate, G toggle snap, Esc cancel
             </div>
             {ghostBlocked && (
-              <div className="placement-hud-warning">Blocked: overlaps another item.</div>
+              <div className="placement-hud-warning">Blocked: outside the room or overlaps another item.</div>
             )}
           </div>
         </Html>

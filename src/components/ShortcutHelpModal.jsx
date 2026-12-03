@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import useDialogFocus from '@/hooks/useDialogFocus'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Keyboard, X } from 'lucide-react'
 
@@ -45,24 +45,7 @@ const SHORTCUT_GROUPS = [
 ]
 
 export default function ShortcutHelpModal({ open, onClose }) {
-  const closeRef = useRef(null)
-  const previousFocusRef = useRef(null)
-
-  useEffect(() => {
-    if (!open) {
-      return undefined
-    }
-
-    previousFocusRef.current = document.activeElement
-    closeRef.current?.focus()
-
-    return () => {
-      const previous = previousFocusRef.current
-      if (previous instanceof HTMLElement && document.contains(previous)) {
-        previous.focus()
-      }
-    }
-  }, [open])
+  const dialogRef = useDialogFocus(open, onClose)
 
   return (
     <AnimatePresence>
@@ -77,6 +60,8 @@ export default function ShortcutHelpModal({ open, onClose }) {
         >
           <motion.div
             className="shortcut-modal-card"
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="shortcut-modal-title"
@@ -98,7 +83,6 @@ export default function ShortcutHelpModal({ open, onClose }) {
                 <h2 id="shortcut-modal-title">Keyboard shortcuts</h2>
               </div>
               <button
-                ref={closeRef}
                 type="button"
                 className="shortcut-modal-close"
                 onClick={onClose}

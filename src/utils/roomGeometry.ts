@@ -207,7 +207,7 @@ const segmentsCrossProperly = (a1: Point2D, a2: Point2D, b1: Point2D, b2: Point2
   const o2 = orientation(a1, a2, b2)
   const o3 = orientation(b1, b2, a1)
   const o4 = orientation(b1, b2, a2)
-  return o1 !== o2 && o3 !== o4
+  return o1 * o2 < 0 && o3 * o4 < 0
 }
 
 export const isSimplePolygon = (polygon: Polygon) => {
@@ -268,10 +268,17 @@ export const isPointInPolygon = (x: number, z: number, polygon: Polygon) => {
   return inside
 }
 
-const polygonsHaveSameOutline = (a: Polygon, b: Polygon) =>
-  a.length === b.length &&
-  a.every((point) => b.some((other) => arePointsEqual(point, other))) &&
-  Math.abs(getPolygonArea(a) - getPolygonArea(b)) <= EPSILON
+const polygonsHaveSameOutline = (a: Polygon, b: Polygon) => {
+  // Ignore edge-split editing vertices only for comparison; never mutate the rings.
+  const outlineA = simplifyPolygon(a, EPSILON)
+  const outlineB = simplifyPolygon(b, EPSILON)
+  return (
+    outlineA.length >= 3 &&
+    outlineA.length === outlineB.length &&
+    outlineA.every((point) => outlineB.some((other) => arePointsEqual(point, other))) &&
+    Math.abs(getPolygonArea(outlineA) - getPolygonArea(outlineB)) <= EPSILON
+  )
+}
 
 const polygonsShareEdge = (a1: Point2D, a2: Point2D, b1: Point2D, b2: Point2D) => {
   const sharedPoints = [a1, a2].filter(
@@ -395,8 +402,9 @@ export const getFootprintCorners = (
     [-halfX, halfZ],
   ]
 
+  // Match Three.js rotation about +Y (the plan's second coordinate is world Z).
   return corners.map(
-    ([x, z]) => [centerX + x * cos - z * sin, centerZ + x * sin + z * cos] as Point2D,
+    ([x, z]) => [centerX + x * cos + z * sin, centerZ - x * sin + z * cos] as Point2D,
   )
 }
 
@@ -416,6 +424,11 @@ export const isFootprintInsidePolygon = (
     if (!isPointInPolygon(corner[0], corner[1], polygon)) {
       return false
     }
+  }
+
+  // A concave notch can enter through a vertex without a proper edge crossing.
+  if (polygon.some(([x, z]) => isPointInsidePolygonStrict(x, z, corners))) {
+    return false
   }
 
   for (let index = 0; index < corners.length; index += 1) {
@@ -483,10 +496,71 @@ export const findInteriorPoint = (polygon: Polygon): Point2D => {
   return [bounds.centerX, bounds.centerZ]
 }
 
-/**
- * Finds the furthest point between `anchor` and `target` where the whole
- * footprint still fits. When the anchor itself does not fit, the anchor wins.
- */
+/** Best-effort, bounded search for a whole-footprint anchor, not just an interior point. */
+const findFittingFootprintAnchor = (
+  target: Point2D,
+  halfX: number,
+  halfZ: number,
+  rotation: number,
+  polygon: Polygon,
+): Point2D | null => {
+  const bounds = getPolygonBounds(polygon)
+  const offsets = getFootprintCorners(0, 0, halfX, halfZ, rotation)
+  const footprintBounds = getPolygonBounds(offsets)
+  const minX = bounds.minX - footprintBounds.minX
+  const maxX = bounds.maxX - footprintBounds.maxX
+  const minZ = bounds.minZ - footprintBounds.minZ
+  const maxZ = bounds.maxZ - footprintBounds.maxZ
+  if (minX > maxX + EPSILON || minZ > maxZ + EPSILON) {
+    return null
+  }
+
+  const fits = (point: Point2D) =>
+    point[0] >= minX - EPSILON && point[0] <= maxX + EPSILON &&
+    point[1] >= minZ - EPSILON && point[1] <= maxZ + EPSILON &&
+    isFootprintInsidePolygon(point, halfX, halfZ, rotation, polygon)
+
+  const boundedTarget: Point2D = [
+    Math.max(minX, Math.min(maxX, target[0])),
+    Math.max(minZ, Math.min(maxZ, target[1])),
+  ]
+  if (fits(boundedTarget)) return boundedTarget
+
+  // Boundary-aligned candidates catch exact fits a grid misses; sample at most 64 edges.
+  const edgeStride = Math.max(1, Math.ceil(polygon.length / 64))
+  for (let index = 0; index < polygon.length; index += edgeStride) {
+    const a = polygon[index]
+    const b = polygon[(index + 1) % polygon.length]
+    const dx = b[0] - a[0]
+    const dz = b[1] - a[1]
+    const lengthSquared = dx * dx + dz * dz
+    for (const [offsetX, offsetZ] of offsets) {
+      const projection = lengthSquared > EPSILON * EPSILON
+        ? ((target[0] + offsetX - a[0]) * dx + (target[1] + offsetZ - a[1]) * dz) / lengthSquared
+        : 0
+      for (const ratio of [Math.max(0, Math.min(1, projection)), 0, 0.5]) {
+        const candidate: Point2D = [a[0] + ratio * dx - offsetX, a[1] + ratio * dz - offsetZ]
+        if (fits(candidate)) return candidate
+      }
+    }
+  }
+
+  // Search the feasible center bounds, including their boundary for exact fits.
+  const steps = 24
+  for (let row = 0; row <= steps; row += 1) {
+    for (let column = 0; column <= steps; column += 1) {
+      const candidate: Point2D = [
+        minX + (column / steps) * (maxX - minX),
+        minZ + (row / steps) * (maxZ - minZ),
+      ]
+      if (fits(candidate)) return candidate
+    }
+  }
+
+  return null
+}
+
+// Bounded search can fail: revalidate the returned point before accepting placement.
 export const clampFootprintToPolygon = (
   target: Point2D,
   halfX: number,
@@ -495,12 +569,14 @@ export const clampFootprintToPolygon = (
   polygon: Polygon,
   anchor?: Point2D,
 ): Point2D => {
-  const start = anchor ?? findInteriorPoint(polygon)
   if (isFootprintInsidePolygon(target, halfX, halfZ, rotation, polygon)) {
     return target
   }
+  let start = anchor ?? findInteriorPoint(polygon)
   if (!isFootprintInsidePolygon(start, halfX, halfZ, rotation, polygon)) {
-    return start
+    const fittingAnchor = findFittingFootprintAnchor(target, halfX, halfZ, rotation, polygon)
+    if (!fittingAnchor) return start
+    start = fittingAnchor
   }
 
   let low = 0

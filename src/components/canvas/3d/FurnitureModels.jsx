@@ -1,5 +1,5 @@
-// Realistic 3D Furniture Models with accurate real-world dimensions
-// All dimensions are in meters based on standard furniture sizes
+// Furniture meshes are authored in metres, then centered with unit bounds.
+// The placement's outer scale is the final physical [width, height, depth].
 
 import React, { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
@@ -11,6 +11,18 @@ import * as THREE from 'three'
 // Bed: 2.0m x 1.5m x 0.5m (queen size)
 // Desk: 1.4m x 0.7m x 0.75m
 // Cabinet: 0.6m x 0.6m x 1.8m
+
+// Run once when each authored model is built, not on every render. Keep the
+// normalization inside the primitive so placement transforms stay independent.
+const normalizeFurniture = (group) => {
+  const bounds = new THREE.Box3().setFromObject(group, true)
+  const size = bounds.getSize(new THREE.Vector3())
+  group.position.copy(bounds.getCenter(new THREE.Vector3())).multiplyScalar(-1)
+  const normalized = new THREE.Group()
+  normalized.scale.set(1 / size.x, 1 / size.y, 1 / size.z)
+  normalized.add(group)
+  return normalized
+}
 
 // Dispose every geometry and material in a Group to prevent GPU memory leaks.
 const disposeGroup = (group) => {
@@ -112,7 +124,7 @@ function Sofa({ color = '#7a8a99', ...props }) {
     pillow2.rotation.y = -Math.PI / 4
     group.add(pillow2)
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={sofaGroup} {...props} />
@@ -173,7 +185,7 @@ function Chair({ color = '#5c6370', ...props }) {
     support.rotation.y = Math.PI / 2
     group.add(support)
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={chairGroup} {...props} />
@@ -227,7 +239,7 @@ function Table({ color = '#8c6a4f', ...props }) {
       group.add(leg)
     })
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={tableGroup} {...props} />
@@ -315,7 +327,7 @@ function Bed({ color = '#7688a1', ...props }) {
     pillow2.position.set(0.5, 0.37, -0.3)
     group.add(pillow2)
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={bedGroup} {...props} />
@@ -396,7 +408,7 @@ function Desk({ color = '#7a5a44', ...props }) {
     handle2.position.set(0, 0.45, -0.175)
     group.add(handle2)
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={deskGroup} {...props} />
@@ -470,7 +482,7 @@ function Cabinet({ color = '#5f7182', ...props }) {
     shelf3.position.set(0, 1.45, 0)
     group.add(shelf3)
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={cabinetGroup} {...props} />
@@ -524,7 +536,7 @@ function Wardrobe({ color = '#4a5a6a', ...props }) {
     handle2.position.set(0.45, 0.85, 0.315)
     group.add(handle2)
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={wardrobeGroup} {...props} />
@@ -580,7 +592,7 @@ function CoffeeTable({ color = '#6a5a4a', ...props }) {
       group.add(leg)
     })
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={tableGroup} {...props} />
@@ -638,7 +650,7 @@ function FloorLamp({ color = '#3a3a3a', ...props }) {
     bulb.position.set(0, 1.4, 0)
     group.add(bulb)
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={lampGroup} {...props} />
@@ -701,7 +713,7 @@ function Bookshelf({ color = '#4a4a3a', ...props }) {
       group.add(book)
     })
 
-    return group
+    return normalizeFurniture(group)
   }, [color])
 
   return <AutoDisposePrimitive object={bookshelfGroup} {...props} />

@@ -1,5 +1,79 @@
 # Changelog
 
+## M13 — reliability overhaul: project integrity, polygon editing, worker import (2026-12-03)
+
+### Fixed: project data survived opening, renaming and switching projects
+- Opening a project now replaces the whole scene snapshot instead of merging
+  into whatever the previous project left behind. `utils/projectSnapshot.js`
+  encodes and decodes every field (rooms, walls, materials, model library,
+  camera, sun and metric settings) with type checks on load, so a malformed or
+  outdated document leaves the current design untouched instead of
+  half-applying. Guest saves moved to `utils/projectStorage.js`, which reads
+  the latest bytes on every mutation and throws on corrupt storage or quota
+  failures rather than silently reporting "no projects".
+- Cloud writes go through `saveProjectSnapshot` in `firebase/projects.js`:
+  saves require an authenticated uid, loading checks `data.uid` against the
+  signed-in user, documents over a 900 KiB safe limit fail before any I/O with
+  a message that keeps the edits intact, and updates use a whole-map replace so
+  removed texture URLs and library entries do not come back. Renaming only
+  touches metadata and cannot overwrite a newer scene.
+
+### Added: editable polygon rooms
+- Room outlines are now stored as vertex polygons. The 2D planner draws any
+  simple outline (including L-shapes and notches), adds and deletes corners,
+  drags corners with live guides, and refuses moves that would make the outline
+  cross itself. Area, perimeter, furniture clamping and overlap checks use the
+  real outline through `utils/roomGeometry.ts`; doors and windows attach to
+  polygon edges via `utils/roomOpenings.ts`, and the 3D room builds its walls
+  along those edges. Legacy rectangular rooms migrate to four-vertex polygons
+  without changing their geometry.
+- Start-to-finish agreement between views: furniture yaw in the 2D plan, the
+  3D room and the exported SVG/PNG now share one rotation convention, wall
+  panels split at door and window edges in 3D, and first-person placement
+  validates the rotated footprint against the polygon, not a bounding box.
+
+### Added: cancellable floor-plan import
+- Pixel analysis moved into a module Web Worker
+  (`utils/floorPlanAnalysis.worker.js`) with transferable pixel data.
+  `analyseFloorPlanAsync` rejects with `AbortError` when the dialog closes,
+  goes Back, uploads a new image or unmounts, terminates the worker and clears
+  its handlers, and produces output identical to the synchronous analyser. The
+  dialog paints a loading state and disables Next while analysis runs;
+  corrections survive cancellation and worker errors.
+
+### Improved: accessibility and honest presentation
+- Dashboard project cards are real buttons with separate named Open, Rename
+  and Delete actions instead of a focusable div wrapping nested buttons;
+  previews draw concave outlines instead of bounding rectangles.
+- Every modal (delete, export, import, shortcuts) moves focus inside, traps
+  Tab, restores focus on close and closes on Escape through
+  `hooks/useDialogFocus.js`. The editor's collapse control reports
+  `aria-expanded`/`aria-controls`, and a collapsed panel keeps a 44 px rail so
+  the expand control stays reachable. Status toasts are polite live regions.
+- The landing page states what the product does (desktop planning, guest mode,
+  local image analysis), uses one finite entrance animation that respects
+  `prefers-reduced-motion`, and drops decorative bouncing.
+- Dependencies: `@grpc/grpc-js` is pinned to 1.13.6 for
+  `@firebase/firestore`, `cross-spawn` and `websocket-driver` are updated, and
+  `npm audit --omit=dev` reports no vulnerabilities.
+
+### Verification
+- `npm run lint`, `npm run typecheck` and `npm run build` are clean; the full
+  Playwright suite passes 128/128, covering snapshot round-trips against the
+  real Firestore SDK, storage corruption and quota errors, polygon editing and
+  migration, export/3D rotation agreement, worker cancellation and error
+  paths, and dialog keyboard behaviour. The editor was checked at 1440×1000 in
+  light theme, expanded and collapsed, and the landing and dashboard in dark
+  theme with no console errors.
+
+### Known limitations
+- Merging two imported rooms still produces a rectangle, and polygon corner
+  editing works on corners, not edge midpoints (a midpoint can be inserted,
+  then dragged).
+- The editor entry bundle grows to about 871 kB raw / 273 kB gzip; route
+  splitting covers the editor and 3D chunks, but landing, auth and dashboard
+  are still imported eagerly. No dedicated bundle budget is enforced yet.
+
 ## M12 — design metrics: live area, wall length and cost estimate (2026-12-03)
 
 ### Added: per-room metrics from real outlines

@@ -53,6 +53,14 @@
   overflow: hidden;
 }
 
+.editor-storage-warning {
+  padding: 0.65rem 1rem;
+  color: var(--page-text);
+  background: var(--primary-light);
+  border-bottom: 1px solid var(--surface-border);
+  font-size: var(--font-sm);
+}
+
 /* Desktop-only guard */
 .editor-narrow-notice {
   display: none;
@@ -276,13 +284,13 @@
 }
 
 .editor-action-btn-primary {
-  background: var(--primary);
+  background: var(--action-bg);
   border-color: var(--primary);
   color: white;
 }
 
 .editor-action-btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: var(--action-hover);
   border-color: var(--primary-hover);
   color: white;
 }
@@ -316,7 +324,7 @@
 
 /* Active state: shows which mode (3D) is currently on */
 .editor-mode-toggle-btn.active {
-  background: var(--primary);
+  background: var(--action-bg);
   border-color: var(--primary);
   color: white;
 }
@@ -404,10 +412,21 @@
   border-right: none;
 }
 
+/* Collapsed panels keep a rail so the expand control stays reachable */
 .editor-side-panel.closed {
-  width: 0;
-  min-width: 0;
+  width: 44px;
+  min-width: 44px;
   overflow: hidden;
+}
+
+.editor-side-panel.closed .editor-side-panel-header {
+  padding: 1rem 0;
+  justify-content: center;
+}
+
+.editor-side-panel.closed .editor-side-panel-header h3,
+.editor-side-panel.closed .editor-side-panel-content {
+  display: none;
 }
 
 .editor-side-panel-header {
@@ -544,7 +563,7 @@
   width: 100%;
   height: 4px;
   border-radius: 2px;
-  background: var(--primary);
+  background: var(--action-bg);
   transform: translate(-50%, -50%) rotate(0deg);
   transform-origin: center;
 }
@@ -608,7 +627,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--primary);
+  background: var(--action-bg);
 }
 
 /* ── Keyboard shortcut reference ─────────────────────────────────────────── */
@@ -770,7 +789,7 @@
   padding: 0.45rem 1.1rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--primary);
-  background: var(--primary);
+  background: var(--action-bg);
   color: white;
   font: inherit;
   font-size: 0.875rem;
@@ -779,7 +798,7 @@
 }
 
 .shortcut-modal-done:hover {
-  background: var(--primary-hover);
+  background: var(--action-hover);
   border-color: var(--primary-hover);
 }
 
@@ -845,13 +864,13 @@
 }
 
 .planner-modal-actions button:last-child {
-  background: var(--primary);
+  background: var(--action-bg);
   border-color: var(--primary);
   color: white;
 }
 
 .planner-modal-actions button:last-child:hover {
-  background: var(--primary-hover);
+  background: var(--action-hover);
   border-color: var(--primary-hover);
   color: white;
 }
@@ -966,13 +985,13 @@
 }
 
 [data-theme='dark'] .editor-action-btn-primary {
-  background: var(--primary);
+  background: var(--action-bg);
   border-color: var(--primary);
   color: white;
 }
 
 [data-theme='dark'] .editor-action-btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: var(--action-hover);
   border-color: var(--primary-hover);
 }
 
@@ -1027,7 +1046,7 @@
 }
 
 [data-theme='dark'] .editor-mode-toggle-btn.active {
-  background: var(--primary);
+  background: var(--action-bg);
   border-color: var(--primary);
   color: white;
 }

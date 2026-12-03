@@ -2,19 +2,19 @@ import { useEffect, useMemo, Suspense } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
-import { useSceneStore } from '../store/useSceneStore'
-import type { FloorPlanRoom, RoomDoor, RoomWindow, WallKey } from '../store/useSceneStore'
+import { getRoomPolygon, useSceneStore } from '../store/useSceneStore'
+import type { FloorPlanRoom, RoomWindow, WallKey } from '../store/useSceneStore'
 import FurnitureModel from '../components/canvas/3d/FurnitureModels'
 import ImportedModel from '../components/canvas/3d/ImportedModel'
 import { isSupportedTextureUrl } from '../utils/textureUrl'
 import { buildWallPieces } from '../utils/wallOpenings'
+import { buildRoomEdges, getOpeningGeometry, type RoomEdge, type OpeningRun } from '../utils/roomOpenings'
 import {
     getPolygonBounds,
-    getPolygonSignedArea,
     isAxisAlignedRectangle,
+    simplifyPolygon,
     type Point2D,
 } from '../utils/roomGeometry'
-import { getRoomPolygon } from '../store/useSceneStore'
 
 const FALLBACK_TEXTURE =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGP4DwQACfsD/fteaysAAAAASUVORK5CYII='
@@ -28,18 +28,6 @@ interface SurfaceProps {
     repeat?: [number, number]
     onPointerMove?: (event: ThreeEvent<PointerEvent>) => void
     onPointerDown?: (event: ThreeEvent<PointerEvent>) => void
-}
-
-interface WallWithOpeningsProps {
-    wall: WallKey
-    roomWidth: number
-    roomDepth: number
-    roomHeight: number
-    wallThickness: number
-    color: string
-    textureUrl?: string
-    doors: RoomDoor[]
-    windows: RoomWindow[]
 }
 
 interface PanelProps {
@@ -130,25 +118,6 @@ const WALL_INSET = 0.004
 const clampWallThickness = (value: number | undefined) =>
     Math.min(MAX_WALL_THICKNESS, Math.max(MIN_WALL_THICKNESS, value ?? 0.12))
 
-interface WallPieceProps {
-    size: [number, number, number]
-    position: [number, number, number]
-    color: string
-    textureUrl?: string
-    repeat?: [number, number]
-}
-
-function WallPiece({ size, position, color, textureUrl, repeat = [1, 1] }: WallPieceProps) {
-    const map = usePreparedTexture(textureUrl, repeat)
-
-    return (
-        <mesh position={position} receiveShadow>
-            <boxGeometry args={size} />
-            <meshStandardMaterial color={color} map={map} roughness={0.65} metalness={0.05} />
-        </mesh>
-    )
-}
-
 const shadeColor = (color: string, factor: number) => {
     if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
         return '#c9c2b4'
@@ -161,15 +130,6 @@ const shadeColor = (color: string, factor: number) => {
 
     return `#${((red << 16) | (green << 8) | blue).toString(16).padStart(6, '0')}`
 }
-
-const wallRotation = (wall: WallKey): [number, number, number] =>
-    wall === 'north'
-        ? [0, 0, 0]
-        : wall === 'south'
-            ? [0, Math.PI, 0]
-            : wall === 'west'
-                ? [0, Math.PI / 2, 0]
-                : [0, -Math.PI / 2, 0]
 
 function Panel({ size, position, rotation, color, opacity = 1 }: PanelProps) {
     const transparent = opacity < 1
@@ -189,276 +149,18 @@ function Panel({ size, position, rotation, color, opacity = 1 }: PanelProps) {
     )
 }
 
-interface WindowGlazingProps {
-    wall: WallKey
-    roomWidth: number
-    roomDepth: number
-    wallThickness: number
-    roomWindow: RoomWindow
-    frameColor: string
-}
-
-function WindowGlazing({
-    wall,
-    roomWidth,
-    roomDepth,
-    wallThickness,
-    roomWindow,
-    frameColor,
-}: WindowGlazingProps) {
-    const horizontal = wall === 'north' || wall === 'south'
-    const midPlane = wallThickness / 2
-    const wallZ = wall === 'north'
-        ? -roomDepth / 2 + WALL_INSET + midPlane
-        : roomDepth / 2 - WALL_INSET - midPlane
-    const wallX = wall === 'west'
-        ? -roomWidth / 2 + WALL_INSET + midPlane
-        : roomWidth / 2 - WALL_INSET - midPlane
-    const rotation = wallRotation(wall)
-    const place = (along: number, y: number): [number, number, number] =>
-        horizontal ? [along, y, wallZ] : [wallX, y, along]
-
-    const innerWidth = Math.max(0.05, roomWindow.width - FRAME_THICKNESS * 2)
-    const innerHeight = Math.max(0.05, roomWindow.height - FRAME_THICKNESS * 2)
-    const centerY = roomWindow.sill + roomWindow.height / 2
-    const left = roomWindow.offset - roomWindow.width / 2 + FRAME_THICKNESS / 2
-    const right = roomWindow.offset + roomWindow.width / 2 - FRAME_THICKNESS / 2
-    const bottom = roomWindow.sill + FRAME_THICKNESS / 2
-    const top = roomWindow.sill + roomWindow.height - FRAME_THICKNESS / 2
-
-    const frames: { size: [number, number]; position: [number, number, number] }[] = [
-        { size: [roomWindow.width, FRAME_THICKNESS], position: place(roomWindow.offset, top) },
-        { size: [roomWindow.width, FRAME_THICKNESS], position: place(roomWindow.offset, bottom) },
-        { size: [FRAME_THICKNESS, innerHeight], position: place(left, centerY) },
-        { size: [FRAME_THICKNESS, innerHeight], position: place(right, centerY) },
-    ]
-
-    return (
-        <>
-            <Panel
-                size={[innerWidth, innerHeight]}
-                position={place(roomWindow.offset, centerY)}
-                rotation={rotation}
-                color={GLASS_COLOR}
-                opacity={0.32}
-            />
-            {frames.map((frame, index) => (
-                <Panel
-                    key={index}
-                    size={frame.size}
-                    position={frame.position}
-                    rotation={rotation}
-                    color={frameColor}
-                />
-            ))}
-        </>
-    )
-}
-
-function WallWithOpenings({
-    wall,
-    roomWidth,
-    roomDepth,
-    roomHeight,
-    wallThickness,
-    color,
-    textureUrl,
-    doors,
-    windows,
-}: WallWithOpeningsProps) {
-    const horizontal = wall === 'north' || wall === 'south'
-    const axisSpan = horizontal ? roomWidth : roomDepth
-    const thickness = clampWallThickness(wallThickness)
-    // Boxes grow inward from the room boundary, so the footprint (and the
-    // shared plane with a neighbouring room) stays exactly where the old
-    // planes were.
-    const outerZ = wall === 'north'
-        ? -roomDepth / 2 + WALL_INSET
-        : roomDepth / 2 - WALL_INSET
-    const centerZ = wall === 'north' ? outerZ + thickness / 2 : outerZ - thickness / 2
-    const outerX = wall === 'west'
-        ? -roomWidth / 2 + WALL_INSET
-        : roomWidth / 2 - WALL_INSET
-    const centerX = wall === 'west' ? outerX + thickness / 2 : outerX - thickness / 2
-    const wallDoors = doors.filter((door) => door.wall === wall)
-    const wallWindows = windows.filter((roomWindow) => roomWindow.wall === wall)
-    const pieces = buildWallPieces(axisSpan, roomHeight, [
-        ...wallDoors.map((door) => ({
-            offset: door.offset,
-            width: door.width,
-            bottom: 0,
-            top: Math.min(door.height, roomHeight),
-        })),
-        ...wallWindows.map((roomWindow) => ({
-            offset: roomWindow.offset,
-            width: roomWindow.width,
-            bottom: roomWindow.sill,
-            top: roomWindow.sill + roomWindow.height,
-        })),
-    ])
-    const frameColor = shadeColor(color, 0.8)
-
-    return (
-        <>
-            {pieces.map((piece, index) => (
-                <WallPiece
-                    key={`${wall}-piece-${index}`}
-                    size={horizontal
-                        ? [piece.width, piece.height, thickness]
-                        : [thickness, piece.height, piece.width]}
-                    position={horizontal
-                        ? [piece.x, piece.y, centerZ]
-                        : [centerX, piece.y, piece.x]}
-                    color={color}
-                    textureUrl={textureUrl}
-                    repeat={[Math.max(0.4, piece.width * 0.25), Math.max(0.3, piece.height * 0.5)]}
-                />
-            ))}
-            {wallWindows.map((roomWindow) => (
-                <WindowGlazing
-                    key={roomWindow.id}
-                    wall={wall}
-                    roomWidth={roomWidth}
-                    roomDepth={roomDepth}
-                    wallThickness={thickness}
-                    roomWindow={roomWindow}
-                    frameColor={frameColor}
-                />
-            ))}
-        </>
-    )
-}
-
-const WALL_DIRECTIONS: Record<WallKey, Point2D> = {
-    north: [0, -1],
-    south: [0, 1],
-    east: [1, 0],
-    west: [-1, 0],
-}
-
-interface PolygonEdge {
-    index: number
-    start: Point2D
-    end: Point2D
-    length: number
-    ux: number
-    uz: number
-    /** Unit normal pointing into the room. */
-    nx: number
-    nz: number
-    midX: number
-    midZ: number
-    wallKey: WallKey
-}
-
-const buildPolygonEdges = (polygon: Point2D[]): PolygonEdge[] => {
-    const orientation = getPolygonSignedArea(polygon) >= 0 ? 1 : -1
-
-    return polygon.map((start, index) => {
-        const end = polygon[(index + 1) % polygon.length]
-        const dx = end[0] - start[0]
-        const dz = end[1] - start[1]
-        const length = Math.hypot(dx, dz) || 1
-        const ux = dx / length
-        const uz = dz / length
-        const nx = -uz * orientation
-        const nz = ux * orientation
-        const outwardX = -nx
-        const outwardZ = -nz
-        const wallKey: WallKey =
-            Math.abs(outwardX) >= Math.abs(outwardZ)
-                ? outwardX >= 0
-                    ? 'east'
-                    : 'west'
-                : outwardZ >= 0
-                    ? 'south'
-                    : 'north'
-
-        return {
-            index,
-            start,
-            end,
-            length,
-            ux,
-            uz,
-            nx,
-            nz,
-            midX: (start[0] + end[0]) / 2,
-            midZ: (start[1] + end[1]) / 2,
-            wallKey,
-        }
-    })
-}
-
-const resolveOpeningEdge = (
-    opening: RoomDoor | RoomWindow,
-    edges: PolygonEdge[],
-): PolygonEdge => {
-    if (
-        Number.isInteger(opening.edgeIndex) &&
-        (opening.edgeIndex as number) >= 0 &&
-        (opening.edgeIndex as number) < edges.length
-    ) {
-        return edges[opening.edgeIndex as number]
-    }
-
-    const direction = WALL_DIRECTIONS[opening.wall]
-    let best = edges[0]
-    let bestDot = Number.NEGATIVE_INFINITY
-    for (const edge of edges) {
-        const dot = -edge.nx * direction[0] + -edge.nz * direction[1]
-        if (dot > bestDot) {
-            bestDot = dot
-            best = edge
-        }
-    }
-    return best
-}
-
-const openingDistanceAlongEdge = (
-    opening: RoomDoor | RoomWindow,
-    edge: PolygonEdge,
-    room: FloorPlanRoom,
-) => {
-    if (Number.isInteger(opening.edgeIndex)) {
-        return opening.offset
-    }
-
-    const halfWidth = room.width / 2
-    const halfDepth = room.depth / 2
-    const point: Point2D =
-        opening.wall === 'north'
-            ? [opening.offset, -halfDepth]
-            : opening.wall === 'south'
-                ? [opening.offset, halfDepth]
-                : opening.wall === 'west'
-                    ? [-halfWidth, opening.offset]
-                    : [halfWidth, opening.offset]
-
-    return (point[0] - edge.midX) * edge.ux + (point[1] - edge.midZ) * edge.uz
-}
-
 const extendWallEnds = (
     pieces: ReturnType<typeof buildWallPieces>,
     length: number,
-    extra: number,
+    startExtra: number,
+    endExtra: number,
 ) =>
     pieces.map((piece) => {
         const left = piece.x - piece.width / 2
         const right = piece.x + piece.width / 2
-        const extendLeft = left <= -length / 2 + 1e-4
-        const extendRight = right >= length / 2 - 1e-4
-        if (!extendLeft && !extendRight) {
-            return piece
-        }
-
-        const nextLeft = left - (extendLeft ? extra : 0)
-        const nextRight = right + (extendRight ? extra : 0)
-        return {
-            ...piece,
-            x: (nextLeft + nextRight) / 2,
-            width: nextRight - nextLeft,
-        }
+        const nextLeft = left - (left <= -length / 2 + 1e-4 ? startExtra : 0)
+        const nextRight = right + (right >= length / 2 - 1e-4 ? endExtra : 0)
+        return { ...piece, x: (nextLeft + nextRight) / 2, width: nextRight - nextLeft }
     })
 
 interface PolygonSurfaceProps {
@@ -511,48 +213,45 @@ function PolygonSurface({
 }
 
 interface EdgeWindowProps {
-    edge: PolygonEdge
+    run: OpeningRun
     roomWindow: RoomWindow
-    along: number
     wallThickness: number
     frameColor: string
 }
 
-function EdgeWindowGlazing({
-    edge,
-    roomWindow,
-    along,
-    wallThickness,
-    frameColor,
-}: EdgeWindowProps) {
-    const rotationY = Math.atan2(-edge.uz, edge.ux)
+function EdgeWindowGlazing({ run, roomWindow, wallThickness, frameColor }: EdgeWindowProps) {
+    const { edge, start, end, width } = run
+    const ux = (end[0] - start[0]) / width
+    const uz = (end[1] - start[1]) / width
+    const rotationY = Math.atan2(-uz, ux)
     const planeOffset = WALL_INSET + wallThickness / 2
     const place = (offset: number, y: number): [number, number, number] => [
-        edge.midX + edge.ux * offset + edge.nx * planeOffset,
+        (start[0] + end[0]) / 2 + ux * offset + edge.nx * planeOffset,
         y,
-        edge.midZ + edge.uz * offset + edge.nz * planeOffset,
+        (start[1] + end[1]) / 2 + uz * offset + edge.nz * planeOffset,
     ]
 
-    const innerWidth = Math.max(0.05, roomWindow.width - FRAME_THICKNESS * 2)
-    const innerHeight = Math.max(0.05, roomWindow.height - FRAME_THICKNESS * 2)
+    const frame = Math.min(FRAME_THICKNESS, width / 2, roomWindow.height / 2)
+    const innerWidth = Math.max(0, width - frame * 2)
+    const innerHeight = Math.max(0, roomWindow.height - frame * 2)
     const centerY = roomWindow.sill + roomWindow.height / 2
-    const left = along - roomWindow.width / 2 + FRAME_THICKNESS / 2
-    const right = along + roomWindow.width / 2 - FRAME_THICKNESS / 2
-    const bottom = roomWindow.sill + FRAME_THICKNESS / 2
-    const top = roomWindow.sill + roomWindow.height - FRAME_THICKNESS / 2
+    const left = -width / 2 + frame / 2
+    const right = width / 2 - frame / 2
+    const bottom = roomWindow.sill + frame / 2
+    const top = roomWindow.sill + roomWindow.height - frame / 2
 
     const frames: { size: [number, number]; position: [number, number, number] }[] = [
-        { size: [roomWindow.width, FRAME_THICKNESS], position: place(along, top) },
-        { size: [roomWindow.width, FRAME_THICKNESS], position: place(along, bottom) },
-        { size: [FRAME_THICKNESS, innerHeight], position: place(left, centerY) },
-        { size: [FRAME_THICKNESS, innerHeight], position: place(right, centerY) },
+        { size: [width, frame], position: place(0, top) },
+        { size: [width, frame], position: place(0, bottom) },
+        { size: [frame, innerHeight], position: place(left, centerY) },
+        { size: [frame, innerHeight], position: place(right, centerY) },
     ]
 
     return (
         <>
             <Panel
                 size={[innerWidth, innerHeight]}
-                position={place(along, centerY)}
+                position={place(0, centerY)}
                 rotation={[0, rotationY, 0]}
                 color={GLASS_COLOR}
                 opacity={0.32}
@@ -577,42 +276,40 @@ interface PolygonWallsProps {
 }
 
 function PolygonWalls({ polygon, room, walls }: PolygonWallsProps) {
-    const edges = useMemo(() => buildPolygonEdges(polygon), [polygon])
+    const edges = useMemo(() => buildRoomEdges(polygon), [polygon])
+    const doors = useMemo(() => room.doors.map((opening) => ({
+        opening, bottom: 0, ...getOpeningGeometry(opening, polygon, edges),
+    })), [room.doors, polygon, edges])
+    const windows = useMemo(() => room.windows.map((opening) => ({
+        opening, bottom: opening.sill, ...getOpeningGeometry(opening, polygon, edges),
+    })), [room.windows, polygon, edges])
     const thickness = clampWallThickness(room.wallThickness)
+    const rectangularOutline = isAxisAlignedRectangle(simplifyPolygon(polygon))
 
     return (
         <>
-            {edges.map((edge) => {
+            {edges.map((edge, index) => {
                 const material = walls[edge.wallKey]
                 if (!material.visible || edge.length < 1e-4) {
                     return null
                 }
-
-                const wallDoors = room.doors.filter(
-                    (door) => resolveOpeningEdge(door, edges).index === edge.index,
+                const cutouts = [...doors, ...windows].flatMap(({ opening, segments, bottom }) =>
+                    segments.filter((segment) => segment.edge.index === edge.index).map((segment) => ({
+                        offset: segment.offset,
+                        width: segment.width,
+                        bottom,
+                        top: bottom + opening.height,
+                    })),
                 )
-                const wallWindows = room.windows.filter(
-                    (roomWindow) => resolveOpeningEdge(roomWindow, edges).index === edge.index,
-                )
+                // Editing-only vertices must not grow a wall end into a neighbouring cutout.
+                const cornerExtra = (neighbour: RoomEdge) => rectangularOutline ||
+                    edge.ux * neighbour.ux + edge.uz * neighbour.uz > 1 - 1e-7 ? 0 : thickness
                 const pieces = extendWallEnds(
-                    buildWallPieces(edge.length, room.height, [
-                        ...wallDoors.map((door) => ({
-                            offset: openingDistanceAlongEdge(door, edge, room),
-                            width: door.width,
-                            bottom: 0,
-                            top: Math.min(door.height, room.height),
-                        })),
-                        ...wallWindows.map((roomWindow) => ({
-                            offset: openingDistanceAlongEdge(roomWindow, edge, room),
-                            width: roomWindow.width,
-                            bottom: roomWindow.sill,
-                            top: roomWindow.sill + roomWindow.height,
-                        })),
-                    ]),
+                    buildWallPieces(edge.length, room.height, cutouts),
                     edge.length,
-                    thickness,
+                    cornerExtra(edges[(index + edges.length - 1) % edges.length]),
+                    cornerExtra(edges[(index + 1) % edges.length]),
                 )
-
                 return (
                     <group key={`edge-${edge.index}`}>
                         {pieces.map((piece, pieceIndex) => (
@@ -625,25 +322,27 @@ function PolygonWalls({ polygon, room, walls }: PolygonWallsProps) {
                                 textureUrl={material.textureUrl}
                             />
                         ))}
-                        {wallWindows.map((roomWindow) => (
-                            <EdgeWindowGlazing
-                                key={roomWindow.id}
-                                edge={edge}
-                                roomWindow={roomWindow}
-                                along={openingDistanceAlongEdge(roomWindow, edge, room)}
-                                wallThickness={thickness}
-                                frameColor={shadeColor(material.color, 0.8)}
-                            />
-                        ))}
                     </group>
                 )
             })}
+            {windows.flatMap(({ opening, runs }) => runs.map((run, index) => {
+                const material = walls[run.edge.wallKey]
+                return material.visible ? (
+                    <EdgeWindowGlazing
+                        key={`${opening.id}-${index}`}
+                        run={run}
+                        roomWindow={opening}
+                        wallThickness={thickness}
+                        frameColor={shadeColor(material.color, 0.8)}
+                    />
+                ) : null
+            }))}
         </>
     )
 }
 
 interface PolygonWallPieceProps {
-    edge: PolygonEdge
+    edge: RoomEdge
     piece: ReturnType<typeof buildWallPieces>[number]
     thickness: number
     color: string
@@ -750,62 +449,7 @@ export default function Room({
                 />
             )}
 
-            {!rectangular && (
-                <PolygonWalls polygon={localPolygon} room={room} walls={walls} />
-            )}
-
-            {rectangular && walls.north.visible && (
-                <WallWithOpenings
-                    wall="north"
-                    roomWidth={room.width}
-                    roomDepth={room.depth}
-                    roomHeight={room.height}
-                    wallThickness={room.wallThickness}
-                    color={walls.north.color}
-                    textureUrl={walls.north.textureUrl}
-                    doors={room.doors}
-                    windows={room.windows}
-                />
-            )}
-            {rectangular && walls.south.visible && (
-                <WallWithOpenings
-                    wall="south"
-                    roomWidth={room.width}
-                    roomDepth={room.depth}
-                    roomHeight={room.height}
-                    wallThickness={room.wallThickness}
-                    color={walls.south.color}
-                    textureUrl={walls.south.textureUrl}
-                    doors={room.doors}
-                    windows={room.windows}
-                />
-            )}
-            {rectangular && walls.west.visible && (
-                <WallWithOpenings
-                    wall="west"
-                    roomWidth={room.width}
-                    roomDepth={room.depth}
-                    roomHeight={room.height}
-                    wallThickness={room.wallThickness}
-                    color={walls.west.color}
-                    textureUrl={walls.west.textureUrl}
-                    doors={room.doors}
-                    windows={room.windows}
-                />
-            )}
-            {rectangular && walls.east.visible && (
-                <WallWithOpenings
-                    wall="east"
-                    roomWidth={room.width}
-                    roomDepth={room.depth}
-                    roomHeight={room.height}
-                    wallThickness={room.wallThickness}
-                    color={walls.east.color}
-                    textureUrl={walls.east.textureUrl}
-                    doors={room.doors}
-                    windows={room.windows}
-                />
-            )}
+            <PolygonWalls polygon={localPolygon} room={room} walls={walls} />
 
             {roomFurniture.map((item) => (
                 <Suspense key={item.id} fallback={null}>

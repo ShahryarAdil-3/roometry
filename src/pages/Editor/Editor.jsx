@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Suspense, lazy } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { AnimatePresence, motion, useAnimation } from 'framer-motion'
+import { useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   LayoutGrid,
   Eye,
@@ -14,7 +14,8 @@ import {
 } from 'lucide-react'
 import {
   DEFAULT_ROOM_DIMENSIONS,
-  normalizeRoom,
+  getSceneStorageError,
+  subscribeSceneStorageError,
   useActiveRoom,
   useSceneStore,
 } from '@store/useSceneStore'
@@ -24,6 +25,8 @@ import ShortcutHelpModal from '@components/ShortcutHelpModal'
 import ThemeToggle from '@components/ThemeToggle'
 import { auth } from '@appFirebase/firebase'
 import { fetchProjectSnapshot, saveProjectSnapshot } from '@appFirebase/projects'
+import { applyProjectSnapshot, createProjectSnapshot } from '@utils/projectSnapshot'
+import { readGuestProjects, upsertGuestProject } from '@utils/projectStorage'
 import '../../styles/editor-ui.css'
 import './Editor.css'
 
@@ -33,100 +36,12 @@ const Canvas2D = lazy(() => import('@components/canvas/Canvas2D'))
 const Canvas3D = lazy(() => import('@components/canvas/Canvas3D'))
 
 const GUEST_MODE_STORAGE_KEY = 'roometry_guest_mode'
-const GUEST_PROJECTS_STORAGE_KEY = 'roometry_guest_rooms'
-const WALL_KEYS = ['north', 'south', 'east', 'west']
-
-const cloneSerializable = (value) => JSON.parse(JSON.stringify(value))
-
-const createSnapshotFromState = (state) =>
-  cloneSerializable({
-    walls: state.walls,
-    floor: state.floor,
-    ceiling: state.ceiling,
-    furniture: state.furniture,
-    cameraMode: state.cameraMode,
-    firstPerson: state.firstPerson,
-    floorPlan: {
-      ...state.floorPlan,
-      constraintMessage: null,
-    },
-  })
 
 const deriveProjectName = (snapshot) => {
   const selected = snapshot.floorPlan.rooms.find((room) => room.id === snapshot.floorPlan.selectedRoomId)
   if (selected?.name) return selected.name
   if (snapshot.floorPlan.rooms[0]?.name) return snapshot.floorPlan.rooms[0].name
   return `Project ${new Date().toLocaleDateString()}`
-}
-
-const clampCoord = (value, min, max) => (max < min ? min : Math.min(Math.max(value, min), max))
-
-const clampRoomToCanvas = (room, canvas) => ({
-  ...room,
-  x: clampCoord(room.x, -canvas.width / 2, canvas.width / 2 - room.width),
-  z: clampCoord(room.z, -canvas.depth / 2, canvas.depth / 2 - room.depth),
-})
-
-const applySnapshotToStore = (snapshot) => {
-  if (!snapshot || typeof snapshot !== 'object') return false
-
-  const current = useSceneStore.getState()
-  const incomingFloorPlan = { ...(snapshot.floorPlan ?? {}) }
-  delete incomingFloorPlan.livePreview
-  const incomingCanvas = {
-    ...current.floorPlan.canvas,
-    ...(incomingFloorPlan.canvas ?? {}),
-  }
-  const incomingRooms = Array.isArray(incomingFloorPlan.rooms)
-    ? cloneSerializable(incomingFloorPlan.rooms)
-        .map(normalizeRoom)
-        .map((room) => clampRoomToCanvas(room, incomingCanvas))
-    : current.floorPlan.rooms
-  const selectedRoomId =
-    incomingRooms.find((room) => room.id === incomingFloorPlan.selectedRoomId)?.id ??
-    incomingRooms[0]?.id ??
-    null
-
-  const nextWalls = { ...current.walls }
-  for (const wallKey of WALL_KEYS) {
-    nextWalls[wallKey] = {
-      ...current.walls[wallKey],
-      ...(snapshot.walls?.[wallKey] ?? {}),
-    }
-  }
-
-  useSceneStore.setState(
-    {
-      walls: nextWalls,
-      floor: {
-        ...current.floor,
-        ...(snapshot.floor ?? {}),
-      },
-      ceiling: {
-        ...current.ceiling,
-        ...(snapshot.ceiling ?? {}),
-      },
-      furniture: Array.isArray(snapshot.furniture)
-        ? cloneSerializable(snapshot.furniture)
-        : current.furniture,
-      cameraMode: snapshot.cameraMode ?? current.cameraMode,
-      firstPerson: {
-        ...current.firstPerson,
-        ...(snapshot.firstPerson ?? {}),
-      },
-      floorPlan: {
-        ...current.floorPlan,
-        ...incomingFloorPlan,
-        canvas: incomingCanvas,
-        rooms: incomingRooms,
-        selectedRoomId,
-        constraintMessage: null,
-      },
-    },
-    false,
-  )
-
-  return true
 }
 
 // ── Floating toast status bar ─────────────────────────────────────────────
@@ -149,9 +64,11 @@ const StatusBar = ({ message, type = 'info', onClose }) => {
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           className="editor-status-bar"
           style={{ borderColor: colors[type] }}
+          role="status"
+          aria-live="polite"
         >
           <span style={{ color: colors[type] }}>{message}</span>
-          <button className="editor-status-bar-close" onClick={onClose}>
+          <button className="editor-status-bar-close" onClick={onClose} aria-label="Dismiss status message">
             <X size={14} />
           </button>
         </motion.div>
@@ -162,22 +79,8 @@ const StatusBar = ({ message, type = 'info', onClose }) => {
 
 // ── Animated side panel ───────────────────────────────────────────────────
 const SidePanel = ({ children, isOpen, onToggle, title }) => {
-  const panelControls = useAnimation()
-
-  useEffect(() => {
-    if (isOpen) {
-      panelControls.start({ x: 0, opacity: 1 })
-    } else {
-      panelControls.start({ x: 20, opacity: 0.5 })
-    }
-  }, [isOpen, panelControls])
-
   return (
-    <motion.div
-      className={`editor-side-panel ${isOpen ? 'open' : 'closed'}`}
-      animate={panelControls}
-      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div className={`editor-side-panel ${isOpen ? 'open' : 'closed'}`}>
       <div className="editor-side-panel-header">
         <motion.h3
           initial={false}
@@ -189,6 +92,9 @@ const SidePanel = ({ children, isOpen, onToggle, title }) => {
         {/* Rotate: 0 = pointing left (collapse), 180 = pointing right (expand) */}
         <motion.button
           className="editor-side-panel-toggle"
+          aria-label={isOpen ? 'Collapse scene controls' : 'Expand scene controls'}
+          aria-expanded={isOpen}
+          aria-controls="editor-scene-controls"
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}
           onClick={onToggle}
@@ -202,13 +108,15 @@ const SidePanel = ({ children, isOpen, onToggle, title }) => {
 
       <motion.div
         className="editor-side-panel-content"
+        id="editor-scene-controls"
+        inert={!isOpen}
         initial={false}
         animate={{ opacity: isOpen ? 1 : 0, y: isOpen ? 0 : 10 }}
         transition={{ duration: 0.2, delay: isOpen ? 0.1 : 0 }}
       >
         {children}
       </motion.div>
-    </motion.div>
+    </div>
   )
 }
 
@@ -217,6 +125,7 @@ const EditorHeader = ({
   projectName,
   onBack,
   backDisabled,
+  loading,
   onSave,
   onUndo,
   onRedo,
@@ -256,6 +165,9 @@ const EditorHeader = ({
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={onToggleSidebar}
+          aria-label="Scene controls menu"
+          aria-expanded={isSidebarOpen}
+          aria-controls="editor-scene-controls"
         >
           <LayoutGrid size={20} />
           {isSidebarOpen && <span>Menu</span>}
@@ -323,6 +235,7 @@ const EditorHeader = ({
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onSave}
+            disabled={loading || saveStatus.tone === 'saving'}
             title="Save project (Ctrl/Cmd+S)"
           >
             <Save size={16} />
@@ -343,6 +256,8 @@ const EditorHeader = ({
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onToggleMode}
+            disabled={loading}
+            aria-label={is3DMode ? 'Switch to 2D planner' : 'Switch to 3D view'}
           >
             {is3DMode ? <LayoutGrid size={18} /> : <Eye size={18} />}
             <span>{is3DMode ? '2D' : '3D'}</span>
@@ -496,10 +411,11 @@ function Editor() {
 
   const [authUser, setAuthUser] = useState(() => auth?.currentUser ?? null)
   const [activeProjectId, setActiveProjectId] = useState(queryProjectId)
-  const [isProjectLoading, setIsProjectLoading] = useState(false)
+  const [isProjectLoading, setIsProjectLoading] = useState(true)
   const [saveState, setSaveState] = useState('idle')
   const [savePhase, setSavePhase] = useState('idle')
   const [saveMessage, setSaveMessage] = useState('')
+  const storageError = useSyncExternalStore(subscribeSceneStorageError, getSceneStorageError)
   const [helpOpen, setHelpOpen] = useState(false)
   const [projectName, setProjectName] = useState(
     () => derivedProjectName ?? 'Untitled Project',
@@ -514,9 +430,8 @@ function Editor() {
   const isGuestMode = guestModePreference && !authUser
 
   const statusClearTimeoutRef = useRef(null)
-  const saveInFlightRef = useRef(false)
-  const saveQueuedRef = useRef(false)
-  const queuedManualRef = useRef(false)
+  const saveInFlightRef = useRef(null)
+  const documentSessionRef = useRef(null)
   const performSaveRef = useRef(null)
   const activeProjectIdRef = useRef(activeProjectId)
   const projectNameRef = useRef(projectName)
@@ -531,84 +446,57 @@ function Editor() {
   }, [activeProjectId, authUser, isGuestMode, projectName])
 
   useEffect(() => {
-    if (!queryProjectId) {
-      resetScene()
-      clearHistory()
-      setCameraMode('top')
-      setUiMode('draw')
-      setProjectName('Untitled Project')
-    }
-  }, [clearHistory, queryProjectId, resetScene, setCameraMode, setUiMode])
-
-  useEffect(() => {
-    if (!queryProjectId) {
-      return
+    const identity = authUser?.uid ?? (isGuestMode ? 'guest' : null)
+    const previous = documentSessionRef.current
+    // The first save changes the URL, not the document being edited.
+    if (previous?.ready && previous.identity === identity && previous.projectId === queryProjectId) {
+      return undefined
     }
 
-    let cancelled = false
+    const session = { identity, projectId: queryProjectId, ready: false }
+    documentSessionRef.current = session
+    saveInFlightRef.current = null
+    activeProjectIdRef.current = queryProjectId
+    setActiveProjectId(queryProjectId)
     setIsProjectLoading(true)
+    setSavePhase('idle')
+    setSaveMessage('')
 
-    const loadDirectProject = async () => {
+    const isCurrent = () => documentSessionRef.current === session
+    const load = async () => {
       try {
-        let project = null
-
-        if (guestModePreference) {
-          const stored = JSON.parse(
-            window.localStorage.getItem(GUEST_PROJECTS_STORAGE_KEY) ?? '[]',
-          )
-          project = Array.isArray(stored)
-            ? stored.find((entry) => entry.id === queryProjectId)
-            : null
-        } else if (authUser) {
-          project = await fetchProjectSnapshot({
-            uid: authUser.uid,
-            projectId: queryProjectId,
-          })
+        if (!identity) return
+        if (!queryProjectId) {
+          resetScene()
+          setProjectName('Untitled Project')
         } else {
-          return
+          const project = isGuestMode
+            ? readGuestProjects().find((entry) => entry.id === queryProjectId)
+            : await fetchProjectSnapshot({ uid: authUser.uid, projectId: queryProjectId })
+          if (!isCurrent()) return
+          if (!project) throw new Error('This project could not be found. Choose another project or check your account.')
+          if (!applyProjectSnapshot({
+            ...(project.snapshot ?? {}),
+            floorPlan: project.snapshot?.floorPlan ?? project.floorPlan,
+          })) throw new Error('This project could not be read. Your saved copy has not been changed.')
+          setProjectName(project.name || deriveProjectName(createProjectSnapshot(useSceneStore.getState())))
         }
-
-        if (cancelled) {
-          return
-        }
-
-        if (!project) {
-          navigate('/dashboard', { replace: true })
-          return
-        }
-
-        applySnapshotToStore({
-          ...(project.snapshot ?? {}),
-          floorPlan: project.snapshot?.floorPlan ?? project.floorPlan,
-        })
         clearHistory()
         setCameraMode('top')
         setUiMode('draw')
-        setProjectName(project.name ?? deriveProjectName(project.snapshot ?? {}))
+        session.ready = true
+        setIsProjectLoading(false)
       } catch (error) {
-        console.error('Error loading project:', error)
-        navigate('/dashboard', { replace: true })
-      } finally {
-        if (!cancelled) {
-          setIsProjectLoading(false)
-        }
+        if (isCurrent()) navigate('/dashboard', { replace: true, state: { error: error.message } })
       }
     }
+    void load()
+  }, [authUser, clearHistory, isGuestMode, navigate, queryProjectId, resetScene, setCameraMode, setUiMode])
 
-    loadDirectProject()
-
-    return () => {
-      cancelled = true
-    }
-  }, [
-    authUser,
-    clearHistory,
-    guestModePreference,
-    navigate,
-    queryProjectId,
-    setCameraMode,
-    setUiMode,
-  ])
+  useEffect(() => () => {
+    documentSessionRef.current = null
+    window.clearTimeout(statusClearTimeoutRef.current)
+  }, [])
 
   const setTransientStatus = useCallback((nextState, message, duration = 3000) => {
     setSaveState(nextState)
@@ -680,97 +568,64 @@ function Editor() {
   }
 
   const performSave = useCallback(async ({ auto = false } = {}) => {
-    if (auto && !activeProjectIdRef.current) {
-      return false
-    }
+    const session = documentSessionRef.current
+    if (!session?.ready || (auto && !activeProjectIdRef.current)) return false
+    if (saveInFlightRef.current) return saveInFlightRef.current
+    const isCurrent = () => documentSessionRef.current === session &&
+      (auth?.currentUser?.uid ?? (isGuestModeRef.current ? 'guest' : null)) === session.identity
+    const wasNew = !activeProjectIdRef.current
 
-    if (saveInFlightRef.current) {
-      saveQueuedRef.current = true
-      queuedManualRef.current = queuedManualRef.current || !auto
-      return false
-    }
-
-    const revisionAtStart = useSceneStore.getState().documentRevision
-    const snapshot = createSnapshotFromState(useSceneStore.getState())
-    const saveName = projectNameRef.current?.trim() || deriveProjectName(snapshot)
-
-    saveInFlightRef.current = true
-    setSavePhase('saving')
-    if (!auto) {
-      setTransientStatus('saving', 'Saving project…', 0)
-    }
-
-    try {
-      if (isGuestModeRef.current) {
-        const stored = JSON.parse(window.localStorage.getItem(GUEST_PROJECTS_STORAGE_KEY) ?? '[]')
-        const projects = Array.isArray(stored) ? stored : []
-        const now = new Date().toISOString()
-        const projectId = activeProjectIdRef.current ?? `room_${Date.now()}`
-        const existing = projects.find((project) => project.id === projectId)
-        const nextProject = {
-          ...(existing ?? { createdAt: now }),
-          id: projectId,
-          name: saveName,
-          snapshot,
-          floorPlan: snapshot.floorPlan,
-          roomCount: snapshot.floorPlan?.rooms?.length ?? 0,
-          updatedAt: now,
-        }
-        const nextProjects = existing
-          ? projects.map((project) => (project.id === projectId ? nextProject : project))
-          : [nextProject, ...projects]
-
-        window.localStorage.setItem(GUEST_PROJECTS_STORAGE_KEY, JSON.stringify(nextProjects))
-        if (!activeProjectIdRef.current) {
+    const save = async () => {
+      await Promise.resolve()
+      setSavePhase('saving')
+      if (!auto) setTransientStatus('saving', 'Saving project…', 0)
+      try {
+        do {
+          if (!isCurrent()) return false
+          const state = useSceneStore.getState()
+          const revision = state.documentRevision
+          const snapshot = createProjectSnapshot(state)
+          const name = projectNameRef.current?.trim() || deriveProjectName(snapshot)
+          let projectId = activeProjectIdRef.current
+          if (session.identity === 'guest') {
+            const now = new Date().toISOString()
+            projectId ??= `room_${crypto.randomUUID()}`
+            const existing = readGuestProjects().find((project) => project.id === projectId)
+            upsertGuestProject({
+              ...existing,
+              id: projectId,
+              name,
+              snapshot,
+              floorPlan: snapshot.floorPlan,
+              roomCount: snapshot.floorPlan.rooms.length,
+              createdAt: existing?.createdAt ?? now,
+              updatedAt: now,
+            })
+          } else {
+            projectId = await saveProjectSnapshot({ uid: session.identity, projectId, name, snapshot })
+          }
+          if (!isCurrent()) return false
           activeProjectIdRef.current = projectId
+          session.projectId = projectId
           setActiveProjectId(projectId)
+          useSceneStore.getState().markSaved(revision)
+        } while (useSceneStore.getState().documentRevision > useSceneStore.getState().lastSavedRevision)
+        setSavePhase('idle')
+        if (!auto) setTransientStatus('success', 'Project saved!', 2000)
+        if (wasNew) navigate(`/app/${encodeURIComponent(activeProjectIdRef.current)}`, { replace: true })
+        return true
+      } catch (error) {
+        if (isCurrent()) {
+          setSavePhase('error')
+          setTransientStatus('error', error.message || 'Saving failed. Your edits remain open; try saving again.', 0)
         }
-      } else if (authUserRef.current) {
-        const currentProjectId = activeProjectIdRef.current
-        const savedProjectId = await saveProjectSnapshot({
-          uid: authUserRef.current.uid,
-          projectId: currentProjectId,
-          name: saveName,
-          snapshot,
-        })
-
-        if (!currentProjectId && savedProjectId) {
-          activeProjectIdRef.current = savedProjectId
-          setActiveProjectId(savedProjectId)
-          navigate(`/app/${encodeURIComponent(savedProjectId)}`, {
-            replace: true,
-            state: { snapshot, floorPlan: snapshot.floorPlan },
-          })
-        }
-      } else {
-        throw new Error('Sign in or continue as a guest before saving.')
-      }
-
-      useSceneStore.getState().markSaved(revisionAtStart)
-      setSavePhase('idle')
-      if (!auto) {
-        setTransientStatus('success', 'Project saved!', 2000)
-      }
-      return true
-    } catch (error) {
-      console.error('Error saving project:', error)
-      setSavePhase('error')
-      setTransientStatus('error', error.message || 'Failed to save project', 3000)
-      return false
-    } finally {
-      saveInFlightRef.current = false
-      if (saveQueuedRef.current) {
-        saveQueuedRef.current = false
-        const manual = queuedManualRef.current
-        queuedManualRef.current = false
-        const current = useSceneStore.getState()
-        if (manual || current.documentRevision > current.lastSavedRevision) {
-          window.setTimeout(() => {
-            void performSaveRef.current?.({ auto: !manual })
-          }, 0)
-        }
+        return false
+      } finally {
+        if (documentSessionRef.current === session) saveInFlightRef.current = null
       }
     }
+    saveInFlightRef.current = save()
+    return saveInFlightRef.current
   }, [navigate, setTransientStatus])
 
   useEffect(() => {
@@ -840,6 +695,11 @@ function Editor() {
         return
       }
 
+      if (isProjectLoading || document.querySelector('[role="dialog"], dialog[open]')) {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') event.preventDefault()
+        return
+      }
+
       const target = event.target
       const tagName = target?.tagName?.toLowerCase()
       const isEditable =
@@ -894,21 +754,38 @@ function Editor() {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [helpOpen, openHelp, redo, undo])
+  }, [helpOpen, isProjectLoading, openHelp, redo, undo])
+
+  const blocker = useBlocker(() => {
+    const state = useSceneStore.getState()
+    return Boolean(documentSessionRef.current?.ready) && state.documentRevision > state.lastSavedRevision
+  })
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return
+    let cancelled = false
+    void performSave({ auto: false }).then((saved) => {
+      if (cancelled) return
+      if (saved) blocker.proceed()
+      else blocker.reset()
+    })
+    return () => { cancelled = true }
+  }, [blocker, performSave])
 
   const handleSave = () => {
     void performSave({ auto: false })
   }
 
   const handleBackToDashboard = useCallback(async () => {
-    if (isDirty) {
+    const state = useSceneStore.getState()
+    if (state.documentRevision > state.lastSavedRevision && !isProjectLoading) {
       const saved = await performSave({ auto: false })
       if (!saved) {
         return
       }
     }
     navigate('/dashboard')
-  }, [isDirty, navigate, performSave])
+  }, [isProjectLoading, navigate, performSave])
 
   const saveStatus =
     savePhase === 'saving'
@@ -937,11 +814,12 @@ function Editor() {
         projectName={projectName}
         onBack={handleBackToDashboard}
         backDisabled={savePhase === 'saving'}
+        loading={isProjectLoading}
         onSave={handleSave}
         onUndo={undo}
         onRedo={redo}
-        canUndo={canUndo}
-        canRedo={canRedo}
+        canUndo={!isProjectLoading && canUndo}
+        canRedo={!isProjectLoading && canRedo}
         saveStatus={saveStatus}
         onHelp={openHelp}
         is3DMode={is3DMode}
@@ -950,6 +828,7 @@ function Editor() {
         isSidebarOpen={isSidebarOpen}
       />
 
+      {storageError && <p className="editor-storage-warning" role="alert">{storageError}</p>}
       <ShortcutHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       {/* Floating status toast — rendered inside editor-shell so position:absolute works */}
@@ -966,7 +845,7 @@ function Editor() {
           onToggle={handleToggleSidebar}
           title="Scene Controls"
         >
-          <SceneControls />
+          {!isProjectLoading && <SceneControls />}
         </SidePanel>
 
         {/* Canvas — now fills the full remaining width */}

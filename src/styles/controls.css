@@ -227,7 +227,6 @@
 .scene-controls input[type='number']:focus,
 .scene-controls textarea:focus {
   border-color: var(--primary);
-  outline: none;
 }
 
 .scene-controls input[type='range'] {

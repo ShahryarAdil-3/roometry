@@ -1,6 +1,9 @@
 // Builds a print-ready SVG of the 2D plan and downloads it as SVG or PNG.
 import { resolveRoomColor } from '@/config/roomTypes'
 import { getRoomMetrics } from '@utils/floorMap'
+import { getRoomPolygon } from '@store/useSceneStore'
+import { getPolygonBounds } from '@utils/roomGeometry'
+import { buildRoomEdges, getOpeningGeometry } from '@utils/roomOpenings'
 
 const PAPER = '#fbf8f1'
 const INK = '#3f332a'
@@ -45,61 +48,30 @@ const mixHex = (hex, target, ratio) => {
 const line = (x1, y1, x2, y2, stroke, width) =>
   `<line x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="butt"/>`
 
-function doorMarkup(room, door) {
-  const horizontal = door.wall === 'north' || door.wall === 'south'
-  const alongCenter = horizontal
-    ? room.x + room.width / 2 + door.offset
-    : room.z + room.depth / 2 + door.offset
-  const start = alongCenter - door.width / 2
-  const end = alongCenter + door.width / 2
-
-  if (horizontal) {
-    const wallZ = door.wall === 'north' ? room.z : room.z + room.depth
-    const inward = door.wall === 'north' ? 1 : -1
-    const sweep = door.wall === 'north' ? 1 : 0
-
-    return `<g class="plan-export-door">
-      ${line(start, wallZ, end, wallZ, PAPER, OPENING_STROKE)}
-      <path d="M ${round(end)} ${round(wallZ)} A ${round(door.width)} ${round(door.width)} 0 0 ${sweep} ${round(start)} ${round(wallZ + inward * door.width)}" fill="none" stroke="${DOOR}" stroke-width="0.035"/>
-      ${line(start, wallZ, start, wallZ + inward * door.width, DOOR, 0.035)}
-    </g>`
-  }
-
-  const wallX = door.wall === 'west' ? room.x : room.x + room.width
-  const inward = door.wall === 'west' ? 1 : -1
-  const sweep = door.wall === 'west' ? 0 : 1
+function doorMarkup(run) {
+  const { start, end, width, edge } = run
+  const swingX = start[0] + edge.nx * width
+  const swingZ = start[1] + edge.nz * width
+  const cross = (end[0] - start[0]) * edge.nz - (end[1] - start[1]) * edge.nx
 
   return `<g class="plan-export-door">
-    ${line(wallX, start, wallX, end, PAPER, OPENING_STROKE)}
-    <path d="M ${round(wallX)} ${round(end)} A ${round(door.width)} ${round(door.width)} 0 0 ${sweep} ${round(wallX + inward * door.width)} ${round(start)}" fill="none" stroke="${DOOR}" stroke-width="0.035"/>
-    ${line(wallX, start, wallX + inward * door.width, start, DOOR, 0.035)}
+    ${line(...start, ...end, PAPER, OPENING_STROKE)}
+    <path d="M ${round(end[0])} ${round(end[1])} A ${round(width)} ${round(width)} 0 0 ${cross >= 0 ? 1 : 0} ${round(swingX)} ${round(swingZ)}" fill="none" stroke="${DOOR}" stroke-width="0.035"/>
+    ${line(...start, swingX, swingZ, DOOR, 0.035)}
   </g>`
 }
 
-function windowMarkup(room, roomWindow) {
-  const horizontal = roomWindow.wall === 'north' || roomWindow.wall === 'south'
-  const alongCenter = horizontal
-    ? room.x + room.width / 2 + roomWindow.offset
-    : room.z + room.depth / 2 + roomWindow.offset
-  const start = alongCenter - roomWindow.width / 2
-  const end = alongCenter + roomWindow.width / 2
-  const wallPosition = horizontal
-    ? (roomWindow.wall === 'north' ? room.z : room.z + room.depth)
-    : (roomWindow.wall === 'west' ? room.x : room.x + room.width)
-  const startX = horizontal ? start : wallPosition
-  const startY = horizontal ? wallPosition : start
-  const endX = horizontal ? end : wallPosition
-  const endY = horizontal ? wallPosition : end
-  const jamb = 0.14
-
-  const jambs = horizontal
-    ? `${line(startX, startY - jamb / 2, startX, startY + jamb / 2, WINDOW, 0.035)}${line(endX, endY - jamb / 2, endX, endY + jamb / 2, WINDOW, 0.035)}`
-    : `${line(startX - jamb / 2, startY, startX + jamb / 2, startY, WINDOW, 0.035)}${line(endX - jamb / 2, endY, endX + jamb / 2, endY, WINDOW, 0.035)}`
+function windowMarkup(run, roomWindow) {
+  const { start, end, edge } = run
+  const jamb = 0.07
+  const jambs = [start, end].map(([x, z]) =>
+    line(x - edge.nx * jamb, z - edge.nz * jamb, x + edge.nx * jamb, z + edge.nz * jamb, WINDOW, 0.035),
+  ).join('')
 
   return `<g class="plan-export-window">
-    ${line(startX, startY, endX, endY, PAPER, OPENING_STROKE)}
-    ${line(startX, startY, endX, endY, WINDOW, 0.11)}
-    ${line(startX, startY, endX, endY, PAPER, 0.03)}
+    ${line(...start, ...end, PAPER, OPENING_STROKE)}
+    ${line(...start, ...end, WINDOW, 0.11)}
+    ${line(...start, ...end, PAPER, 0.03)}
     ${jambs}
     <title>${escapeXml(`Window: ${meters(roomWindow.width)}m wide, ${meters(roomWindow.height)}m tall`)}</title>
   </g>`
@@ -108,9 +80,11 @@ function windowMarkup(room, roomWindow) {
 function furnitureMarkup(item, room) {
   const width = Math.max(0.2, item.scale?.[0] ?? 1)
   const depth = Math.max(0.2, item.scale?.[2] ?? 1)
-  const centerX = room.x + room.width / 2 + item.position[0]
-  const centerZ = room.z + room.depth / 2 + item.position[2]
-  const degrees = round(((item.rotation?.[1] ?? 0) * 180) / Math.PI)
+  const bounds = getPolygonBounds(getRoomPolygon(room))
+  const centerX = bounds.centerX + item.position[0]
+  const centerZ = bounds.centerZ + item.position[2]
+  // SVG's positive angle turns toward +Z; Three's positive Y yaw turns toward -Z.
+  const degrees = round(-((item.rotation?.[1] ?? 0) * 180) / Math.PI)
   const label = item.type.replaceAll('-', ' ').slice(0, 16)
   const fontSize = Math.min(0.2, Math.max(0.12, Math.min(width, depth) * 0.4))
   const showLabel = Math.min(width, depth) >= 0.45
@@ -128,16 +102,18 @@ function furnitureMarkup(item, room) {
 function roomMarkup(room) {
   const { area } = getRoomMetrics(room)
   const fill = mixHex(resolveRoomColor(room), '#ffffff', 0.3)
-  const nameSize = Math.min(0.34, Math.max(0.16, Math.min(room.width, room.depth) * 0.075))
-  const centerX = room.x + room.width / 2
-  const centerZ = room.z + room.depth / 2
+  const polygon = getRoomPolygon(room)
+  const edges = buildRoomEdges(polygon)
+  const { centerX, centerZ, width, depth } = getPolygonBounds(polygon)
+  const nameSize = Math.min(0.34, Math.max(0.16, Math.min(width, depth) * 0.075))
+  const points = polygon.map(([x, z]) => `${round(x)},${round(z)}`).join(' ')
 
   return `<g class="plan-export-room">
-    <rect x="${round(room.x)}" y="${round(room.z)}" width="${round(room.width)}" height="${round(room.depth)}" rx="0.06" fill="${fill}" stroke="${INK}" stroke-width="${round(Math.max(0.05, room.wallThickness ?? 0.12))}"/>
-    ${(room.doors ?? []).map((door) => doorMarkup(room, door)).join('')}
-    ${(room.windows ?? []).map((roomWindow) => windowMarkup(room, roomWindow)).join('')}
+    <polygon points="${points}" fill="${fill}" stroke="${INK}" stroke-width="${round(Math.max(0.05, room.wallThickness ?? 0.12))}"/>
+    ${(room.doors ?? []).flatMap((door) => getOpeningGeometry(door, polygon, edges).runs.map(doorMarkup)).join('')}
+    ${(room.windows ?? []).flatMap((roomWindow) => getOpeningGeometry(roomWindow, polygon, edges).runs.map((run) => windowMarkup(run, roomWindow))).join('')}
     <text x="${round(centerX)}" y="${round(centerZ - nameSize * 0.55)}" text-anchor="middle" dominant-baseline="middle" font-family="Georgia, serif" font-weight="600" font-size="${round(nameSize)}" fill="${INK}">${escapeXml(room.name)}</text>
-    <text x="${round(centerX)}" y="${round(centerZ + nameSize * 0.65)}" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, Arial, sans-serif" font-size="${round(nameSize * 0.62)}" fill="${INK_MUTED}">${meters(room.width)} × ${meters(room.depth)} m · ${area.toFixed(1)} m²</text>
+    <text x="${round(centerX)}" y="${round(centerZ + nameSize * 0.65)}" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, Arial, sans-serif" font-size="${round(nameSize * 0.62)}" fill="${INK_MUTED}">${meters(width)} × ${meters(depth)} m · ${area.toFixed(1)} m²</text>
   </g>`
 }
 
@@ -157,10 +133,11 @@ export const buildPlanSvg = ({ rooms, furniture = [], projectName = '', date = n
     return null
   }
 
-  const minX = Math.min(...validRooms.map((room) => room.x))
-  const minZ = Math.min(...validRooms.map((room) => room.z))
-  const maxX = Math.max(...validRooms.map((room) => room.x + room.width))
-  const maxZ = Math.max(...validRooms.map((room) => room.z + room.depth))
+  const bounds = validRooms.map((room) => getPolygonBounds(getRoomPolygon(room)))
+  const minX = Math.min(...bounds.map((box) => box.minX))
+  const minZ = Math.min(...bounds.map((box) => box.minZ))
+  const maxX = Math.max(...bounds.map((box) => box.maxX))
+  const maxZ = Math.max(...bounds.map((box) => box.maxZ))
   const padding = 1.2
   const contentW = maxX - minX + padding * 2
   const contentH = maxZ - minZ + padding * 2

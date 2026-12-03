@@ -116,6 +116,16 @@ test('adds, drags, deletes and resets polygon corners from the plan', async ({ p
   expect(pageErrors).toEqual([])
 })
 
+test('adds corners through an accessible keyboard control', async ({ page }) => {
+  await createRoomProject(page, 'Accessible Corners')
+  await page.getByRole('button', { name: 'Edit room corners', exact: true }).click()
+  const add = page.getByRole('button', { name: /Add corner to .* between corners 1 and 2/ })
+  await expect(add).toBeVisible()
+  await add.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.plan-vertex')).toHaveCount(5)
+})
+
 test('selects and deletes a corner from the keyboard', async ({ page }) => {
   test.setTimeout(90_000)
   const pageErrors: string[] = []

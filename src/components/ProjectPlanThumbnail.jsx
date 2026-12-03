@@ -1,15 +1,17 @@
-// Mini floor-plan preview used on dashboard project cards.
 import { resolveRoomColor } from '@/config/roomTypes'
+import { getRoomPolygon } from '@store/useSceneStore'
+import { getPolygonBounds } from '@utils/roomGeometry'
+import { getOpeningGeometry } from '@utils/roomOpenings'
 
 export default function ProjectPlanThumbnail({ rooms, className = '' }) {
-  if (!Array.isArray(rooms) || rooms.length === 0) {
-    return null
-  }
+  if (!Array.isArray(rooms) || rooms.length === 0) return null
 
-  const minX = Math.min(...rooms.map((room) => room.x))
-  const minZ = Math.min(...rooms.map((room) => room.z))
-  const maxX = Math.max(...rooms.map((room) => room.x + room.width))
-  const maxZ = Math.max(...rooms.map((room) => room.z + room.depth))
+  const outlines = rooms.map(room => ({ room, polygon: getRoomPolygon(room) }))
+  const bounds = outlines.map(({ polygon }) => getPolygonBounds(polygon))
+  const minX = Math.min(...bounds.map(box => box.minX))
+  const minZ = Math.min(...bounds.map(box => box.minZ))
+  const maxX = Math.max(...bounds.map(box => box.maxX))
+  const maxZ = Math.max(...bounds.map(box => box.maxZ))
   const padding = Math.max(0.4, Math.max(maxX - minX, maxZ - minZ) * 0.06)
 
   return (
@@ -20,51 +22,28 @@ export default function ProjectPlanThumbnail({ rooms, className = '' }) {
       aria-hidden="true"
       focusable="false"
     >
-      {rooms.map((room) => (
+      {outlines.map(({ room, polygon }) => (
         <g key={room.id} style={{ '--room-color': resolveRoomColor(room) }}>
-          <rect
+          <polygon
             className="project-plan-thumbnail-room"
-            x={room.x}
-            y={room.z}
-            width={room.width}
-            height={room.depth}
-            rx={Math.min(room.width, room.depth) * 0.04}
+            points={polygon.map(point => point.join(',')).join(' ')}
             strokeWidth={Math.max(0.06, room.wallThickness ?? 0.15)}
           />
-          {(room.doors ?? []).map((door) => (
-            <ThumbnailDoor key={door.id} room={room} door={door} />
-          ))}
+          {(room.doors ?? []).flatMap(door => getOpeningGeometry(door, polygon).runs.map((run, index) => {
+            const { start, end, edge, width } = run
+            const swingX = start[0] + edge.nx * width
+            const swingZ = start[1] + edge.nz * width
+            const cross = (end[0] - start[0]) * edge.nz - (end[1] - start[1]) * edge.nx
+            return (
+              <path
+                key={`${door.id}-${index}`}
+                className="project-plan-thumbnail-door"
+                d={`M ${end[0]} ${end[1]} A ${width} ${width} 0 0 ${cross >= 0 ? 1 : 0} ${swingX} ${swingZ}`}
+              />
+            )
+          }))}
         </g>
       ))}
     </svg>
-  )
-}
-
-function ThumbnailDoor({ room, door }) {
-  const horizontal = door.wall === 'north' || door.wall === 'south'
-  const alongCenter = horizontal
-    ? room.x + room.width / 2 + door.offset
-    : room.z + room.depth / 2 + door.offset
-  const start = alongCenter - door.width / 2
-  const end = alongCenter + door.width / 2
-
-  if (horizontal) {
-    const z = door.wall === 'north' ? room.z : room.z + room.depth
-    const inward = door.wall === 'north' ? 1 : -1
-    return (
-      <path
-        className="project-plan-thumbnail-door"
-        d={`M ${end} ${z} A ${door.width} ${door.width} 0 0 ${door.wall === 'north' ? 1 : 0} ${start} ${z + inward * door.width}`}
-      />
-    )
-  }
-
-  const x = door.wall === 'west' ? room.x : room.x + room.width
-  const inward = door.wall === 'west' ? 1 : -1
-  return (
-    <path
-      className="project-plan-thumbnail-door"
-      d={`M ${x} ${end} A ${door.width} ${door.width} 0 0 ${door.wall === 'west' ? 0 : 1} ${x + inward * door.width} ${start}`}
-    />
   )
 }

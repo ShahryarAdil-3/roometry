@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import {
   collection,
@@ -8,8 +8,6 @@ import {
   doc,
   getDocs,
   query,
-  serverTimestamp,
-  setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore'
@@ -27,10 +25,14 @@ import {
   FileImage,
 } from 'lucide-react'
 import { auth, db } from '@appFirebase/firebase'
+import { saveProjectSnapshot } from '@appFirebase/projects'
+import { decodeProjectSnapshot } from '@utils/projectSnapshot'
+import { deleteGuestProject, readGuestProjects, renameGuestProject, upsertGuestProject } from '@utils/projectStorage'
 import ThemeToggle from '@components/ThemeToggle'
+import useDialogFocus from '@/hooks/useDialogFocus'
 import FloorPlanImportModal from '@components/FloorPlanImportModal'
 import ProjectPlanThumbnail from '@components/ProjectPlanThumbnail'
-import { DEFAULT_ROOM_TYPE } from '@/config/roomTypes'
+import { DEFAULT_ROOM_TYPE, isRoomType } from '@/config/roomTypes'
 import './Dashboard.css'
 
 const getCreatedTime = (room) => {
@@ -73,7 +75,6 @@ const ProjectCard = ({
   onDelete,
   onOpen
 }) => {
-  const [isHovered, setIsHovered] = useState(false)
   const [showActions, setShowActions] = useState(false)
   const planRooms = room.floorPlan?.rooms ?? []
   const primaryRoom =
@@ -91,31 +92,9 @@ const ProjectCard = ({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05, duration: 0.5 }}
       exit={{ opacity: 0, y: -20, scale: 0.95 }}
-      whileHover={{ scale: 1.02 }}
       className="project-card"
-      role="button"
-      tabIndex={0}
-      aria-label={`Open ${room.name || `project ${index + 1}`}`}
-      onClick={() => onOpen(room)}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) return
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onOpen(room)
-        }
-      }}
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
     >
-      <motion.div
-        className="project-card-image"
-        style={{ background: room.snapshot?.colors?.primary || '#f0f0f0' }}
-        animate={{
-          scale: isHovered ? 1.1 : 1,
-          boxShadow: isHovered ? '0 10px 40px rgba(0,0,0,0.2)' : '0 4px 16px rgba(0,0,0,0.1)'
-        }}
-        transition={{ duration: 0.3 }}
-      >
+      <div className="project-card-image">
         {planRooms.length > 0 ? (
           <ProjectPlanThumbnail rooms={planRooms} />
         ) : (
@@ -129,44 +108,47 @@ const ProjectCard = ({
         {room.importedFromImage && (
           <div className="project-card-badge-import">Imported</div>
         )}
-        <motion.button
-          className="project-card-quick-action"
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: isHovered ? 1 : 0, scale: isHovered ? 1 : 0.8 }}
-          transition={{ duration: 0.2 }}
-          onClick={(e) => { e.stopPropagation(); onOpen(room) }}
-        >
-          <Eye size={16} />
-        </motion.button>
-      </motion.div>
+      </div>
 
       <div className="project-card-content">
         <div className="project-card-header">
           <h3 className="project-card-title">
-            {room.name || `Project ${index + 1}`}
+            <button
+              type="button"
+              className="project-card-open"
+              aria-label={`Open ${room.name || `project ${index + 1}`}`}
+              onClick={() => onOpen(room)}
+            >
+              {room.name || `Project ${index + 1}`}
+            </button>
           </h3>
-          <motion.div
-            className="project-card-actions"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: showActions ? 1 : 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <button
-              className="project-card-action-btn"
-              onClick={(e) => { e.stopPropagation(); onEdit(room) }}
-            >
-              <Pencil size={14} />
-            </button>
-            <button
-              className="project-card-action-btn project-card-action-btn-danger"
-              onClick={(e) => { e.stopPropagation(); onDelete(room) }}
-            >
-              <Trash2 size={14} />
-            </button>
-          </motion.div>
+          {showActions && (
+            <div className="project-card-actions" id={`project-actions-${room.id}`}>
+              <button
+                type="button"
+                className="project-card-action-btn"
+                aria-label={`Rename ${room.name || `project ${index + 1}`}`}
+                onClick={() => onEdit(room)}
+              >
+                <Pencil size={14} />
+              </button>
+              <button
+                type="button"
+                className="project-card-action-btn project-card-action-btn-danger"
+                aria-label={`Delete ${room.name || `project ${index + 1}`}`}
+                onClick={() => onDelete(room)}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          )}
           <button
+            type="button"
             className="project-card-more-btn"
-            onClick={(e) => { e.stopPropagation(); setShowActions(!showActions) }}
+            aria-label={`Actions for ${room.name || `project ${index + 1}`}`}
+            aria-expanded={showActions}
+            aria-controls={showActions ? `project-actions-${room.id}` : undefined}
+            onClick={() => setShowActions(!showActions)}
           >
             <MoreVertical size={16} />
           </button>
@@ -234,7 +216,8 @@ const EmptyState = ({ onCreate }) => {
 }
 
 // Create Project Modal
-const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
+const CreateProjectModal = ({ isOpen, onClose, onCreate, error }) => {
+  const [busy, setBusy] = useState(false)
   const [name, setName] = useState('')
   const [width, setWidth] = useState(18)
   const [depth, setDepth] = useState(14)
@@ -249,17 +232,26 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
     setTemplate('blank')
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    onCreate({ name, width, depth, pixelsPerMeter, template })
-    resetForm()
-    onClose()
+    if (busy) return
+    setBusy(true)
+    try {
+      if (await onCreate({ name, width, depth, pixelsPerMeter, template })) {
+        resetForm()
+        onClose()
+      }
+    } finally {
+      setBusy(false)
+    }
   }
 
   const handleClose = () => {
+    if (busy) return
     resetForm()
     onClose()
   }
+  const dialogRef = useDialogFocus(isOpen, handleClose)
 
   if (!isOpen) return null
 
@@ -279,20 +271,29 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
             exit={{ y: 50, opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.3 }}
             className="modal-content"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-project-title"
+            aria-busy={busy}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
-              <h2 className="modal-title">Create New Project</h2>
-              <button className="modal-close" onClick={handleClose}>
+              <h2 id="create-project-title" className="modal-title">Create New Project</h2>
+              <button className="modal-close" onClick={handleClose} aria-label="Close create project" disabled={busy}>
                 &times;
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="modal-form">
               <div className="modal-field">
-                <label className="modal-label">Project Name</label>
+                <label className="modal-label" htmlFor="project-name">Project Name</label>
                 <input
                   type="text"
+                  id="project-name"
+                  disabled={busy}
+                  maxLength={120}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="My Living Room"
@@ -301,13 +302,15 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
               </div>
 
               <div className="modal-field">
-                <label className="modal-label">Template</label>
+                <label className="modal-label" htmlFor="project-room-type">Room type</label>
                 <select
+                  id="project-room-type"
+                  disabled={busy}
                   value={template}
                   onChange={(e) => setTemplate(e.target.value)}
                   className="modal-select"
                 >
-                  <option value="blank">Blank Project</option>
+                  <option value="blank">Other / unassigned</option>
                   <option value="living-room">Living Room</option>
                   <option value="bedroom">Bedroom</option>
                   <option value="kitchen">Kitchen</option>
@@ -317,8 +320,11 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
 
               <div className="modal-fields-grid">
                 <div className="modal-field">
-                  <label className="modal-label">Width (m)</label>
+                  <label className="modal-label" htmlFor="project-width">Width (m)</label>
                   <input
+                    id="project-width"
+                    disabled={busy}
+                    required
                     type="number"
                     value={width}
                     onChange={(e) => setWidth(parseFloat(e.target.value) || 0)}
@@ -329,8 +335,11 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
                   />
                 </div>
                 <div className="modal-field">
-                  <label className="modal-label">Depth (m)</label>
+                  <label className="modal-label" htmlFor="project-depth">Depth (m)</label>
                   <input
+                    id="project-depth"
+                    disabled={busy}
+                    required
                     type="number"
                     value={depth}
                     onChange={(e) => setDepth(parseFloat(e.target.value) || 0)}
@@ -343,8 +352,10 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
               </div>
 
               <div className="modal-field">
-                <label className="modal-label">Grid Density</label>
+                <label className="modal-label" htmlFor="project-grid">Grid Density</label>
                 <input
+                  id="project-grid"
+                  disabled={busy}
                   type="range"
                   value={pixelsPerMeter}
                   onChange={(e) => setPixelsPerMeter(parseInt(e.target.value))}
@@ -356,13 +367,14 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
                 <span className="modal-range-value">{pixelsPerMeter} px/m</span>
               </div>
 
+              {error && <p className="dashboard-error" role="alert">{error}</p>}
               <div className="modal-actions">
-                <button type="button" className="modal-button-secondary" onClick={handleClose}>
+                <button type="button" className="modal-button-secondary" onClick={handleClose} disabled={busy}>
                   Cancel
                 </button>
-                <button type="submit" className="modal-button-primary">
+                <button type="submit" className="modal-button-primary" disabled={busy}>
                   <Plus size={16} />
-                  Create Project
+                  {busy ? 'Creating…' : 'Create Project'}
                 </button>
               </div>
             </form>
@@ -374,7 +386,21 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate }) => {
 }
 
 // Confirm Delete Modal
-const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
+const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName, error }) => {
+  const [busy, setBusy] = useState(false)
+  const handleClose = () => {
+    if (!busy) onClose()
+  }
+  const dialogRef = useDialogFocus(isOpen, handleClose)
+  const handleConfirm = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await onConfirm()
+    } finally {
+      setBusy(false)
+    }
+  }
   if (!isOpen) return null
 
   return (
@@ -385,7 +411,7 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="modal-overlay"
-          onClick={onClose}
+          onClick={handleClose}
         >
           <motion.div
             initial={{ y: 50, opacity: 0, scale: 0.95 }}
@@ -393,11 +419,17 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
             exit={{ y: 50, opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.3 }}
             className="modal-content modal-content-sm"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-project-title"
+            aria-busy={busy}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
-              <h2 className="modal-title">Confirm Delete</h2>
-              <button className="modal-close" onClick={onClose}>
+              <h2 id="delete-project-title" className="modal-title">Confirm Delete</h2>
+              <button className="modal-close" onClick={handleClose} disabled={busy} aria-label="Close delete project">
                 &times;
               </button>
             </div>
@@ -406,13 +438,14 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
               <p>Are you sure you want to delete "{itemName}"? This action cannot be undone.</p>
             </div>
 
+            {error && <p className="dashboard-error" role="alert">{error}</p>}
             <div className="modal-actions">
-              <button type="button" className="modal-button-secondary" onClick={onClose}>
+              <button type="button" className="modal-button-secondary" onClick={handleClose} disabled={busy}>
                 Cancel
               </button>
-              <button type="button" className="modal-button-danger" onClick={onConfirm}>
+              <button type="button" className="modal-button-danger" onClick={handleConfirm} disabled={busy}>
                 <Trash2 size={16} />
-                Delete
+                {busy ? 'Deleting…' : 'Delete'}
               </button>
             </div>
           </motion.div>
@@ -423,7 +456,8 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName }) => {
 }
 
 // Edit Project Modal
-const EditProjectModal = ({ isOpen, onClose, onSave, project }) => {
+const EditProjectModal = ({ isOpen, onClose, onSave, project, error }) => {
+  const [busy, setBusy] = useState(false)
   const [name, setName] = useState(project?.name || '')
   const [lastOpen, setLastOpen] = useState(isOpen)
 
@@ -436,13 +470,21 @@ const EditProjectModal = ({ isOpen, onClose, onSave, project }) => {
     }
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     const nextName = name.trim()
-    if (!nextName) return
-    onSave({ ...project, name: nextName })
-    onClose()
+    if (!nextName || busy) return
+    setBusy(true)
+    try {
+      if (await onSave({ ...project, name: nextName })) onClose()
+    } finally {
+      setBusy(false)
+    }
   }
+  const handleClose = () => {
+    if (!busy) onClose()
+  }
+  const dialogRef = useDialogFocus(isOpen, handleClose)
 
   if (!isOpen) return null
 
@@ -454,7 +496,7 @@ const EditProjectModal = ({ isOpen, onClose, onSave, project }) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="modal-overlay"
-          onClick={onClose}
+          onClick={handleClose}
         >
           <motion.div
             initial={{ y: 50, opacity: 0, scale: 0.95 }}
@@ -462,20 +504,29 @@ const EditProjectModal = ({ isOpen, onClose, onSave, project }) => {
             exit={{ y: 50, opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.3 }}
             className="modal-content"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-project-title"
+            aria-busy={busy}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
-              <h2 className="modal-title">Edit Project</h2>
-              <button className="modal-close" onClick={onClose}>
+              <h2 id="edit-project-title" className="modal-title">Edit Project</h2>
+              <button className="modal-close" onClick={handleClose} disabled={busy} aria-label="Close edit project">
                 &times;
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="modal-form">
               <div className="modal-field">
-                <label className="modal-label">Project Name</label>
+                <label className="modal-label" htmlFor="project-name">Project Name</label>
                 <input
                   type="text"
+                  id="project-name"
+                  disabled={busy}
+                  maxLength={120}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="My Living Room"
@@ -483,13 +534,14 @@ const EditProjectModal = ({ isOpen, onClose, onSave, project }) => {
                 />
               </div>
 
+              {error && <p className="dashboard-error" role="alert">{error}</p>}
               <div className="modal-actions">
-                <button type="button" className="modal-button-secondary" onClick={onClose}>
+                <button type="button" className="modal-button-secondary" onClick={handleClose} disabled={busy}>
                   Cancel
                 </button>
-                <button type="submit" className="modal-button-primary" disabled={!name.trim()}>
+                <button type="submit" className="modal-button-primary" disabled={busy || !name.trim()}>
                   <Pencil size={16} />
-                  Save Changes
+                  {busy ? 'Saving…' : 'Save Changes'}
                 </button>
               </div>
             </form>
@@ -640,11 +692,13 @@ const ProjectsGrid = ({ rooms, onEdit, onDelete, onOpen, onCreateNew, loading })
 // Main Dashboard Component
 function Dashboard() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const accountSessionRef = useRef(null)
   const [rooms, setRooms] = useState([])
   const [loading, setLoading] = useState(true)
   const [isGuestMode, setIsGuestMode] = useState(false)
   const [profileLabel, setProfileLabel] = useState('')
-  const [dashboardError, setDashboardError] = useState('')
+  const [dashboardError, setDashboardError] = useState(location.state?.error ?? '')
 
   // Modal states
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
@@ -655,74 +709,51 @@ function Dashboard() {
   const [roomToEdit, setRoomToEdit] = useState(null)
 
   const loadCloudProjects = useCallback(async (user) => {
-    try {
-      const roomsQuery = query(
-        collection(db, 'rooms'),
-        where('uid', '==', user.uid),
-      )
-      const snapshot = await getDocs(roomsQuery)
-      const mappedRooms = snapshot.docs.map((entry) => ({
-        id: entry.id,
-        ...entry.data(),
-      }))
-      setRooms(sortRoomsNewestFirst(mappedRooms))
-    } catch (error) {
-      console.error('Error fetching rooms:', error)
-    }
+    if (!db) throw new Error('Cloud projects are unavailable. Check the Firebase configuration or continue as a guest.')
+    const roomsQuery = query(collection(db, 'rooms'), where('uid', '==', user.uid))
+    const result = await getDocs(roomsQuery)
+    return sortRoomsNewestFirst(result.docs.map((entry) => {
+      const data = entry.data()
+      const snapshot = decodeProjectSnapshot({ ...data.snapshot, floorPlan: data.snapshot?.floorPlan ?? data.floorPlan })
+      return { ...data, id: entry.id, snapshot, floorPlan: snapshot.floorPlan }
+    }))
   }, [])
 
   useEffect(() => {
-    const guestEnabled = window.localStorage.getItem('roometry_guest_mode') === 'true'
-
-    const loadGuestProjects = () => {
-      setIsGuestMode(true)
-      setProfileLabel('Guest mode')
-
-      try {
-        const storedRooms = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
-        setRooms(sortRoomsNewestFirst(storedRooms))
-      } catch {
-        setRooms([])
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    if (!auth) {
-      if (guestEnabled) {
-        loadGuestProjects()
-      } else {
-        navigate('/login', { replace: true, state: { from: '/dashboard' } })
-        setRooms([])
-        setLoading(false)
-      }
-      return undefined
-    }
-
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const load = async (user) => {
+      const session = { uid: user?.uid ?? null }
+      accountSessionRef.current = session
       setLoading(true)
-
-      if (user) {
-        setIsGuestMode(false)
-        setProfileLabel(user.email ?? 'Authenticated user')
-
-        await loadCloudProjects(user)
-        setLoading(false)
-
-        return
-      }
-
-      if (guestEnabled) {
-        loadGuestProjects()
-        return
-      }
-
-      navigate('/login', { replace: true, state: { from: '/dashboard' } })
       setRooms([])
-      setLoading(false)
-    })
-
-    return () => unsubscribe()
+      setIsCreateModalOpen(false)
+      setIsDeleteModalOpen(false)
+      setIsEditModalOpen(false)
+      setIsImportModalOpen(false)
+      try {
+        if (user) {
+          setIsGuestMode(false)
+          setProfileLabel(user.email ?? 'Authenticated user')
+          const projects = await loadCloudProjects(user)
+          if (accountSessionRef.current === session) setRooms(projects)
+        } else if (window.localStorage.getItem('roometry_guest_mode') === 'true') {
+          setIsGuestMode(true)
+          setProfileLabel('Guest mode · saved in this browser')
+          setRooms(sortRoomsNewestFirst(readGuestProjects()))
+        } else {
+          navigate('/login', { replace: true, state: { from: '/dashboard' } })
+        }
+      } catch (error) {
+        if (accountSessionRef.current === session) setDashboardError(error.message || 'Projects could not be loaded. Reload to try again.')
+      } finally {
+        if (accountSessionRef.current === session) setLoading(false)
+      }
+    }
+    const unsubscribe = auth ? onAuthStateChanged(auth, load) : null
+    if (!auth) void load(null)
+    return () => {
+      accountSessionRef.current = null
+      unsubscribe?.()
+    }
   }, [loadCloudProjects, navigate])
 
   const handleLogout = async () => {
@@ -733,18 +764,19 @@ function Dashboard() {
       window.localStorage.removeItem('roometry_guest_mode')
       navigate('/', { replace: true })
     } catch (error) {
-      console.error('Error logging out:', error)
+      setDashboardError(error.message || 'Could not sign out. Please try again.')
     }
   }
 
   const handleCreateProject = async (config) => {
     setDashboardError('')
-    const projectRoomId = `room_${Date.now()}`
+    const projectRoomId = `room_${crypto.randomUUID()}`
     const roomWidth = Math.min(100, Math.max(1, Number(config.width) || 18))
     const roomDepth = Math.min(100, Math.max(1, Number(config.depth) || 14))
     const pixelsPerMeter = Math.min(140, Math.max(16, Number(config.pixelsPerMeter) || 36))
     const margin = 2
-    const projectName = (config.name || '').trim() || `Project ${Date.now()}`
+    const projectName = (config.name || '').trim() || 'Untitled Project'
+    const roomType = config.template === 'living-room' ? 'living' : config.template
     const newRoom = {
       id: projectRoomId,
       name: projectName,
@@ -772,7 +804,7 @@ function Dashboard() {
           height: 2.7,
           wallThickness: 0.15,
           doors: [],
-          type: DEFAULT_ROOM_TYPE,
+          type: isRoomType(roomType) ? roomType : DEFAULT_ROOM_TYPE,
           color: null,
           notes: '',
         }],
@@ -789,36 +821,20 @@ function Dashboard() {
       }
     }
 
+    const session = accountSessionRef.current
+    newRoom.snapshot.floorPlan = newRoom.floorPlan
     try {
       if (isGuestMode) {
-        const stored = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
-        const updated = [newRoom, ...(Array.isArray(stored) ? stored : [])]
-        window.localStorage.setItem('roometry_guest_rooms', JSON.stringify(updated))
-        setRooms(updated)
+        upsertGuestProject(newRoom)
       } else {
-        if (!auth?.currentUser || !db) {
-          throw new Error('Sign in or continue as a guest before creating a project.')
-        }
-
-        const docRef = doc(collection(db, 'rooms'))
-        await setDoc(docRef, {
-          ...newRoom,
-          uid: auth.currentUser.uid,
-          id: docRef.id,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        })
-        newRoom.id = docRef.id
-        setRooms((current) => [newRoom, ...current])
+        newRoom.id = await saveProjectSnapshot({ uid: session?.uid, name: projectName, snapshot: newRoom.snapshot })
       }
-
-      navigate(`/app/${encodeURIComponent(newRoom.id)}`, {
-        replace: true,
-        state: { snapshot: newRoom.snapshot, floorPlan: newRoom.floorPlan },
-      })
+      if (accountSessionRef.current !== session) return false
+      navigate(`/app/${encodeURIComponent(newRoom.id)}`)
+      return true
     } catch (error) {
-      console.error('Error creating project:', error)
-      setDashboardError(error.message || 'Could not create the project. Please try again.')
+      if (accountSessionRef.current === session) setDashboardError(error.message || 'Could not create the project. Please try again.')
+      return false
     }
   }
 
@@ -836,20 +852,19 @@ function Dashboard() {
   const confirmDeleteProject = async () => {
     if (!roomToDelete) return
 
+    const session = accountSessionRef.current
+    setDashboardError('')
     try {
-      if (isGuestMode) {
-        const stored = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
-        const updated = stored.filter(r => r.id !== roomToDelete.id)
-        window.localStorage.setItem('roometry_guest_rooms', JSON.stringify(updated))
-        setRooms(updated)
-      } else {
-        await deleteDoc(doc(db, 'rooms', roomToDelete.id))
-        setRooms((current) => current.filter(r => r.id !== roomToDelete.id))
-      }
+      if (isGuestMode) deleteGuestProject(roomToDelete.id)
+      else await deleteDoc(doc(db, 'rooms', roomToDelete.id))
+      if (accountSessionRef.current !== session) return false
+      setRooms((current) => current.filter(r => r.id !== roomToDelete.id))
       setIsDeleteModalOpen(false)
       setRoomToDelete(null)
+      return true
     } catch (error) {
-      console.error('Error deleting project:', error)
+      if (accountSessionRef.current === session) setDashboardError(error.message || 'Could not delete the project. Please try again.')
+      return false
     }
   }
 
@@ -859,29 +874,29 @@ function Dashboard() {
   }
 
   const confirmEditProject = async (updatedRoom) => {
+    const session = accountSessionRef.current
+    setDashboardError('')
     try {
       if (isGuestMode) {
-        const stored = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
-        const updated = stored.map(r => r.id === updatedRoom.id ? updatedRoom : r)
-        window.localStorage.setItem('roometry_guest_rooms', JSON.stringify(updated))
-        setRooms(updated)
+        renameGuestProject(updatedRoom.id, updatedRoom.name)
+        setRooms(sortRoomsNewestFirst(readGuestProjects()))
       } else {
-        await updateDoc(doc(db, 'rooms', updatedRoom.id), {
-          name: updatedRoom.name,
-          updatedAt: new Date()
-        })
-        setRooms((current) => current.map(r => r.id === updatedRoom.id ? updatedRoom : r))
+        await updateDoc(doc(db, 'rooms', updatedRoom.id), { name: updatedRoom.name, updatedAt: new Date() })
+        if (accountSessionRef.current !== session) return false
+        setRooms((current) => current.map(r => r.id === updatedRoom.id ? { ...r, name: updatedRoom.name } : r))
       }
       setIsEditModalOpen(false)
       setRoomToEdit(null)
+      return true
     } catch (error) {
-      console.error('Error updating project:', error)
+      if (accountSessionRef.current === session) setDashboardError(error.message || 'Could not rename the project. Please try again.')
+      return false
     }
   }
 
   const handleImportProject = async ({ name, rooms, planBoundsM, canvasWidthM, pixelsPerMetre }) => {
     setDashboardError('')
-    const projectRoomId = `room_${Date.now()}`
+    const projectRoomId = `room_${crypto.randomUUID()}`
     const projectName = (name || '').trim() || `Imported Plan ${new Date().toLocaleDateString()}`
 
     // Centre the plan on the bounding box of the *detected plan*, not on the
@@ -965,36 +980,21 @@ function Dashboard() {
       },
     }
 
+    const session = accountSessionRef.current
+    newRoom.snapshot.floorPlan = newRoom.floorPlan
     try {
       if (isGuestMode) {
-        const stored = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
-        const updated = [newRoom, ...(Array.isArray(stored) ? stored : [])]
-        window.localStorage.setItem('roometry_guest_rooms', JSON.stringify(updated))
-        setRooms(updated)
+        upsertGuestProject(newRoom)
       } else {
-        if (!auth?.currentUser || !db) {
-          throw new Error('Sign in or continue as a guest before creating a project.')
-        }
-        const docRef = doc(collection(db, 'rooms'))
-        await setDoc(docRef, {
-          ...newRoom,
-          uid: auth.currentUser.uid,
-          id: docRef.id,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        })
-        newRoom.id = docRef.id
-        setRooms((current) => [newRoom, ...current])
+        newRoom.id = await saveProjectSnapshot({ uid: session?.uid, name: projectName, snapshot: newRoom.snapshot })
       }
-
+      if (accountSessionRef.current !== session) return false
       setIsImportModalOpen(false)
-      navigate(`/app/${encodeURIComponent(newRoom.id)}`, {
-        replace: true,
-        state: { snapshot: newRoom.snapshot, floorPlan: newRoom.floorPlan },
-      })
+      navigate(`/app/${encodeURIComponent(newRoom.id)}`)
+      return true
     } catch (error) {
-      console.error('Error creating imported project:', error)
-      setDashboardError(error.message || 'Could not create the project. Please try again.')
+      if (accountSessionRef.current === session) setDashboardError(error.message || 'Could not create the project. Please try again.')
+      throw error
     }
   }
 
@@ -1019,7 +1019,7 @@ function Dashboard() {
         isGuest={isGuestMode}
       />
 
-      {dashboardError && (
+      {dashboardError && !isCreateModalOpen && !isEditModalOpen && !isDeleteModalOpen && !isImportModalOpen && (
         <div className="dashboard-error" role="alert">
           <span>{dashboardError}</span>
           <button type="button" onClick={() => setDashboardError('')}>
@@ -1063,6 +1063,7 @@ function Dashboard() {
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onCreate={handleCreateProject}
+        error={dashboardError}
       />
 
       <ConfirmDeleteModal
@@ -1070,6 +1071,7 @@ function Dashboard() {
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={confirmDeleteProject}
         itemName={roomToDelete?.name || 'this project'}
+        error={dashboardError}
       />
 
       <EditProjectModal
@@ -1077,6 +1079,7 @@ function Dashboard() {
         onClose={() => setIsEditModalOpen(false)}
         onSave={confirmEditProject}
         project={roomToEdit}
+        error={dashboardError}
       />
 
       <FloorPlanImportModal

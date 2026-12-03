@@ -18,6 +18,9 @@
   --primary-light: #fdf0e6;
   --primary-dark: #8b5a2b;
   --primary-subtle: #fde8d4;
+  --action-bg: #9b5729;
+  --action-hover: #834820;
+  --on-action: #ffffff;
 
   /* Surface colors */
   --surface-bg: #ffffff;
@@ -170,10 +173,14 @@ button {
   transition: all var(--transition);
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 ::selection {
@@ -325,11 +332,6 @@ select:focus {
   50% { opacity: 0.5; }
 }
 
-@keyframes bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
 /* Animation utilities */
 .animate-fade-in {
   animation: fadeIn 0.5s ease forwards;
@@ -357,10 +359,6 @@ select:focus {
 
 .animate-pulse {
   animation: pulse 2s ease-in-out infinite;
-}
-
-.animate-bounce {
-  animation: bounce 2s ease-in-out infinite;
 }
 
 /* Animation delays */

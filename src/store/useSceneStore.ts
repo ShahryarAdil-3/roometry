@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { createJSONStorage, persist } from 'zustand/middleware'
+import { persist, type PersistStorage } from 'zustand/middleware'
 import {
   DEFAULT_ROOM_TYPE,
   isRoomType,
@@ -183,6 +183,7 @@ interface SceneDocument {
   floor: MaterialState
   ceiling: MaterialState
   furniture: FurnitureItem[]
+  importedModels: ImportedModel[]
   floorPlan: {
     rooms: FloorPlanRoom[]
     canvas: FloorPlanCanvas
@@ -299,6 +300,77 @@ const MAX_SNAP_STEP = 1
 const DEFAULT_SNAP_STEP = 0.1
 const HISTORY_LIMIT = 50
 const HISTORY_GROUP_WINDOW_MS = 900
+
+let roomSequence = 0
+const newRoomId = () => `room-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++roomSequence}`}`
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
+// FileReader may use octet-stream for .glb files with no registered MIME type.
+// Never accept remote, protocol-relative, blob, or arbitrary app URLs from saves.
+export const isSafeImportedModelUrl = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false
+  if (value === '/models/sample-chair.glb') return true
+  if (!/^data:(?:model\/gltf-binary|application\/octet-stream);base64,/.test(value)) return false
+  const encoded = value.slice(value.indexOf(',') + 1)
+  return encoded.length > 0 && encoded.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
+}
+
+const isImportedModel = (value: unknown): value is ImportedModel =>
+  isRecord(value) && typeof value.id === 'string' && value.id.length > 0 &&
+  typeof value.name === 'string' && isSafeImportedModelUrl(value.url) &&
+  (value.size === undefined || typeof value.size === 'number' && Number.isFinite(value.size) && value.size >= 0)
+
+const isVector3 = (value: unknown): value is [number, number, number] =>
+  Array.isArray(value) && value.length === 3 && value.every(Number.isFinite)
+
+const isFurnitureItem = (value: unknown): value is FurnitureItem =>
+  isRecord(value) && typeof value.id === 'string' && value.id.length > 0 &&
+  typeof value.type === 'string' && isVector3(value.position) &&
+  isVector3(value.rotation) && isVector3(value.scale) && value.scale.every((entry) => entry > 0)
+
+// This small external error store intentionally bypasses persist's setState:
+// reporting a quota failure must not trigger another cache write recursively.
+let sceneStorageError: string | null = null
+const storageErrorListeners = new Set<() => void>()
+export const getSceneStorageError = () => sceneStorageError
+export const subscribeSceneStorageError = (listener: () => void) => {
+  storageErrorListeners.add(listener)
+  return () => { storageErrorListeners.delete(listener) }
+}
+const reportStorageError = (message: string | null) => {
+  if (message === sceneStorageError) return
+  sceneStorageError = message
+  storageErrorListeners.forEach((listener) => listener())
+}
+const safeSceneStorage: PersistStorage<unknown> = {
+  getItem: (name) => {
+    try {
+      const raw = localStorage.getItem(name)
+      if (raw === null) return null
+      const parsed: unknown = JSON.parse(raw)
+      if (!isRecord(parsed) || !isRecord(parsed.state)) throw new Error('Invalid scene cache')
+      reportStorageError(null)
+      return { state: parsed.state, version: typeof parsed.version === 'number' ? parsed.version : 0 }
+    } catch {
+      reportStorageError('The scene cache could not be read. Saved projects are unchanged.')
+      return null
+    }
+  },
+  setItem: (name, value) => {
+    try {
+      localStorage.setItem(name, JSON.stringify(value))
+      reportStorageError(null)
+    } catch {
+      reportStorageError('The scene cache could not be saved. Browser storage may be full or unavailable; save your project before leaving.')
+    }
+  },
+  removeItem: (name) => {
+    try { localStorage.removeItem(name); reportStorageError(null) }
+    catch { reportStorageError('The scene cache could not be cleared. Browser storage is unavailable.') }
+  },
+}
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const toFinite = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback)
@@ -493,6 +565,7 @@ const sanitizeRoomWindows = (
     .map((window, index) => sanitizeWindow(room, window, `window-${index}`))
 
 export const normalizeRoom = (room: Partial<FloorPlanRoom>): FloorPlanRoom => {
+  room = isRecord(room) ? room : {}
   const candidateVertices = Array.isArray(room.vertices) ? normalizePolygon(room.vertices) : []
   const hasPolygon = candidateVertices.length >= 3 && isSimplePolygon(candidateVertices)
   const bounds = hasPolygon ? getPolygonBounds(candidateVertices) : null
@@ -508,7 +581,7 @@ export const normalizeRoom = (room: Partial<FloorPlanRoom>): FloorPlanRoom => {
 
   const draft: FloorPlanRoom = {
     ...room,
-    id: room.id ?? `room-${Date.now()}`,
+    id: room.id ?? newRoomId(),
     name: room.name ?? 'Room',
     x,
     z,
@@ -613,7 +686,7 @@ const createEmptyHistory = (): HistoryState => ({
 })
 
 const captureDocument = (
-  state: Pick<SceneState, 'walls' | 'floor' | 'ceiling' | 'furniture' | 'floorPlan'>,
+  state: Pick<SceneState, 'walls' | 'floor' | 'ceiling' | 'furniture' | 'importedModels' | 'floorPlan'>,
 ): SceneDocument =>
   JSON.parse(
     JSON.stringify({
@@ -621,6 +694,7 @@ const captureDocument = (
       floor: state.floor,
       ceiling: state.ceiling,
       furniture: state.furniture,
+      importedModels: state.importedModels,
       floorPlan: {
         rooms: state.floorPlan.rooms,
         canvas: state.floorPlan.canvas,
@@ -665,6 +739,10 @@ const restoreDocument = (state: SceneState, document: SceneDocument) => ({
   floor: document.floor,
   ceiling: document.ceiling,
   furniture: document.furniture,
+  importedModels: document.importedModels,
+  selectedFurnitureId: document.furniture.some((item) => item.id === state.selectedFurnitureId)
+    ? state.selectedFurnitureId : null,
+  furniturePlacement: null,
   floorPlan: {
     ...state.floorPlan,
     rooms: document.floorPlan.rooms,
@@ -680,20 +758,26 @@ const restoreDocument = (state: SceneState, document: SceneDocument) => ({
 
 
 const getFurnitureHalfExtents = (item: FurnitureItem) => ({
-  x: Math.max(0.2, (item.scale?.[0] ?? 1) * 0.5),
-  y: Math.max(0.2, (item.scale?.[1] ?? 1) * 0.5),
-  z: Math.max(0.2, (item.scale?.[2] ?? 1) * 0.5),
+  x: Math.abs(item.scale?.[0] ?? 1) * 0.5,
+  y: Math.abs(item.scale?.[1] ?? 1) * 0.5,
+  z: Math.abs(item.scale?.[2] ?? 1) * 0.5,
 })
 
 const isFurnitureInsideRoom = (item: FurnitureItem, room: FloorPlanRoom) => {
   const half = getFurnitureHalfExtents(item)
-  const [x, y, z] = item.position
+  const y = item.position[1]
 
   const insideY = y - half.y >= 0 && y + half.y <= room.height
   if (!insideY) {
     return false
   }
 
+  return isFurnitureFootprintInsideRoom(item, room)
+}
+
+const isFurnitureFootprintInsideRoom = (item: FurnitureItem, room: FloorPlanRoom) => {
+  const half = getFurnitureHalfExtents(item)
+  const [x, , z] = item.position
   const polygon = getRoomPolygon(room)
   const bounds = getPolygonBounds(polygon)
   const localPolygon = translatePolygon(polygon, -bounds.centerX, -bounds.centerZ)
@@ -707,7 +791,7 @@ const isFurnitureInsideRoom = (item: FurnitureItem, room: FloorPlanRoom) => {
   )
 }
 
-const createInitialSceneData = (): SceneData => ({
+export const createInitialSceneData = (): SceneData => ({
   walls: {
     north: { color: '#ece7de', roughness: 0.95, metalness: 0, visible: true },
     south: { color: '#ece7de', roughness: 0.95, metalness: 0, visible: true },
@@ -728,7 +812,7 @@ const createInitialSceneData = (): SceneData => ({
   importedModels: [],
   furniturePlacement: null,
   cameraMode: 'orbit',
-  cameraPresets,
+  cameraPresets: JSON.parse(JSON.stringify(cameraPresets)),
   firstPerson: {
     moveSpeed: 2.6,
     sprintMultiplier: 1.73,
@@ -754,6 +838,80 @@ const createInitialSceneData = (): SceneData => ({
     constraintMessage: null,
   },
 })
+
+// Hydration is deliberately forgiving, unlike project import. Only known data
+// fields of the right shape are accepted; persisted actions/history are ignored.
+const mergeCachedFields = <T extends object>(defaults: T, incoming: unknown): T => {
+  if (!isRecord(incoming)) return { ...defaults }
+  const result = { ...defaults } as Record<string, unknown>
+  for (const [key, fallback] of Object.entries(defaults)) {
+    const value = incoming[key]
+    if (isRecord(fallback)) result[key] = mergeCachedFields(fallback, value)
+    else if (Array.isArray(fallback) || fallback === null) continue
+    else if (typeof value === typeof fallback && (typeof value !== 'number' || Number.isFinite(value))) result[key] = value
+  }
+  return result as T
+}
+
+const cachedMaterial = <T extends MaterialState>(defaults: T, incoming: unknown): T => {
+  const material = mergeCachedFields(defaults, incoming)
+  if (isRecord(incoming) && typeof incoming.textureUrl === 'string') material.textureUrl = incoming.textureUrl
+  return material
+}
+
+const sanitizeCachedScene = (incoming: unknown, version = 12): SceneData => {
+  const defaults = createInitialSceneData()
+  const raw = isRecord(incoming) ? incoming : {}
+  const plan = isRecord(raw.floorPlan) ? raw.floorPlan : {}
+  const result = mergeCachedFields(defaults, raw)
+  result.floor = cachedMaterial(defaults.floor, raw.floor)
+  result.ceiling = cachedMaterial(defaults.ceiling, raw.ceiling)
+  for (const wall of WALL_KEYS) result.walls[wall] = cachedMaterial(defaults.walls[wall], isRecord(raw.walls) ? raw.walls[wall] : undefined)
+  result.cameraMode = ['orbit', 'top', 'firstPerson'].includes(String(raw.cameraMode)) ? raw.cameraMode as CameraMode : defaults.cameraMode
+  result.sunlight = sanitizeSunlight(isRecord(raw.sunlight) ? raw.sunlight : undefined)
+  result.designMetrics = sanitizeDesignMetrics(isRecord(raw.designMetrics) ? raw.designMetrics : undefined)
+  result.importedModels = (Array.isArray(raw.importedModels) ? raw.importedModels : [])
+    .filter(isImportedModel).filter((model, index, models) => models.findIndex((entry) => entry.id === model.id) === index)
+    .map((model) => ({ id: model.id, name: model.name, url: model.url, ...(model.size === undefined ? {} : { size: model.size }) }))
+  const rooms = (Array.isArray(plan.rooms) ? plan.rooms : []).filter(isRecord).map((room, index) => {
+    const base = normalizeRoom({ id: typeof room.id === 'string' && room.id ? room.id : newRoomId(), name: `Room ${index + 1}` })
+    const picked = mergeCachedFields(base, room)
+    const vertices = Array.isArray(room.vertices) ? room.vertices.map((point: unknown) =>
+      isRecord(point) ? [point.x, point.z] : point) : undefined
+    if (vertices?.every((point: unknown) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))) picked.vertices = vertices as Point2D[]
+    picked.doors = (Array.isArray(room.doors) ? room.doors : []).filter(isRecord) as unknown as RoomDoor[]
+    picked.windows = (Array.isArray(room.windows) ? room.windows : []).filter(isRecord) as unknown as RoomWindow[]
+    picked.color = normalizeRoomColor(room.color)
+    if (version < 7 && !vertices) {
+      picked.x = legacySnapToMeter(picked.x)
+      picked.z = legacySnapToMeter(picked.z)
+      picked.width = Math.max(MIN_ROOM_WIDTH, legacySnapToMeter(picked.width))
+      picked.depth = Math.max(MIN_ROOM_DEPTH, legacySnapToMeter(picked.depth))
+    }
+    // The baseline rectangle is not stored geometry.
+    if (!vertices) delete picked.vertices
+    return normalizeRoom(picked)
+  }).filter((room, index, list) => list.findIndex((entry) => entry.id === room.id) === index)
+  result.floorPlan.rooms = rooms
+  result.floorPlan.canvas = sanitizeCanvas(result.floorPlan.canvas)
+  result.floorPlan.selectedRoomId = reconcileSelection(rooms, typeof plan.selectedRoomId === 'string' ? plan.selectedRoomId : null)
+  result.floorPlan.uiMode = plan.uiMode === 'visualize' ? 'visualize' : 'draw'
+  result.floorPlan.snapStep = clampFinite(result.floorPlan.snapStep, DEFAULT_SNAP_STEP, MIN_SNAP_STEP, MAX_SNAP_STEP)
+  result.floorPlan.constraintMessage = null
+  result.furniture = (Array.isArray(raw.furniture) ? raw.furniture : []).filter(isFurnitureItem)
+    .filter((item) => !item.modelId || result.importedModels.some((model) => model.id === item.modelId))
+    .filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
+    .map((item) => ({
+      id: item.id, type: item.type,
+      roomId: typeof item.roomId === 'string' ? item.roomId : version < 12 ? result.floorPlan.selectedRoomId : null,
+      position: [...item.position] as FurnitureItem['position'], rotation: [...item.rotation] as FurnitureItem['rotation'], scale: [...item.scale] as FurnitureItem['scale'],
+      ...(typeof item.color === 'string' ? { color: item.color } : {}),
+      ...(typeof item.label === 'string' ? { label: item.label } : {}),
+      ...(item.modelId ? { modelId: item.modelId } : {}),
+      ...(isRecord(item.material) ? { material: cachedMaterial(defaults.floor, item.material) } : {}),
+    }))
+  return result
+}
 
 const createInitialState = (
   set: (partial: ((state: SceneState) => Partial<SceneState> | SceneState) | Partial<SceneState> | SceneState) => void,
@@ -825,16 +983,22 @@ const createInitialState = (
     }),
 
   addFurniture: (item) =>
-    set((state) => ({
-      furniture: [
-        ...state.furniture,
-        {
-          ...item,
-          roomId: item.roomId ?? state.floorPlan.selectedRoomId ?? null,
-        },
-      ],
-      ...recordHistory(state),
-    })),
+    set((state) => {
+      if (!isFurnitureItem(item) || state.furniture.some((entry) => entry.id === item.id)) return state
+      if (item.modelId && !state.importedModels.some((model) => model.id === item.modelId)) return state
+      const nextItem = { ...item, roomId: item.roomId ?? state.floorPlan.selectedRoomId ?? null }
+      const room = state.floorPlan.rooms.find((entry) => entry.id === nextItem.roomId)
+      // Insertion checks the rotated plan footprint. Legacy furniture may use
+      // a different vertical anchor, so retain the existing resize height check.
+      if (room && !isFurnitureFootprintInsideRoom(nextItem, room)) {
+        return { floorPlan: { ...state.floorPlan, constraintMessage: `${item.type} must fit inside ${room.name}.` } }
+      }
+      return {
+        furniture: [...state.furniture, nextItem],
+        floorPlan: { ...state.floorPlan, constraintMessage: null },
+        ...recordHistory(state),
+      }
+    }),
 
   selectFurniture: (id) =>
     set((state) =>
@@ -880,16 +1044,23 @@ const createInitialState = (
 
   addImportedModel: (model) =>
     set((state) => {
-      if (state.importedModels.some((entry) => entry.id === model.id)) {
-        return state
-      }
-      return { importedModels: [...state.importedModels, model] }
+      if (!isImportedModel(model)) throw new Error('Imported model must use a bundled sample or a valid GLB data URL.')
+      if (state.importedModels.some((entry) => entry.id === model.id)) return state
+      return { importedModels: [...state.importedModels, { ...model }], ...recordHistory(state) }
     }),
 
   removeImportedModel: (id) =>
-    set((state) => ({
-      importedModels: state.importedModels.filter((entry) => entry.id !== id),
-    })),
+    set((state) => {
+      if (!state.importedModels.some((entry) => entry.id === id)) return state
+      const furniture = state.furniture.filter((item) => item.modelId !== id)
+      return {
+        importedModels: state.importedModels.filter((entry) => entry.id !== id),
+        furniture,
+        selectedFurnitureId: furniture.some((item) => item.id === state.selectedFurnitureId) ? state.selectedFurnitureId : null,
+        furniturePlacement: state.furniturePlacement?.modelId === id ? null : state.furniturePlacement,
+        ...recordHistory(state),
+      }
+    }),
 
   setCameraMode: (mode) =>
     set((state) => {
@@ -920,8 +1091,8 @@ const createInitialState = (
       return { firstPerson: next }
     }),
 
-  // Sunlight is a study view, not document content: it must not consume
-  // undo steps, and animation writes here many times per second.
+  // Study settings are saved content, but do not consume undo steps.
+  // Animate-only changes and time ticks during animation remain transient.
   setSunlight: (patch) =>
     set((state) => {
       const next = sanitizeSunlight({ ...state.sunlight, ...patch })
@@ -935,10 +1106,13 @@ const createInitialState = (
         return state
       }
 
-      return { sunlight: next }
+      const contentChanged = next.enabled !== state.sunlight.enabled ||
+        next.latitude !== state.sunlight.latitude || next.date !== state.sunlight.date ||
+        (!state.sunlight.animate && next.timeMinutes !== state.sunlight.timeMinutes)
+      return { sunlight: next, documentRevision: state.documentRevision + (contentChanged ? 1 : 0) }
     }),
 
-  // Estimate settings are a view preference, not document content: no undo.
+  // Estimate settings also dirty saved content without consuming undo steps.
   setDesignMetrics: (patch) =>
     set((state) => {
       const next = sanitizeDesignMetrics({ ...state.designMetrics, ...patch })
@@ -950,7 +1124,7 @@ const createInitialState = (
         return state
       }
 
-      return { designMetrics: next }
+      return { designMetrics: next, documentRevision: state.documentRevision + 1 }
     }),
 
   setUiMode: (mode) =>
@@ -1054,9 +1228,12 @@ const createInitialState = (
     }),
 
   createRoom: (room) => {
-    const roomId = room.id ?? `room-${Date.now()}`
+    const roomId = room.id ?? newRoomId()
     let canCreate = false
     set((state) => {
+      if (!roomId || state.floorPlan.rooms.some((entry) => entry.id === roomId)) {
+        return { floorPlan: { ...state.floorPlan, constraintMessage: 'Room ID must be unique.' } }
+      }
       const step = effectiveSnapStep(state)
       const name = room.name ?? `Room ${state.floorPlan.rooms.length + 1}`
       const dimensions = sanitizeRoomDimensions(room, step)
@@ -1141,7 +1318,7 @@ const createInitialState = (
       return null
     }
 
-    const newRoomId = `room-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const copyRoomId = newRoomId()
     let created = false
 
     set((state) => {
@@ -1156,7 +1333,7 @@ const createInitialState = (
         (candidate) =>
           !validateRoomPlacement(
             replaceRoomPosition(
-              { ...sourceRoom, id: newRoomId },
+              { ...sourceRoom, id: copyRoomId },
               candidate.x,
               candidate.z,
             ),
@@ -1185,7 +1362,7 @@ const createInitialState = (
       const stamp = Date.now()
       const nextRoom: FloorPlanRoom = {
         ...replaceRoomPosition(sourceRoom, placement.x, placement.z),
-        id: newRoomId,
+        id: copyRoomId,
         name,
         doors: sourceRoom.doors.map((door, index) => ({
           ...door,
@@ -1203,14 +1380,14 @@ const createInitialState = (
         floorPlan: {
           ...state.floorPlan,
           rooms: [...state.floorPlan.rooms, nextRoom],
-          selectedRoomId: newRoomId,
+          selectedRoomId: copyRoomId,
           constraintMessage: null,
         },
         ...recordHistory(state),
       }
     })
 
-    return created ? newRoomId : null
+    return created ? copyRoomId : null
   },
 
   moveRoom: (roomId, nextX, nextZ) => {
@@ -1706,7 +1883,7 @@ export const useSceneStore = create<SceneState>()(
   persist((set, get) => createInitialState(set, get), {
     name: 'roometry-scene',
     version: 12,
-    storage: createJSONStorage(() => localStorage),
+    storage: safeSceneStorage,
     partialize: (state) => ({
       walls: state.walls,
       floor: state.floor,
@@ -1730,140 +1907,16 @@ export const useSceneStore = create<SceneState>()(
         constraintMessage: state.floorPlan.constraintMessage,
       },
     }),
-    merge: (persistedState, currentState) => {
-      // Never let legacy fields (the old mirrored `room`, the removed
-      // `livePreview` flag) leak back into the store from persisted data.
-      const persisted = { ...((persistedState ?? {}) as Record<string, unknown>) }
-      delete persisted.room
-      const persistedFloorPlan = { ...((persisted.floorPlan ?? {}) as Record<string, unknown>) }
-      delete persistedFloorPlan.livePreview
-      persisted.floorPlan = persistedFloorPlan
-
-      const mergedFloorPlan = {
-        ...currentState.floorPlan,
-        ...(persistedFloorPlan as Partial<SceneState['floorPlan']>),
-      }
-      const rooms = (Array.isArray(mergedFloorPlan.rooms) ? mergedFloorPlan.rooms : []).map(
-        normalizeRoom,
-      )
-      const persistedModels = (persisted as Partial<SceneState>).importedModels
-      const importedModels = Array.isArray(persistedModels)
-        ? persistedModels.filter(
-            (model): model is ImportedModel =>
-              Boolean(
-                model &&
-                  typeof model.id === 'string' &&
-                  typeof model.name === 'string' &&
-                  typeof model.url === 'string',
-              ),
-          )
-        : currentState.importedModels
-
-      return {
-        ...currentState,
-        ...(persisted as Partial<SceneState>),
-        importedModels,
-        sunlight: sanitizeSunlight(
-          (persisted as Partial<SceneState>).sunlight ?? currentState.sunlight,
-        ),
-        designMetrics: sanitizeDesignMetrics(
-          (persisted as Partial<SceneState>).designMetrics ?? currentState.designMetrics,
-        ),
-        history: currentState.history,
-        documentRevision: currentState.documentRevision,
-        lastSavedRevision: currentState.lastSavedRevision,
-        floorPlan: {
-          ...mergedFloorPlan,
-          rooms,
-          selectedRoomId: reconcileSelection(rooms, mergedFloorPlan.selectedRoomId ?? null),
-        },
-      } as SceneState
-    },
-    migrate: (persistedState, version) => {
-      const raw = { ...((persistedState ?? {}) as Record<string, unknown>) }
-      delete raw.room
-      const rawFloorPlan = { ...((raw.floorPlan ?? {}) as Record<string, unknown>) }
-      delete rawFloorPlan.livePreview
-      raw.floorPlan = rawFloorPlan
-
-      const state = raw as Partial<SceneData>
-      const initialFloorPlan = createInitialSceneData().floorPlan
-      // v6 and older stored whole-metre geometry; later versions already hold
-      // metres with decimals and must not be snapped again.
-      const storedWholeMetres = version < 7
-      const storedX = (value: number | undefined) =>
-        storedWholeMetres ? legacySnapToMeter(value ?? 0) : toFinite(value ?? 0, 0)
-      const storedSize = (value: number | undefined, minimum: number) =>
-        storedWholeMetres
-          ? Math.max(minimum, legacySnapToMeter(value ?? minimum))
-          : Math.max(minimum, toFinite(value ?? minimum, minimum))
-
-      const migratedRooms = state?.floorPlan?.rooms?.map((room, index) =>
-        normalizeRoom({
-          ...room,
-          name: room.name ?? `Room ${index + 1}`,
-          x: storedX(room.x),
-          z: storedX(room.z),
-          width: storedSize(room.width, MIN_ROOM_WIDTH),
-          depth: storedSize(room.depth, MIN_ROOM_DEPTH),
-          wallThickness: Math.max(room.wallThickness ?? 0.12, 0.05),
-          doors: Array.isArray(room.doors) ? room.doors : [],
-        }),
-      )
-
-      const migratedCanvas = sanitizeCanvas({
-        width: state?.floorPlan?.canvas?.width ?? initialFloorPlan.canvas.width,
-        depth: state?.floorPlan?.canvas?.depth ?? initialFloorPlan.canvas.depth,
-        pixelsPerMeter:
-          state?.floorPlan?.canvas?.pixelsPerMeter ??
-          initialFloorPlan.canvas.pixelsPerMeter,
-      })
-
-      const fallbackRoomId =
-        state?.floorPlan?.selectedRoomId ??
-        (migratedRooms && migratedRooms.length > 0 ? migratedRooms[0].id : null)
-
-      const migratedFurniture = (Array.isArray(state?.furniture) ? state.furniture : []).map((item) => ({
-        ...item,
-        roomId: item.roomId ?? fallbackRoomId,
-      }))
-
-      return {
-        ...createInitialSceneData(),
-        ...state,
-        furniture: migratedFurniture,
-        sunlight: sanitizeSunlight(state?.sunlight),
-        designMetrics: sanitizeDesignMetrics(state?.designMetrics),
-        importedModels: Array.isArray(state?.importedModels)
-          ? state.importedModels.filter(
-              (model): model is ImportedModel =>
-                Boolean(
-                  model &&
-                    typeof model.id === 'string' &&
-                    typeof model.name === 'string' &&
-                    typeof model.url === 'string',
-                ),
-            )
-          : [],
-        floorPlan: {
-          ...initialFloorPlan,
-          ...(state?.floorPlan ?? {}),
-          rooms: migratedRooms ?? [],
-          canvas: migratedCanvas,
-          snapEnabled: state?.floorPlan?.snapEnabled ?? initialFloorPlan.snapEnabled,
-          snapStep: clamp(state?.floorPlan?.snapStep ?? initialFloorPlan.snapStep, MIN_SNAP_STEP, MAX_SNAP_STEP),
-          constraintMessage: null,
-          selectedRoomId: reconcileSelection(
-            migratedRooms ?? [],
-            state?.floorPlan?.selectedRoomId ?? null,
-          ),
-        },
-        history: createEmptyHistory(),
-        documentRevision: 0,
-        lastSavedRevision: 0,
-        cameraPresets,
-      }
-    },
+    merge: (persistedState, currentState) => ({
+      ...currentState,
+      ...sanitizeCachedScene(persistedState),
+    }),
+    migrate: (persistedState, version) => ({
+      ...sanitizeCachedScene(persistedState, version),
+      history: createEmptyHistory(),
+      documentRevision: 0,
+      lastSavedRevision: 0,
+    }),
   }),
 )
 

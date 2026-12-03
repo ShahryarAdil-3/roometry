@@ -93,25 +93,34 @@ Check the currently deployed rules first — older `rooms` documents without a
 - **Signed-in mode** — projects are stored in Firestore under the user's uid and
   follow the user across browsers.
 - **Dashboard** — project cards show a mini plan preview of the saved rooms,
-  plus the current room dimensions and furniture count. Click a card (or press
-  Enter on it) to open the project; the pencil and trash buttons rename and
-  delete without opening it.
+  plus the current room dimensions and furniture count. Each card is a real
+  button with separate named Open, Rename and Delete actions, so keyboard and
+  screen-reader users do not fight nested buttons; concave plans are previewed
+  by their real outline.
 - **Import Floor Plan** — choose **Import Floor Plan** on the dashboard and
   upload a PNG, JPEG, WebP or BMP. Enter the image scale, adjust wall contrast,
-  review the detected rooms and create an editable 2D project. The importer runs
-  locally in the browser; images are not uploaded to Firebase.
+  review the detected rooms and create an editable 2D project. Pixel analysis
+  runs in a background worker, so the dialog stays responsive and shows a
+  loading state; closing it, going Back or choosing another image cancels the
+  pending run. The importer runs locally in the browser; images are not
+  uploaded to Firebase. Any corrections you make survive a cancelled or failed
+  re-detect.
 - **Editor** — `/app` or `/app/:projectId`. The left panel holds layer and scene
   controls, the canvas toggles between the 2D planner and the 3D view, and the
   right panel edits the selected room. Rooms carry a type, floor colour and
   free-text notes; the type sets the default colour and icon in the 2D plan.
   The 2D plan draws wall outlines, door swings, window bands, alignment guides
-  and furniture footprints, with live area/perimeter readouts. Doors and windows
-  are configured per wall in the Planner panel: Offset is metres from the wall
-  centre (negative moves toward the wall's start), Start/Centre/End snap an
-  opening flush to either wall end, and every door and window row has its own
-  Edit and Remove buttons. The 3D view renders every room, gives the walls their
-  real thickness (boxes, not paper-thin planes) and mirrors the openings with
-  window glazing set mid-wall. **Export** in the 2D header
+  and furniture footprints, with live area/perimeter readouts. Rooms are
+  editable polygons: drag corners, add a corner at an edge midpoint, delete a
+  corner, or reset to a rectangle; outlines that would cross themselves are
+  refused. The panel collapses to a 44 px rail so its expand control stays
+  reachable, and every dialog traps focus and closes on Escape. Doors and
+  windows are configured per wall in the Planner panel: Offset is metres from
+  the wall centre (negative moves toward the wall's start), Start/Centre/End
+  snap an opening flush to either wall end, and every door and window row has
+  its own Edit and Remove buttons. The 3D view renders every room, gives the
+  walls their real thickness (boxes, not paper-thin planes) and mirrors the
+  openings with window glazing set mid-wall. **Export** in the 2D header
   previews a print-ready sheet and downloads it as SVG or PNG. Saves write the
   whole floor plan plus the 3D snapshot; loading prefers the snapshot and clamps
   rooms into the current canvas so legacy projects stay visible.
@@ -148,33 +157,47 @@ src/
   components/canvas/      Canvas2D (DOM/SVG planner), Canvas3D (R3F scene),
                           CanvasErrorBoundary, WebGL context recovery
   components/layout/      editor shell: header, sidebar panels, toolbar
+  hooks/useDialogFocus.js focus trap, Escape close and focus restore for modals
   store/useSceneStore.ts  the single scene store (rooms, walls, furniture,
                           materials, UI mode) with persist + hydration merge
   scenes/Room.tsx         the 3D room, walls, doors and furniture renderer
   firebase/               Firebase init and Firestore project helpers
-  utils/                  floor-plan image analysis, texture URL validation,
-                          sun-position and design-metric maths, helpers
+  utils/                  floor-plan image analysis (sync + worker), polygon
+                          geometry, openings, project snapshots/storage,
+                          sun-position and design-metric maths
 ```
 
 ## Notable behaviour
 
 - **Floor plan is the source of truth.** `floorPlan.rooms[]` is the only stored
-  room geometry. The 3D view centres on the selected room through the
-  `useActiveRoom` selector and renders the remaining rooms around it, so there
-  is no mirrored room copy that can drift out of sync. Persisted scene state
-  migrates to version 12: older rooms gain their `type`, `color`, `notes` and
-  `windows` defaults, v10 rectangles gain vertex outlines, the obsolete `room`
-  field is discarded, and saved geometry is preserved. Undo
-  history, the dirty revision counters and in-progress drags are intentionally
-  session-only and are not persisted.
+  room geometry, and each room is a vertex polygon. Area, perimeter, overlap
+  and furniture containment use the polygon utilities, so concave rooms behave
+  correctly; legacy rectangles migrate to four-vertex polygons unchanged. The
+  3D view centres on the selected room through the `useActiveRoom` selector and
+  renders the remaining rooms around it, so there is no mirrored room copy that
+  can drift out of sync. Persisted scene state migrates to version 12: older
+  rooms gain their `type`, `color`, `notes` and `windows` defaults, v10
+  rectangles gain vertex outlines, the obsolete `room` field is discarded, and
+  saved geometry is preserved. Undo history, the dirty revision counters and
+  in-progress drags are intentionally session-only and are not persisted.
+- **Project documents round-trip completely.** Saves and loads go through
+  `utils/projectSnapshot.js`, which encodes every scene field and type-checks
+  it again on load, so opening or renaming one project cannot inherit another
+  project's materials or overwrite newer cloud data. Cloud writes require the
+  signed-in uid, reject documents above 900 KiB before any I/O, and replace the
+  whole snapshot map so removed textures and models stay removed. Guest saves
+  read the latest stored bytes on every change and report corrupt storage
+  instead of pretending the list is empty.
 - **2D plan layering.** An SVG layer draws room fills, door swings and window
-  bands; transparent DOM buttons on top keep labels, resize handles, keyboard
-  access and hit targets. Furniture footprints are DOM buttons positioned in
-  world coordinates and share selection with the 3D view.
+  bands along polygon edges; transparent DOM buttons on top keep labels, resize
+  and corner handles, keyboard access and hit targets. Furniture footprints are
+  DOM buttons positioned in world coordinates and share selection with the 3D
+  view.
 - **Client-side plan export.** `buildPlanSvg` serializes the plan in metres
-  (rooms, doors, windows, furniture, title block, scale bar, north arrow); PNG
-  export rasterizes that SVG through an image and a canvas capped at 2400 px.
-  No network calls or extra dependencies.
+  (polygon rooms, doors, windows, furniture, title block, scale bar, north
+  arrow); PNG export rasterizes that SVG through an image and a canvas capped at
+  2400 px. Furniture rotation follows the same convention as the 3D scene, so
+  the sheet matches the view. No network calls or extra dependencies.
 - **3D wall openings.** `buildWallPieces` splits each wall into solid panels at
   door and window edges (unions overlaps, ignores out-of-bounds offsets), so
   the 3D room shows real openings. Each panel is a box carrying the room's
@@ -201,8 +224,9 @@ src/
 
 ## Known limitations
 
-- Signed-in cloud saves have not been exercised against a dedicated test account
-  in this environment; guest save/load is verified.
+- Signed-in cloud saves have been exercised against the Firestore SDK offline
+  (snapshot encoding, uid checks, size guard), but a live test-account round
+  trip is still unverified in this environment; guest save/load is verified.
 - The 3D view shows the whole plan but only the selected room is interactive;
   switch rooms from the 2D planner. Shared walls are drawn once per room (a few
   millimetres apart) rather than merged into one partition, and the ceiling
@@ -227,6 +251,13 @@ src/
   manually. Large open-plan openings may remain connected, while skewed photos,
   furniture-heavy scans and faint walls need contrast adjustment or manual
   correction.
+- Cloud projects are capped at a 900 KiB safe document size. Oversized plans
+  (typically several imported GLB models) are refused before saving with an
+  explanation; guest saving of the same project still works, and nothing is
+  dropped silently.
+- The editor entry bundle is about 871 kB raw / 273 kB gzip. The editor route
+  and both canvases are split out, but landing, auth and dashboard load
+  eagerly; no bundle-size budget is enforced in CI.
 - Plan export is a static paper-style sheet: no grid, rulers or selection, and
   always the light palette. PNG is capped at 2400 px on the long edge; use SVG
   for print scaling.

@@ -27,6 +27,11 @@ test('detects rooms, seals door gaps and classifies furniture', async ({ page })
 
   expect(result.warnings).toEqual([])
   expect(result.roomsPx).toHaveLength(3)
+  expect(result.roomsPx).toEqual(expect.arrayContaining([
+    expect.objectContaining({ minX: 72, minY: 62, maxX: 419, maxY: 537 }),
+    expect.objectContaining({ minX: 432, minY: 62, maxX: 727, maxY: 299 }),
+    expect.objectContaining({ minX: 432, minY: 312, maxX: 727, maxY: 537 }),
+  ]))
   expect(result.furniturePx.length).toBeGreaterThanOrEqual(1)
   expect(result.threshold).toBeGreaterThan(0)
   expect(result.threshold).toBeLessThan(255)

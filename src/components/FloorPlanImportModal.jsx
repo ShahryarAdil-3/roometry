@@ -30,7 +30,7 @@ import {
   Merge,
 } from 'lucide-react'
 import {
-  analyseFloorPlan,
+  analyseFloorPlanAsync,
   loadImage,
   mergeRoomRects,
   pixelsPerMetreFromPlanWidth,
@@ -38,6 +38,7 @@ import {
   roomsToMetres,
 } from '@utils/floorPlanAnalyser'
 import FloorPlanRoomEditor from '@components/FloorPlanRoomEditor'
+import useDialogFocus from '@/hooks/useDialogFocus'
 
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/bmp']
 const MAX_FILE_SIZE_MB = 20
@@ -232,6 +233,7 @@ function DetectionStep({
               type="number"
               className="fimp-input"
               value={planWidthDraft}
+              disabled={analysing}
               min={1}
               max={200}
               step={0.1}
@@ -317,6 +319,7 @@ function DetectionStep({
           <button
             type="button"
             className={`fimp-measure-btn ${analyserProps.measuring ? 'active' : ''}`}
+            disabled={analysing}
             onClick={() => (analyserProps.measuring
               ? onClearMeasurement()
               : analyserProps.onStartMeasuring?.())}
@@ -349,6 +352,7 @@ function DetectionStep({
               <button
                 type="button"
                 className="fimp-reanalyse-btn"
+                disabled={analysing}
                 onClick={() => {
                   const parsed = Number(measureLengthDraft)
                   if (Number.isFinite(parsed) && parsed > 0) {
@@ -382,7 +386,7 @@ function DetectionStep({
           </div>
         )}
         {imageEl && (
-          <div style={{ opacity: analysing ? 0.3 : 1, width: '100%' }}>
+          <div inert={analysing} style={{ opacity: analysing ? 0.3 : 1, width: '100%' }}>
             <FloorPlanRoomEditor
               image={imageEl}
               rooms={rooms}
@@ -409,7 +413,7 @@ function DetectionStep({
           <button
             type="button"
             className="fimp-tool-btn"
-            disabled={selectedRoomIndex < 0}
+            disabled={analysing || selectedRoomIndex < 0}
             onClick={() => onRemoveRoom(selectedRoomIndex)}
           >
             <Trash2 size={14} />
@@ -418,7 +422,7 @@ function DetectionStep({
           <button
             type="button"
             className="fimp-tool-btn"
-            disabled={selectedRoomIndex < 0 || selectedRoomIndex >= rooms.length - 1}
+            disabled={analysing || selectedRoomIndex < 0 || selectedRoomIndex >= rooms.length - 1}
             onClick={() => onMergeRoom(selectedRoomIndex)}
           >
             <Merge size={14} />
@@ -571,7 +575,20 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
   const [analysisError, setAnalysisError] = useState('')
   const [projectName, setProjectName] = useState('')
   const [isImporting, setIsImporting] = useState(false)
+  const [importError, setImportError] = useState('')
   const analysisRequestRef = useRef(0)
+  const analysisControllerRef = useRef(null)
+
+  const cancelDetection = useCallback(() => {
+    analysisRequestRef.current += 1
+    analysisControllerRef.current?.abort()
+    analysisControllerRef.current = null
+  }, [])
+
+  useEffect(() => {
+    if (!isOpen) setAnalysing(false)
+    return cancelDetection
+  }, [isOpen, cancelDetection])
 
   const [rooms, setRooms] = useState([])
   const [pixelsPerMetre, setPixelsPerMetre] = useState(0)
@@ -597,33 +614,37 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
   }, [])
 
   const runDetection = useCallback(async (image, { planWidth, threshold, filter }) => {
-    const requestId = ++analysisRequestRef.current
+    cancelDetection()
+    const requestId = analysisRequestRef.current
+    const controller = new AbortController()
+    analysisControllerRef.current = controller
     setAnalysing(true)
     setAnalysisError('')
     try {
-      const result = analyseFloorPlan(image, {
+      const result = await analyseFloorPlanAsync(image, {
         assumedPlanWidthM: planWidth,
         threshold,
         detailFilter: filter ?? undefined,
-      })
+      }, { signal: controller.signal })
       if (requestId !== analysisRequestRef.current) return
       applyAnalysis(result, planWidth)
       if (!result.roomsPx.length) {
         setAnalysisError(result.warnings[0] || 'No rooms were detected. Try changing the threshold or scale.')
       }
     } catch (err) {
-      if (requestId !== analysisRequestRef.current) return
+      if (requestId !== analysisRequestRef.current || err.name === 'AbortError') return
       setAnalysisError(err.message || 'Analysis failed. Try a different image or adjust settings.')
-      setAnalysis(null)
-      setRooms([])
     } finally {
-      if (requestId === analysisRequestRef.current) setAnalysing(false)
+      if (requestId === analysisRequestRef.current) {
+        analysisControllerRef.current = null
+        setAnalysing(false)
+      }
     }
-  }, [applyAnalysis])
+  }, [applyAnalysis, cancelDetection])
 
   // Load + analyse when the user reaches step 2.
   useEffect(() => {
-    if (!imageFile || step !== 2) return undefined
+    if (!isOpen || !imageFile || step !== 2 || analysis) return undefined
     let cancelled = false
     setAnalysing(true)
     loadImage(imageFile)
@@ -637,23 +658,31 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
         setAnalysing(false)
         setAnalysisError(err.message || 'Could not read that image.')
       })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      cancelDetection()
+    }
     // Detection only runs on entering step 2; later changes use Re-detect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [imageFile, step])
+  }, [imageFile, step, isOpen])
 
   const commitPlanWidth = (value) => {
     setPlanWidthM(value)
     if (!analysis) return
     const ppm = pixelsPerMetreFromPlanWidth(analysis, value)
     const converted = roomsToMetres(analysis, ppm)
+    const factor = pixelsPerMetre / ppm
     setPixelsPerMetre(ppm)
     setPlanBoundsM(converted.planBoundsM)
-    setRooms((previous) => converted.rooms.map((room, index) => ({
+    setRooms((previous) => previous.map((room) => ({
       ...room,
-      name: previous[index]?.name ?? `Room ${index + 1}`,
+      x: round(room.x * factor),
+      z: round(room.z * factor),
+      width: round(room.width * factor),
+      depth: round(room.depth * factor),
+      ...(room.vertices ? { vertices: room.vertices.map(([x, z]) => [round(x * factor), round(z * factor)]) } : {}),
     })))
-    setSelectedRoomIndex((index) => Math.min(index, converted.rooms.length - 1))
+    setMeasurePoints([])
   }
 
   const reanalyse = ({ planWidthM: width, threshold, detailFilter: filter }) => {
@@ -744,6 +773,8 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
   }
 
   const handleBack = () => {
+    cancelDetection()
+    setAnalysing(false)
     if (step > 1) setStep((stepIndex) => stepIndex - 1)
   }
 
@@ -756,6 +787,7 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
     }))
 
     setIsImporting(true)
+    setImportError('')
     try {
       await onImport({
         name: projectName.trim() || 'Imported Floor Plan',
@@ -766,13 +798,17 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
         pixelsPerMetre,
         furnitureCount,
       })
+    } catch (error) {
+      setImportError(error.message || 'Could not save the imported plan. Your corrections are still here; please try again.')
     } finally {
       setIsImporting(false)
     }
   }
 
   const handleClose = () => {
-    analysisRequestRef.current += 1
+    if (isImporting) return
+    setImportError('')
+    cancelDetection()
     setStep(1)
     setImageFile(null)
     setUploadError('')
@@ -798,6 +834,7 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
     setMeasureLengthM(3)
   }
 
+  const dialogRef = useDialogFocus(isOpen, handleClose)
   if (!isOpen) return null
 
   return (
@@ -816,16 +853,22 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
             exit={{ y: 40, opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="modal-content fimp-modal"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="import-plan-title"
+            aria-busy={isImporting}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
               <div className="fimp-modal-title-row">
                 <ImageIcon size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                <h2 className="modal-title">Import Floor Plan</h2>
+                <h2 id="import-plan-title" className="modal-title">Import Floor Plan</h2>
               </div>
               <div className="fimp-header-right">
                 <StepIndicator current={step} total={3} />
-                <button className="modal-close" onClick={handleClose} aria-label="Close">
+                <button className="modal-close" onClick={handleClose} aria-label="Close import floor plan" disabled={isImporting}>
                   <X size={16} />
                 </button>
               </div>
@@ -843,6 +886,13 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
                   >
                     <UploadStep
                       onFileSelected={(file, err) => {
+                        cancelDetection()
+                        setAnalysing(false)
+                        setAnalysisError('')
+                        setAnalysis(null)
+                        setImageEl(null)
+                        setRooms([])
+                        setImportError('')
                         setImageFile(file)
                         setUploadError(err || '')
                       }}
@@ -920,11 +970,13 @@ export default function FloorPlanImportModal({ isOpen, onClose, onImport }) {
               </AnimatePresence>
             </div>
 
+            {importError && <p className="fimp-error" role="alert">{importError}</p>}
             <div className="modal-actions fimp-footer">
               <button
                 type="button"
                 className="modal-button-secondary fimp-back-btn"
                 onClick={step === 1 ? handleClose : handleBack}
+                disabled={isImporting}
               >
                 {step === 1 ? (
                   'Cancel'

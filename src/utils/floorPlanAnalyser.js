@@ -666,16 +666,21 @@ export function analysePixels(imageData, {
 
 const roundDimension = (value) => Math.round(value * 1000) / 1000
 
-// Analyse an HTMLImageElement. Coordinates are returned in the original image's
-// pixel space, even though detection runs on a downscaled copy.
-export function analyseFloorPlan(image, options = {}) {
+function prepareFloorPlan(image) {
   if (!image?.naturalWidth || !image?.naturalHeight) {
     throw new Error('The image has no readable dimensions.')
   }
 
   const { canvas, context, scale } = scaleToCanvas(image)
-  const imageData = context.getImageData(0, 0, canvas.width, canvas.height)
-  const analysis = analysePixels(imageData, options)
+  return {
+    imageData: context.getImageData(0, 0, canvas.width, canvas.height),
+    widthPx: image.naturalWidth,
+    heightPx: image.naturalHeight,
+    scale,
+  }
+}
+
+function toOriginalCoordinates(analysis, { widthPx, heightPx, scale }) {
   const toOriginal = (rect) => ({
     minX: rect.minX / scale,
     minY: rect.minY / scale,
@@ -685,8 +690,8 @@ export function analyseFloorPlan(image, options = {}) {
   })
 
   return {
-    widthPx: image.naturalWidth,
-    heightPx: image.naturalHeight,
+    widthPx,
+    heightPx,
     scale,
     threshold: analysis.threshold,
     autoThreshold: analysis.autoThreshold,
@@ -701,6 +706,60 @@ export function analyseFloorPlan(image, options = {}) {
     planBoundsPx: analysis.planBounds ? toOriginal(analysis.planBounds) : null,
     warnings: analysis.warnings,
   }
+}
+
+export function analyseFloorPlan(image, options = {}) {
+  const prepared = prepareFloorPlan(image)
+  return toOriginalCoordinates(analysePixels(prepared.imageData, options), prepared)
+}
+
+export function analyseFloorPlanAsync(image, options = {}, { signal } = {}) {
+  return new Promise((resolve, reject) => {
+    let worker
+    let settled = false
+    const finish = (error, result) => {
+      if (settled) return
+      settled = true
+      signal?.removeEventListener('abort', abort)
+      if (worker) {
+        worker.onmessage = null
+        worker.onerror = null
+        worker.onmessageerror = null
+        worker.terminate()
+      }
+      if (error) reject(error)
+      else resolve(result)
+    }
+    const abort = () => finish(new DOMException('Floor plan analysis cancelled.', 'AbortError'))
+    if (signal?.aborted) {
+      abort()
+      return
+    }
+    signal?.addEventListener('abort', abort, { once: true })
+
+    try {
+      const prepared = prepareFloorPlan(image)
+      worker = new Worker(new URL('./floorPlanAnalysis.worker.js', import.meta.url), { type: 'module' })
+      worker.onmessage = ({ data }) => {
+        try {
+          if (data.error) throw new Error(data.error)
+          finish(null, toOriginalCoordinates(data.analysis, prepared))
+        } catch (error) {
+          finish(error)
+        }
+      }
+      worker.onerror = (event) => {
+        event.preventDefault()
+        finish(new Error(event.message || 'Floor plan analysis worker failed. Please try again.'))
+      }
+      worker.onmessageerror = () => finish(new Error('Could not read the floor plan analysis worker result.'))
+      const { imageData } = prepared
+      // Transfer ownership rather than copying the downscaled pixel buffer.
+      worker.postMessage({ imageData, options }, [imageData.data.buffer])
+    } catch (error) {
+      finish(error)
+    }
+  })
 }
 
 export function pixelsPerMetreFromPlanWidth(analysis, planWidthM) {

@@ -1,4 +1,5 @@
-// Preview and download dialog for the 2D plan export.
+import useDialogFocus from '@/hooks/useDialogFocus'
+
 export default function PlanExportModal({
   plan,
   busy,
@@ -7,6 +8,7 @@ export default function PlanExportModal({
   onDownloadSvg,
   onDownloadPng,
 }) {
+  const dialogRef = useDialogFocus(Boolean(plan), () => { if (!busy) onClose() })
   if (!plan) {
     return null
   }
@@ -18,7 +20,7 @@ export default function PlanExportModal({
       aria-modal="true"
       aria-labelledby="plan-export-title"
     >
-      <div className="planner-modal-card plan-export-card">
+      <div className="planner-modal-card plan-export-card" ref={dialogRef} tabIndex={-1}>
         <h3 id="plan-export-title">Export 2D plan</h3>
         <p>
           {plan.roomCount} room{plan.roomCount === 1 ? '' : 's'} · {plan.area.toFixed(1)} m² ·

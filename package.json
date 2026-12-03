@@ -28,6 +28,11 @@
     "three": "^0.183.2",
     "zustand": "^5.0.12"
   },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.13.6"
+    }
+  },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@playwright/test": "^1.65.1",

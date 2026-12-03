@@ -1,331 +1,191 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { motion, useScroll, useTransform, useMotionValue, useSpring } from 'framer-motion'
+import React from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Cuboid, Map, Wand2, Sparkles, Users, LayoutDashboard, MousePointer2 } from 'lucide-react'
+import { ArrowRight, Cuboid, Map, Wand2, Undo2, Download, LayoutDashboard, MousePointer2 } from 'lucide-react'
 import ThemeToggle from '@components/ThemeToggle'
 import './Landing.css'
 
-// Floating particles for background
-const FloatingParticles = () => {
-  const particles = Array.from({ length: 20 })
-
+const PreviewCard = ({ title, description, icon: Icon }) => {
   return (
-    <div className="particles-container">
-      {particles.map((_, i) => (
-        <motion.div
-          key={i}
-          className="particle"
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{
-            opacity: [0.2, 0.4, 0.2],
-            scale: [0.5, 1, 0.5],
-            x: [0, ((i * 47) % 200) - 100, 0],
-            y: [0, ((i * 31) % 200) - 100, 0]
-          }}
-          transition={{
-            duration: 4 + (i % 5),
-            repeat: Infinity,
-            ease: 'easeInOut'
-          }}
-          style={{
-            left: `${(i * 37) % 100}%`,
-            top: `${(i * 53) % 100}%`,
-            animationDelay: `${(i % 10) * 0.2}s`
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-
-// Animated 3D preview card
-const PreviewCard = ({ title, description, icon: Icon, delay = 0 }) => {
-  const [isHovered, setIsHovered] = useState(false)
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ scale: 1.02, y: -5 }}
-      className="preview-card"
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
-    >
+    <div className="preview-card">
       <Link
         to="/register"
         className="preview-card-link"
         aria-label={`Create a free account to try ${title}`}
       >
-        <div className="preview-card-glow" />
         <div className="preview-card-content">
-          <motion.div
-            className="preview-card-icon"
-            animate={{
-              rotate: isHovered ? [0, 5, -5, 0] : 0,
-              scale: isHovered ? 1.1 : 1
-            }}
-            transition={{ duration: 0.3 }}
-          >
-            {React.createElement(Icon, { size: 28 })}
-          </motion.div>
+          <div className="preview-card-icon">
+            {React.createElement(Icon, { size: 28, 'aria-hidden': true })}
+          </div>
           <h3 className="preview-card-title">{title}</h3>
           <p className="preview-card-description">{description}</p>
-          <motion.div
-            className="preview-card-arrow"
-            animate={{ x: isHovered ? 5 : 0 }}
-          >
+          <div className="preview-card-arrow" aria-hidden="true">
             <ArrowRight size={18} />
-          </motion.div>
+          </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   )
 }
 
-// Feature section with scroll animations
 const FeatureSection = ({ children, title, subtitle }) => {
   return (
-    <motion.section
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.8 }}
-      className="feature-section"
-    >
+    <section className="feature-section">
       <div className="feature-header">
-        <motion.p
-          className="feature-subtitle"
-          initial={{ opacity: 0, x: -20 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.1 }}
-        >
-          {subtitle}
-        </motion.p>
-        <motion.h2
-          className="feature-title"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.2 }}
-        >
-          {title}
-        </motion.h2>
+        <p className="feature-subtitle">{subtitle}</p>
+        <h2 className="feature-title">{title}</h2>
       </div>
       {children}
-    </motion.section>
-  )
-}
-
-// Interactive feature card
-const FeatureCard = ({ icon: Icon, title, description, index, delay = 0 }) => {
-  const cardRef = useRef(null)
-  const [isHovered, setIsHovered] = useState(false)
-
-  const mouseX = useMotionValue(0)
-  const mouseY = useMotionValue(0)
-
-  const springX = useSpring(mouseX, { stiffness: 500, damping: 50 })
-  const springY = useSpring(mouseY, { stiffness: 500, damping: 50 })
-
-  const handleMouseMove = (e) => {
-    if (!cardRef.current) return
-    const rect = cardRef.current.getBoundingClientRect()
-    const width = rect.width
-    const height = rect.height
-    const mouseXVal = e.clientX - rect.left - width / 2
-    const mouseYVal = e.clientY - rect.top - height / 2
-    mouseX.set(mouseXVal / width)
-    mouseY.set(mouseYVal / height)
-  }
-
-  return (
-    <motion.div
-      ref={cardRef}
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.6, delay: delay + index * 0.1 }}
-      whileHover={{ scale: 1.03 }}
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
-      onMouseMove={handleMouseMove}
-      className="feature-card"
-      style={{
-        transform: isHovered ?
-          `translate(${springX.get() * 20}px, ${springY.get() * 20}px) scale(1.03)` :
-          'translate(0, 0) scale(1)'
-      }}
-    >
-      <motion.div
-        className="feature-card-icon-wrapper"
-        animate={{
-          background: isHovered ? 'linear-gradient(135deg, #c07a45 0%, #a8632e 100%)' : 'linear-gradient(135deg, #fdf0e6 0%, #fde8d4 100%)',
-          color: isHovered ? '#ffffff' : '#c07a45'
-        }}
-        transition={{ duration: 0.3 }}
-      >
-        {React.createElement(Icon, { size: 24 })}
-      </motion.div>
-      <div className="feature-card-content">
-        <h3 className="feature-card-title">{title}</h3>
-        <p className="feature-card-description">{description}</p>
-      </div>
-    </motion.div>
-  )
-}
-
-// Hero section with animated background
-const HeroSection = () => {
-  const { scrollY } = useScroll()
-  const yPos = useTransform(scrollY, [0, 500], [0, -100])
-
-  return (
-    <section className="hero-section" style={{ y: yPos }}>
-      <FloatingParticles />
-      <div className="hero-gradient-overlay" />
-      <motion.div
-        className="hero-content"
-        initial={{ opacity: 0, y: 50 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <motion.div
-          className="hero-badge"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.1 }}
-        >
-          <Sparkles size={14} />
-          <span>Next-Gen Interior Design</span>
-        </motion.div>
-
-        <motion.h1
-          className="hero-title"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.8 }}
-        >
-          Design Spaces
-          <br />
-          <motion.span
-            className="hero-title-gradient"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4, duration: 0.8 }}
-          >
-            That Feel Real
-          </motion.span>
-        </motion.h1>
-
-        <motion.p
-          className="hero-description"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 0.7 }}
-        >
-          Roometry bridges the gap between 2D planning and 3D experience.
-          Create precise floor plans, then step into your design with accurate scale and dimensions.
-        </motion.p>
-
-        <motion.div
-          className="hero-buttons"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6, duration: 0.7 }}
-        >
-          <Link to="/register" className="hero-button-primary">
-            <span>Start Designing</span>
-            <ArrowRight size={16} />
-          </Link>
-          <Link to="/dashboard" className="hero-button-secondary">
-            <LayoutDashboard size={16} />
-            <span>My Projects</span>
-          </Link>
-        </motion.div>
-
-        <motion.div
-          className="hero-features"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7, duration: 0.7 }}
-        >
-          {['Real-world scale', 'Interactive 3D', 'Collaborative'].map((feature, i) => (
-            <motion.div
-              key={feature}
-              className="hero-feature-item"
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.8 + i * 0.1 }}
-            >
-              <Sparkles size={12} />
-              <span>{feature}</span>
-            </motion.div>
-          ))}
-        </motion.div>
-      </motion.div>
-
-      <motion.div
-        className="hero-visual"
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.3, duration: 0.9 }}
-      >
-        <div className="hero-visual-card">
-          <div className="hero-visual-icon">
-            <Cuboid size={32} />
-          </div>
-          <div className="hero-visual-content">
-            <h3>3D Visualization</h3>
-            <p>Step into your design</p>
-          </div>
-        </div>
-      </motion.div>
     </section>
   )
 }
 
-// Stats section
+const FeatureCard = ({ icon: Icon, title, description }) => {
+  return (
+    <div className="feature-card">
+      <div className="feature-card-icon-wrapper">
+        {React.createElement(Icon, { size: 24, 'aria-hidden': true })}
+      </div>
+      <div className="feature-card-content">
+        <h3 className="feature-card-title">{title}</h3>
+        <p className="feature-card-description">{description}</p>
+      </div>
+    </div>
+  )
+}
+
+// One finite entrance; the plan itself stays still and readable.
+const HeroSection = () => {
+  const reduceMotion = useReducedMotion()
+
+  return (
+    <section className="hero-section" aria-labelledby="landing-hero-title">
+      <motion.div
+        className="hero-content"
+        initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.4 }}
+      >
+        <p className="hero-badge">2D planning · 3D exploration</p>
+        <h1 className="hero-title" id="landing-hero-title">
+          Design Spaces
+          <br />
+          <span className="hero-title-accent">That Feel Real</span>
+        </h1>
+        <p className="hero-description">
+          Draw a floor plan, arrange furniture, and explore your room in 3D
+          — before moving a thing.
+        </p>
+        <div className="hero-buttons">
+          <Link to="/register" className="hero-button-primary">
+            <span>Start Designing</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <Link to="/dashboard" className="hero-button-secondary">
+            <LayoutDashboard size={16} aria-hidden="true" />
+            <span>My Projects</span>
+          </Link>
+        </div>
+        <p className="hero-note">Made for planning on desktop. No installation needed.</p>
+        <div className="hero-features">
+          {['Measured floor plans', 'Interactive 3D', 'SVG / PNG export'].map((feature) => (
+            <span key={feature} className="hero-feature-item">{feature}</span>
+          ))}
+        </div>
+      </motion.div>
+
+      <figure className="hero-visual">
+        <div className="hero-plan-heading">
+          <span>Layout study</span>
+          <span>8 × 6 m</span>
+        </div>
+        <svg
+          className="hero-plan"
+          viewBox="0 0 480 380"
+          role="img"
+          aria-labelledby="landing-plan-title"
+          aria-describedby="landing-plan-description"
+          focusable="false"
+        >
+          <title id="landing-plan-title">Illustrative floor plan with three furnished spaces</title>
+          <desc id="landing-plan-description">
+            An 8 by 6 metre layout study: living and dining space, 4 by 6 metres;
+            bedroom, 4 by 3 metres; and kitchen, 4 by 3 metres.
+            Door swings connect the spaces. This is an illustration, not an app screenshot.
+          </desc>
+          <g className="plan-room-fill">
+            <rect x="64" y="60" width="190" height="285" />
+            <rect x="254" y="60" width="190" height="142.5" />
+            <rect x="254" y="202.5" width="190" height="142.5" />
+          </g>
+          <g className="plan-dimensions">
+            <path d="M64 47V24 M444 47V24 M64 34H192 M316 34H444 M59 39l10-10 M439 39l10-10 M50 60H24 M50 345H24 M34 60V156 M34 246V345 M29 65l10-10 M29 350l10-10" />
+          </g>
+          <g className="plan-labels">
+            <text x="254" y="41">8.0 m</text>
+            <text x="34" y="202" transform="rotate(-90 34 202)">6.0 m</text>
+          </g>
+          <g className="plan-furniture">
+            {/* Living / dining: table, chairs, sofa and coffee table. */}
+            <rect x="132" y="89" width="62" height="63" rx="12" />
+            <path d="M143 89V80H183V89 M143 152V161H183V152 M132 102H123V139H132 M194 102H203V139H194" />
+            <rect x="83" y="188" width="66" height="48" rx="5" />
+            <path d="M91 236V196H141V236 M116 196V227 M83 227H149" />
+            <rect x="169" y="196" width="45" height="32" rx="12" />
+            {/* Bedroom: bed, pillows and bedside tables. */}
+            <rect x="313" y="76" width="100" height="77" rx="3" />
+            <rect x="320" y="83" width="36" height="19" rx="3" />
+            <rect x="370" y="83" width="36" height="19" rx="3" />
+            <path d="M313 111H413 M301 78H285V98H301 M428 78H437V98H428" />
+            {/* Kitchen: counter, sink and hob. */}
+            <path d="M306 214H432V258H409V237H306Z" />
+            <rect x="316" y="219" width="30" height="12" rx="3" />
+            <circle cx="369" cy="223" r="5" />
+            <circle cx="389" cy="223" r="5" />
+          </g>
+          <g className="plan-walls">
+            <path d="M190 345H64V60H444V345H232 M254 60V151 M254 191V232 M254 272V345 M254 202.5H444" />
+          </g>
+          <g className="plan-windows">
+            <path d="M98 60H208 M325 60H404 M64 255V306 M444 276V318" />
+          </g>
+          <g className="plan-doors">
+            <path d="M254 151H294 A40 40 0 0 1 254 191 M254 232H294 A40 40 0 0 1 254 272 M190 345V303 A42 42 0 0 1 232 345" />
+          </g>
+          <g className="plan-labels">
+            <text x="159" y="272">Living / dining</text>
+            <text x="159" y="297" className="plan-measurement">4.0 × 6.0 m</text>
+            <text x="349" y="173">Bedroom</text>
+            <text x="349" y="196" className="plan-measurement">4.0 × 3.0 m</text>
+            <text x="349" y="287">Kitchen</text>
+            <text x="349" y="312" className="plan-measurement">4.0 × 3.0 m</text>
+          </g>
+        </svg>
+        <figcaption>Illustration of a layout idea — not an app screenshot.</figcaption>
+      </figure>
+    </section>
+  )
+}
+
+// A compact summary of the available formats and ways to start.
 const StatsSection = () => {
   const stats = [
-    { number: '100%', label: 'Real Scale' },
-    { number: '2D→3D', label: 'Instant Switch' },
-    { number: 'Free', label: 'No sign-up needed' },
-    { number: 'Open', label: 'Guest mode' },
+    { number: '2D + 3D', label: 'Plan and explore' },
+    { number: 'SVG / PNG', label: '2D plan exports' },
+    { number: 'Guest', label: 'No sign-up needed' },
+    { number: 'Cloud', label: 'Save when signed in' },
   ]
 
   return (
-    <section className="stats-section">
-      <motion.div
-        className="stats-grid"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8 }}
-      >
-        {stats.map((stat, i) => (
-          <motion.div
-            key={stat.label}
-            className="stat-item"
-            initial={{ y: 20, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.1, duration: 0.6 }}
-          >
-            <motion.div
-              className="stat-number"
-              initial={{ scale: 0.5 }}
-              whileInView={{ scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.15, duration: 0.6, type: 'spring', stiffness: 500 }}
-            >
-              {stat.number}
-            </motion.div>
+    <section className="stats-section" aria-label="Ways to plan and save">
+      <div className="stats-grid">
+        {stats.map((stat) => (
+          <div key={stat.label} className="stat-item">
+            <div className="stat-number">{stat.number}</div>
             <p className="stat-label">{stat.label}</p>
-          </motion.div>
+          </div>
         ))}
-      </motion.div>
+      </div>
     </section>
   )
 }
@@ -353,9 +213,9 @@ const WorkflowSection = () => {
     },
     {
       step: '04',
-      title: 'Share & Collaborate',
-      description: 'Invite others to view and collaborate on your designs',
-      icon: Users
+      title: 'Save & Export',
+      description: 'Save your project, then export 2D plans as SVG or PNG files',
+      icon: Download
     }
   ]
 
@@ -364,101 +224,22 @@ const WorkflowSection = () => {
       title="Simple, Powerful Workflow"
       subtitle="From concept to reality"
     >
-      <motion.div
-        className="workflow-grid"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8 }}
-      >
-        {workflowSteps.map((step, i) => {
+      <div className="workflow-grid">
+        {workflowSteps.map((step) => {
           const Icon = step.icon
           return (
-            <motion.div
-              key={step.step}
-              className="workflow-step"
-              initial={{ y: 30, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1, duration: 0.6 }}
-            >
+            <div key={step.step} className="workflow-step">
               <div className="workflow-step-number">{step.step}</div>
               <div className="workflow-step-icon">
-                <Icon size={24} />
+                <Icon size={24} aria-hidden="true" />
               </div>
               <h3 className="workflow-step-title">{step.title}</h3>
               <p className="workflow-step-description">{step.description}</p>
-              {i < workflowSteps.length - 1 && (
-                <motion.div
-                  className="workflow-connector"
-                  initial={{ width: 0 }}
-                  whileInView={{ width: '100%' }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.3 + i * 0.1, duration: 0.5 }}
-                />
-              )}
-            </motion.div>
+            </div>
           )
         })}
-      </motion.div>
+      </div>
     </FeatureSection>
-  )
-}
-
-// Testimonials section
-const TestimonialsSection = () => {
-  const testimonials = [
-    {
-      quote: "Roometry transformed how I design spaces. The real-world scale is incredible!",
-      author: "Sarah, Interior Designer",
-      avatar: 'S'
-    },
-    {
-      quote: "Finally a tool that makes 2D planning and 3D visualization seamless.",
-      author: "Michael, Architect",
-      avatar: 'M'
-    },
-    {
-      quote: "My clients love the immersive walkthroughs. It's like being in the space before it's built.",
-      author: "Emma, Design Studio",
-      avatar: 'E'
-    }
-  ]
-
-  return (
-    <section className="testimonials-section">
-      <FeatureSection
-        title="Loved by Designers"
-        subtitle="What our users say"
-      >
-        <motion.div
-          className="testimonials-grid"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
-        >
-          {testimonials.map((testimonial, i) => (
-            <motion.div
-              key={i}
-              className="testimonial-card"
-              initial={{ y: 30, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1, duration: 0.6 }}
-            >
-              <div className="testimonial-avatar">
-                {testimonial.avatar}
-              </div>
-              <blockquote className="testimonial-quote">
-                "{testimonial.quote}"
-              </blockquote>
-              <cite className="testimonial-author">{testimonial.author}</cite>
-            </motion.div>
-          ))}
-        </motion.div>
-      </FeatureSection>
-    </section>
   )
 }
 
@@ -468,38 +249,13 @@ const FinalCTA = () => {
 
   return (
     <section className="final-cta">
-      <motion.div
-        className="final-cta-content"
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8 }}
-      >
-        <motion.h2
-          className="final-cta-title"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.1 }}
-        >
-          Ready to Design?
-        </motion.h2>
-        <motion.p
-          className="final-cta-description"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.2 }}
-        >
-          Start creating beautiful, accurate interior designs today.
-        </motion.p>
-        <motion.div
-          className="final-cta-buttons"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.3 }}
-        >
+      <div className="final-cta-content">
+        <h2 className="final-cta-title">Ready to Design?</h2>
+        <p className="final-cta-description">
+          Create an account for cloud saving, or try the tools as a guest.
+          Guest projects stay in this browser.
+        </p>
+        <div className="final-cta-buttons">
           <Link to="/register" className="final-cta-button-primary">
             <span>Get Started Free</span>
             <ArrowRight size={16} />
@@ -515,30 +271,19 @@ const FinalCTA = () => {
             <MousePointer2 size={16} />
             <span>Try Demo</span>
           </button>
-        </motion.div>
-      </motion.div>
+        </div>
+        <p className="final-cta-note">Try Demo opens your guest project dashboard. No account required.</p>
+      </div>
     </section>
   )
 }
 
 // Main Landing component
 function Landing() {
-  const [isMounted, setIsMounted] = useState(false)
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setIsMounted(true))
-    return () => window.cancelAnimationFrame(frame)
-  }, [])
-
   return (
-    <div className={`landing-shell ${isMounted ? 'landing-mounted' : ''}`}>
+    <div className="landing-shell">
       {/* Header */}
-      <motion.header
-        className="landing-header"
-        initial={{ y: -100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      >
+      <header className="landing-header">
         <Link to="/" className="landing-logo">
           <span className="landing-logo-icon">
             <Cuboid size={20} />
@@ -546,16 +291,16 @@ function Landing() {
           <span className="landing-logo-text">ROOMETRY</span>
         </Link>
 
-        <div className="landing-nav">
-          <ThemeToggle />
+        <nav className="landing-nav" aria-label="Main navigation">
+          <ThemeToggle showLabel={false} />
           <Link to="/login" className="landing-nav-link">
             Sign In
           </Link>
           <Link to="/register" className="landing-nav-button">
             Get Started
           </Link>
-        </div>
-      </motion.header>
+        </nav>
+      </header>
 
       {/* Hero Section */}
       <HeroSection />
@@ -570,64 +315,55 @@ function Landing() {
             title="2D Floor Planner"
             description="Precision planning with grid snapping and exact measurements"
             icon={Map}
-            delay={0}
           />
           <PreviewCard
             title="3D Visualizer"
             description="Immersive walkthroughs with real-world scale and lighting"
             icon={Wand2}
-            delay={0.1}
           />
           <PreviewCard
             title="Furniture Library"
-            description="Hundreds of realistic 3D models with accurate dimensions"
+            description="Six built-in furniture types, a bundled sample, and your own GLB uploads"
             icon={Cuboid}
-            delay={0.2}
           />
         </div>
       </section>
 
       {/* Features Section */}
       <FeatureSection
-        title="Powerful Features"
-        subtitle="Everything you need"
+        title="Make room for your ideas"
+        subtitle="Tools for your next layout"
       >
         <div className="features-grid">
           <FeatureCard
             icon={Map}
             title="Precise 2D Planning"
-            description="Create floor plans with exact dimensions, grid snapping, and smart alignment tools"
-            index={0}
+            description="Draw rooms with dimensions and grid snapping to work out your layout"
           />
           <FeatureCard
             icon={Cuboid}
-            title="Realistic 3D Models"
-            description="High-quality furniture with accurate real-world dimensions and materials"
-            index={1}
+            title="Furniture That Fits"
+            description="Place, resize, and rotate furniture to explore different arrangements"
           />
           <FeatureCard
             icon={Wand2}
-            title="Immersive 3D View"
-            description="Walk through your design with first-person controls and realistic lighting"
-            index={2}
+            title="Explore in 3D"
+            description="See your plan in 3D and walk through it with first-person controls"
           />
           <FeatureCard
-            icon={Users}
-            title="Collaboration"
-            description="Share designs with clients and team members for feedback and approval"
-            index={3}
+            icon={Undo2}
+            title="Room to Experiment"
+            description="Undo and redo edits during your current session as you try out ideas"
           />
           <FeatureCard
             icon={LayoutDashboard}
-            title="Project Management"
-            description="Organize all your designs in one place with easy access and version control"
-            index={4}
+            title="Your Project Space"
+            description="Guest projects stay in this browser. Sign in to save projects to the cloud."
           />
           <FeatureCard
-            icon={Sparkles}
-            title="Design Export"
-            description="Export high-quality images, videos, and 3D models for presentations"
-            index={5}
+            icon={Download}
+            title="Take Your Plan With You"
+            description="Export your 2D plans as SVG or PNG files for reference outside Roometry"
           />
         </div>
       </FeatureSection>
@@ -635,20 +371,11 @@ function Landing() {
       {/* Workflow Section */}
       <WorkflowSection />
 
-      {/* Testimonials Section */}
-      <TestimonialsSection />
-
       {/* Final CTA */}
       <FinalCTA />
 
       {/* Footer */}
-      <motion.footer
-        className="landing-footer"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.8 }}
-      >
+      <footer className="landing-footer">
         <div className="landing-footer-content">
           <Link to="/" className="landing-footer-logo">
             <Cuboid size={20} />
@@ -667,7 +394,7 @@ function Landing() {
         <div className="landing-footer-bottom">
           <p>© {new Date().getFullYear()} Roometry. All rights reserved.</p>
         </div>
-      </motion.footer>
+      </footer>
     </div>
   )
 }
