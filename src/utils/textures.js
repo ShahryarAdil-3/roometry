@@ -1,12 +1,25 @@
 // High-quality textures and materials for realistic rendering
 
+// Tileable textures from the three.js examples CDN. Every URL must answer with
+// CORS headers (Access-Control-Allow-Origin: *) because the 3D renderer loads
+// them as cross-origin WebGL textures. The previous Unsplash URLs mostly
+// returned 404, so the catalogue below stayed unusable.
+const CDN_TEXTURES = {
+  wood: 'https://threejs.org/examples/textures/hardwood2_diffuse.jpg',
+  brick: 'https://threejs.org/examples/textures/brick_diffuse.jpg',
+  tile: 'https://threejs.org/examples/textures/floors/FloorsCheckerboard_S_Diffuse.jpg',
+  noise: 'https://threejs.org/examples/textures/noise.png',
+  grid: 'https://threejs.org/examples/textures/grid.png',
+  carbon: 'https://threejs.org/examples/textures/carbon/Carbon.png'
+}
+
 // Wood textures
 const woodTextures = {
   oak: {
     color: '#8c6a4f',
     roughness: 0.5,
     metalness: 0.05,
-    textureUrl: 'https://images.unsplash.com/photo-1594025162989-48624572f696?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.wood,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -14,7 +27,7 @@ const woodTextures = {
     color: '#a37d4f',
     roughness: 0.6,
     metalness: 0.03,
-    textureUrl: 'https://images.unsplash.com/photo-1595514521493-a51746734264?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.wood,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -22,7 +35,7 @@ const woodTextures = {
     color: '#4a3a2a',
     roughness: 0.4,
     metalness: 0.08,
-    textureUrl: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.wood,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -30,7 +43,7 @@ const woodTextures = {
     color: '#c4a882',
     roughness: 0.55,
     metalness: 0.04,
-    textureUrl: 'https://images.unsplash.com/photo-1594025162989-48624572f696?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.wood,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -38,7 +51,7 @@ const woodTextures = {
     color: '#6b4a3e',
     roughness: 0.45,
     metalness: 0.06,
-    textureUrl: 'https://images.unsplash.com/photo-1595514521493-a51746734264?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.wood,
     normalMap: true,
     repeat: [2, 2]
   }
@@ -50,7 +63,7 @@ const stoneTextures = {
     color: '#f5f5f5',
     roughness: 0.3,
     metalness: 0.1,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [3, 3]
   },
@@ -58,7 +71,7 @@ const stoneTextures = {
     color: '#5a5a5a',
     roughness: 0.4,
     metalness: 0.05,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [3, 3]
   },
@@ -66,7 +79,7 @@ const stoneTextures = {
     color: '#e8e0d6',
     roughness: 0.6,
     metalness: 0.03,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [3, 3]
   },
@@ -74,7 +87,7 @@ const stoneTextures = {
     color: '#3a3a3a',
     roughness: 0.5,
     metalness: 0.05,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [3, 3]
   }
@@ -94,7 +107,7 @@ const metalTextures = {
     color: '#a0a0a0',
     roughness: 0.3,
     metalness: 0.8,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.carbon,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -130,7 +143,7 @@ const fabricTextures = {
     color: '#4a3a2a',
     roughness: 0.8,
     metalness: 0.02,
-    textureUrl: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -138,7 +151,7 @@ const fabricTextures = {
     color: '#6b4a3e',
     roughness: 0.9,
     metalness: 0.01,
-    textureUrl: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -146,7 +159,7 @@ const fabricTextures = {
     color: '#f5f0e8',
     roughness: 0.95,
     metalness: 0,
-    textureUrl: 'https://images.unsplash.com/photo-1594025162989-48624572f696?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -154,7 +167,7 @@ const fabricTextures = {
     color: '#ffffff',
     roughness: 0.95,
     metalness: 0,
-    textureUrl: 'https://images.unsplash.com/photo-1594025162989-48624572f696?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [2, 2]
   }
@@ -166,7 +179,7 @@ const floorTextures = {
     color: '#6a5a4a',
     roughness: 0.4,
     metalness: 0.05,
-    textureUrl: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.wood,
     normalMap: true,
     repeat: [3, 3]
   },
@@ -174,7 +187,7 @@ const floorTextures = {
     color: '#d8d8d8',
     roughness: 0.3,
     metalness: 0.08,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.tile,
     normalMap: true,
     repeat: [3, 3]
   },
@@ -182,7 +195,7 @@ const floorTextures = {
     color: '#8a7260',
     roughness: 0.95,
     metalness: 0,
-    textureUrl: 'https://images.unsplash.com/photo-1594025162989-48624572f696?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [3, 3]
   },
@@ -190,7 +203,7 @@ const floorTextures = {
     color: '#a8a8a8',
     roughness: 0.7,
     metalness: 0.05,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [3, 3]
   }
@@ -202,7 +215,7 @@ const wallTextures = {
     color: '#ffffff',
     roughness: 0.7,
     metalness: 0.02,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -210,7 +223,7 @@ const wallTextures = {
     color: '#8a4a2a',
     roughness: 0.6,
     metalness: 0.03,
-    textureUrl: 'https://images.unsplash.com/photo-1594025162989-48624572f696?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.brick,
     normalMap: true,
     repeat: [3, 2]
   },
@@ -218,7 +231,7 @@ const wallTextures = {
     color: '#f5f0e8',
     roughness: 0.5,
     metalness: 0.02,
-    textureUrl: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.grid,
     normalMap: true,
     repeat: [2, 2]
   },
@@ -226,7 +239,7 @@ const wallTextures = {
     color: '#f0e8e0',
     roughness: 0.55,
     metalness: 0.03,
-    textureUrl: 'https://images.unsplash.com/photo-1617103994332-953880017a4a?w=256&h=256&fit=crop',
+    textureUrl: CDN_TEXTURES.noise,
     normalMap: true,
     repeat: [2, 2]
   }

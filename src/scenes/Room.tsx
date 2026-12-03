@@ -353,6 +353,8 @@ export default function Room({
                 position={[0, room.height, 0]}
                 rotation={[Math.PI / 2, 0, 0]}
                 color={ceiling.color}
+                textureUrl={ceiling.textureUrl}
+                repeat={[3, 3]}
             />
 
             {walls.north.visible && (

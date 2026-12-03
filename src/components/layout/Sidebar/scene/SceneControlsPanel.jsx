@@ -4,6 +4,22 @@ import ControlSection from '../ControlSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
 import NumberField from '@components/ui/NumberField'
 import { isSupportedTextureUrl } from '@utils/textureUrl'
+import { floorTextures, wallTextures } from '@utils/textures'
+
+// A preset is "current" only when both its texture URL and its base colour
+// match, because several presets share a texture and differ by tint.
+const matchPresetName = (presets, material) =>
+  Object.entries(presets).find(
+    ([, preset]) =>
+      preset.textureUrl === material.textureUrl && preset.color === material.color,
+  )?.[0] ?? ''
+
+const presetMaterialPatch = (preset) => ({
+  color: preset.color,
+  roughness: preset.roughness,
+  metalness: preset.metalness,
+  textureUrl: preset.textureUrl ?? undefined,
+})
 
 const TextureUrlInput = ({ value, onCommit, placeholder, className }) => {
   const [draft, setDraft] = useState(value ?? '')
@@ -75,6 +91,33 @@ export default function SceneControlsPanel({
   setFirstPersonSettings,
   floorPlan,
 }) {
+  const floorPresetName = matchPresetName(floorTextures, floor)
+  const ceilingPresetName = matchPresetName(wallTextures, ceiling)
+  const firstWallPreset = matchPresetName(wallTextures, walls[wallOrder[0]])
+  const wallPresetName = wallOrder.every(
+    (wallKey) => matchPresetName(wallTextures, walls[wallKey]) === firstWallPreset,
+  )
+    ? firstWallPreset
+    : ''
+
+  const applyFloorPreset = (name) => {
+    const preset = floorTextures[name]
+    if (preset) setFloorMaterial(presetMaterialPatch(preset))
+  }
+
+  const applyCeilingPreset = (name) => {
+    const preset = wallTextures[name]
+    if (preset) setCeilingMaterial(presetMaterialPatch(preset))
+  }
+
+  const applyWallPreset = (name) => {
+    const preset = wallTextures[name]
+    if (!preset) return
+    for (const wallKey of wallOrder) {
+      setWall(wallKey, presetMaterialPatch(preset))
+    }
+  }
+
   return (
     <>
       <ControlSection
@@ -191,6 +234,16 @@ export default function SceneControlsPanel({
         </label>
 
         <label>
+          Floor Preset
+          <select value={floorPresetName} onChange={(e) => applyFloorPreset(e.target.value)}>
+            <option value="">Custom / none</option>
+            {Object.keys(floorTextures).map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+
+        <label>
           Floor Roughness ({floor.roughness.toFixed(2)})
           <input
             type="range"
@@ -257,8 +310,27 @@ export default function SceneControlsPanel({
           />
         </label>
 
+        <label>
+          Ceiling Preset
+          <select value={ceilingPresetName} onChange={(e) => applyCeilingPreset(e.target.value)}>
+            <option value="">Custom / none</option>
+            {Object.keys(wallTextures).map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+
         <div className="control-group no-margin">
           <p className="subtle-note">Walls</p>
+          <label>
+            Wall Preset (all walls)
+            <select value={wallPresetName} onChange={(e) => applyWallPreset(e.target.value)}>
+              <option value="">Custom / mixed</option>
+              {Object.keys(wallTextures).map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+            </select>
+          </label>
           {wallOrder.map((wallKey) => (
             <div key={wallKey} className="wall-row">
               <span>{wallKey}</span>

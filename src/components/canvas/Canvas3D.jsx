@@ -86,6 +86,19 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     () => [-sceneRoom.x - sceneRoom.width / 2, 0, -sceneRoom.z - sceneRoom.depth / 2],
     [sceneRoom.x, sceneRoom.width, sceneRoom.z, sceneRoom.depth],
   )
+  // R3F reports `event.point` in world space. The active room's local origin
+  // sits at sceneOffset + the room centre that Room adds; normally that is
+  // exactly [0, 0], but deriving it keeps the conversion correct if either
+  // translation changes. Subtracting sceneOffset alone double-counted the room
+  // centre, so furniture landed away from the cursor whenever the selected
+  // room was not centred on the canvas.
+  const activeRoomOrigin = useMemo(
+    () => [
+      sceneOffset[0] + sceneRoom.x + sceneRoom.width / 2,
+      sceneOffset[2] + sceneRoom.z + sceneRoom.depth / 2,
+    ],
+    [sceneOffset, sceneRoom.x, sceneRoom.width, sceneRoom.z, sceneRoom.depth],
+  )
   const focusCenterX = sceneRoom.x + sceneRoom.width / 2
   const focusCenterZ = sceneRoom.z + sceneRoom.depth / 2
   const planRadius = sceneRooms.reduce((max, item) => {
@@ -342,8 +355,8 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       }
 
       const next = clampPlacementPoint({
-        x: event.point.x - sceneOffset[0],
-        z: event.point.z - sceneOffset[2],
+        x: event.point.x - activeRoomOrigin[0],
+        z: event.point.z - activeRoomOrigin[1],
       })
       if (next) {
         setGhostPosition(next.position)
@@ -351,7 +364,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         setGhostBlocked(isFurnitureColliding(next.position, placementTemplate.scale, movingFurnitureId))
       }
     },
-    [clampPlacementPoint, ghostPosition, isFurnitureColliding, movingFurnitureId, placementTemplate, sceneOffset],
+    [activeRoomOrigin, clampPlacementPoint, ghostPosition, isFurnitureColliding, movingFurnitureId, placementTemplate],
   )
 
   const handleFloorPointerDown = useCallback(
