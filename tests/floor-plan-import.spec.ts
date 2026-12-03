@@ -42,4 +42,13 @@ test('imports a door-separated image as three editable rooms', async ({ page }) 
     expect(room.x + room.width).toBeLessThanOrEqual(canvas.width / 2)
     expect(room.z + room.depth).toBeLessThanOrEqual(canvas.depth / 2)
   }
+
+  // The imported plan is centred on its own bounding box, not on the raw image
+  // width (the old importer drifted by half the image margin).
+  const minX = Math.min(...rooms.map((room) => room.x))
+  const maxX = Math.max(...rooms.map((room) => room.x + room.width))
+  const minZ = Math.min(...rooms.map((room) => room.z))
+  const maxZ = Math.max(...rooms.map((room) => room.z + room.depth))
+  expect(Math.abs((minX + maxX) / 2)).toBeLessThan(0.3)
+  expect(Math.abs((minZ + maxZ) / 2)).toBeLessThan(0.3)
 })

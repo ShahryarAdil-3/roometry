@@ -879,19 +879,42 @@ function Dashboard() {
     }
   }
 
-  const handleImportProject = async ({ name, rooms, canvasWidthM, canvasDepthM, pixelsPerMetre }) => {
+  const handleImportProject = async ({ name, rooms, planBoundsM, canvasWidthM, pixelsPerMetre }) => {
     setDashboardError('')
     const projectRoomId = `room_${Date.now()}`
     const projectName = (name || '').trim() || `Imported Plan ${new Date().toLocaleDateString()}`
+
+    // Centre the plan on the bounding box of the *detected plan*, not on the
+    // raw image width. The importer returns room rectangles in image
+    // coordinates; subtracting the plan centre puts the plan at the origin and
+    // removes the constant drift older versions had.
+    const bounds = planBoundsM ?? rooms.reduce(
+      (box, room) => ({
+        minX: Math.min(box.minX, room.x),
+        minZ: Math.min(box.minZ, room.z),
+        maxX: Math.max(box.maxX, room.x + room.width),
+        maxZ: Math.max(box.maxZ, room.z + room.depth),
+      }),
+      { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity },
+    )
+    const hasBounds = planBoundsM
+      ? Number.isFinite(planBoundsM.width) && planBoundsM.width > 0
+      : Number.isFinite(bounds.minX)
+    const planWidth = hasBounds ? (planBoundsM ? planBoundsM.width : bounds.maxX - bounds.minX) : 1
+    const planDepth = hasBounds ? (planBoundsM ? planBoundsM.depth : bounds.maxZ - bounds.minZ) : 1
+    const centreX = hasBounds
+      ? (planBoundsM ? planBoundsM.x + planBoundsM.width / 2 : bounds.minX + planWidth / 2)
+      : 0
+    const centreZ = hasBounds
+      ? (planBoundsM ? planBoundsM.z + planBoundsM.depth / 2 : bounds.minZ + planDepth / 2)
+      : 0
     const margin = 1
-    const sourceWidth = Math.max(1, Number(canvasWidthM) || 1)
-    const sourceDepth = Math.max(1, Number(canvasDepthM) || 1)
 
     const floorPlanRooms = rooms.map((room, index) => ({
       id: `${projectRoomId}_r${index}`,
       name: room.name || `Room ${index + 1}`,
-      x: room.x - sourceWidth / 2,
-      z: room.z - sourceDepth / 2,
+      x: Math.round((room.x - centreX) * 100) / 100,
+      z: Math.round((room.z - centreZ) * 100) / 100,
       width: room.width,
       depth: room.depth,
       height: room.height ?? 2.7,
@@ -902,9 +925,9 @@ function Dashboard() {
       notes: '',
     }))
 
-    const canvasWidth = Math.max(Math.ceil(sourceWidth + margin * 2), 10)
-    const canvasDepth = Math.max(Math.ceil(sourceDepth + margin * 2), 8)
-    const ppm = Math.min(140, Math.max(16, Math.round(pixelsPerMetre)))
+    const canvasWidth = Math.max(Math.ceil(planWidth + margin * 2), 10)
+    const canvasDepth = Math.max(Math.ceil(planDepth + margin * 2), 8)
+    const ppm = Math.min(140, Math.max(16, Math.round(Number(pixelsPerMetre) || canvasWidthM || 36)))
 
     const newRoom = {
       id: projectRoomId,
