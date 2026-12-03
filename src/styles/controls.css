@@ -555,6 +555,72 @@
   margin-bottom: 7px !important;
 }
 
+/* ── Design metrics ──────────────────────────────────────────────────────── */
+.metrics-rate-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.metrics-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics-table th,
+.metrics-table td {
+  padding: 5px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.metrics-table th:first-child,
+.metrics-table td:first-child {
+  text-align: left;
+}
+
+.metrics-table thead th {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.metrics-table tbody th {
+  max-width: 96px;
+  overflow: hidden;
+  color: var(--page-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metrics-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: var(--control-radius);
+  border: 1px dashed var(--surface-border);
+  background: var(--surface-soft-bg);
+}
+
+.metrics-total span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.metrics-total strong {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Sunlight study ──────────────────────────────────────────────────────── */
 .sun-study-body {
   margin-top: 8px;

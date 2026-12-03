@@ -36,10 +36,10 @@ Playwright starts Vite automatically and checks the auth redirect, desktop-width
 notice (and its way back to the dashboard), guest create/save/reload flow, v6→v9
 scene migrations, room metadata and snapping, undo/redo coalescing,
 duplicate-room placement, shortcut help, autosave, door/window rendering and
-persistence in the 2D plan, live area/perimeter text, the SVG/PNG plan export
-downloads, 3D wall openings and window glazing, live 2D/3D canvases at a
-1440 px viewport, landing/auth/dashboard navigation, dashboard rename
-persistence and dark-theme backgrounds.
+persistence in the 2D plan, live area/perimeter text, live design metrics, the
+SVG/PNG plan export downloads, 3D wall openings and window glazing, live 2D/3D
+canvases at a 1440 px viewport, landing/auth/dashboard navigation, dashboard
+rename persistence and dark-theme backgrounds.
 
 ### Firebase configuration
 
@@ -121,6 +121,11 @@ Check the currently deployed rules first — older `rooms` documents without a
   shadows sweep across the model, and **Animate the sunlight sweep** moves the
   sun through the day. The settings (off by default) persist with the scene but
   stay outside undo history.
+- **Design metrics** — the sidebar shows each room's floor area, wall length
+  and a study cost estimate (floor rate per m² plus wall rate per metre, both
+  editable along with the currency). Figures are measured from the real room
+  outlines and update live from the store as rooms are resized, moved or
+  renamed. Rates are saved with the project but stay outside undo history.
 - **Editing conveniences** — Undo/Redo cover document edits within the current
   session (50 steps, with quick drags and typing bursts grouped into one step).
   Dragging a room into a neighbour never blocks with a dialog: the room slides
@@ -148,7 +153,7 @@ src/
   scenes/Room.tsx         the 3D room, walls, doors and furniture renderer
   firebase/               Firebase init and Firestore project helpers
   utils/                  floor-plan image analysis, texture URL validation,
-                          sun-position maths, helpers
+                          sun-position and design-metric maths, helpers
 ```
 
 ## Notable behaviour
@@ -157,9 +162,9 @@ src/
   room geometry. The 3D view centres on the selected room through the
   `useActiveRoom` selector and renders the remaining rooms around it, so there
   is no mirrored room copy that can drift out of sync. Persisted scene state
-  migrates to version 9: v8 rooms gain a
-  `windows` list, v7 rooms also gain `type`, `color` and `notes` defaults, the
-  obsolete `room` field is discarded, and saved geometry is preserved. Undo
+  migrates to version 12: older rooms gain their `type`, `color`, `notes` and
+  `windows` defaults, v10 rectangles gain vertex outlines, the obsolete `room`
+  field is discarded, and saved geometry is preserved. Undo
   history, the dirty revision counters and in-progress drags are intentionally
   session-only and are not persisted.
 - **2D plan layering.** An SVG layer draws room fills, door swings and window
@@ -225,6 +230,9 @@ src/
 - Plan export is a static paper-style sheet: no grid, rulers or selection, and
   always the light palette. PNG is capped at 2400 px on the long edge; use SVG
   for print scaling.
+- Design metrics are a deliberately simple two-rate study estimate (floor area
+  and wall perimeter); they are not a bill of quantities and exclude labour,
+  openings and furniture.
 - Undo history is capped at 50 steps and cleared on reload or project switch;
   it is not shared between tabs.
 - `npm run build` transpiles TypeScript but does not type-check it; run

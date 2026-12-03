@@ -18,6 +18,7 @@ import {
   type Point2D,
 } from '../utils/roomGeometry'
 import { DEFAULT_SUNLIGHT, parseDateParts } from '../utils/sunPosition'
+import { DEFAULT_DESIGN_METRICS } from '../utils/designMetrics'
 
 export type { RoomType }
 
@@ -145,6 +146,15 @@ export interface SunlightSettings {
   animate: boolean
 }
 
+export interface DesignMetricsSettings {
+  /** Display prefix: a symbol (£, €) or a short code (USD). */
+  currency: string
+  /** Cost per square metre of floor. */
+  floorRate: number
+  /** Cost per metre of wall run. */
+  wallRate: number
+}
+
 interface SceneData {
   walls: Record<WallKey, WallState>
   floor: MaterialState
@@ -156,6 +166,7 @@ interface SceneData {
   cameraPresets: Record<CameraMode, CameraPreset>
   firstPerson: FirstPersonSettings
   sunlight: SunlightSettings
+  designMetrics: DesignMetricsSettings
   floorPlan: {
     rooms: FloorPlanRoom[]
     selectedRoomId: string | null
@@ -219,6 +230,7 @@ interface SceneActions {
   setCameraMode: (mode: CameraMode) => void
   setFirstPersonSettings: (patch: Partial<FirstPersonSettings>) => void
   setSunlight: (patch: Partial<SunlightSettings>) => void
+  setDesignMetrics: (patch: Partial<DesignMetricsSettings>) => void
   setUiMode: (mode: UiMode) => void
   setCanvasSettings: (patch: Partial<FloorPlanCanvas>) => void
   setSnapSettings: (patch: { enabled?: boolean; step?: number }) => void
@@ -319,6 +331,33 @@ export const sanitizeSunlight = (
     animate: Boolean(value?.animate),
   }
 }
+
+const roundRate = (value: number) => Math.round(value * 100) / 100
+
+export const sanitizeDesignMetrics = (
+  value?: Partial<DesignMetricsSettings> | null,
+): DesignMetricsSettings => ({
+  currency:
+    typeof value?.currency === 'string' && value.currency.trim()
+      ? value.currency.trim().slice(0, 4)
+      : DEFAULT_DESIGN_METRICS.currency,
+  floorRate: roundRate(
+    clampFinite(
+      typeof value?.floorRate === 'number' ? value.floorRate : DEFAULT_DESIGN_METRICS.floorRate,
+      DEFAULT_DESIGN_METRICS.floorRate,
+      0,
+      100_000,
+    ),
+  ),
+  wallRate: roundRate(
+    clampFinite(
+      typeof value?.wallRate === 'number' ? value.wallRate : DEFAULT_DESIGN_METRICS.wallRate,
+      DEFAULT_DESIGN_METRICS.wallRate,
+      0,
+      100_000,
+    ),
+  ),
+})
 
 const roundGeometry = (value: number) => Number(value.toFixed(4))
 
@@ -700,6 +739,7 @@ const createInitialSceneData = (): SceneData => ({
     crouchHeight: 1.2,
   },
   sunlight: sanitizeSunlight(DEFAULT_SUNLIGHT),
+  designMetrics: sanitizeDesignMetrics(DEFAULT_DESIGN_METRICS),
   floorPlan: {
     rooms: [],
     selectedRoomId: null,
@@ -896,6 +936,21 @@ const createInitialState = (
       }
 
       return { sunlight: next }
+    }),
+
+  // Estimate settings are a view preference, not document content: no undo.
+  setDesignMetrics: (patch) =>
+    set((state) => {
+      const next = sanitizeDesignMetrics({ ...state.designMetrics, ...patch })
+      if (
+        next.currency === state.designMetrics.currency &&
+        next.floorRate === state.designMetrics.floorRate &&
+        next.wallRate === state.designMetrics.wallRate
+      ) {
+        return state
+      }
+
+      return { designMetrics: next }
     }),
 
   setUiMode: (mode) =>
@@ -1661,6 +1716,7 @@ export const useSceneStore = create<SceneState>()(
       cameraMode: state.cameraMode,
       firstPerson: state.firstPerson,
       sunlight: state.sunlight,
+      designMetrics: state.designMetrics,
       // Explicit pick: persist only fields the current schema defines, so
       // legacy keys can never be written back by a save triggered during
       // hydration.
@@ -1709,6 +1765,9 @@ export const useSceneStore = create<SceneState>()(
         importedModels,
         sunlight: sanitizeSunlight(
           (persisted as Partial<SceneState>).sunlight ?? currentState.sunlight,
+        ),
+        designMetrics: sanitizeDesignMetrics(
+          (persisted as Partial<SceneState>).designMetrics ?? currentState.designMetrics,
         ),
         history: currentState.history,
         documentRevision: currentState.documentRevision,
@@ -1774,6 +1833,7 @@ export const useSceneStore = create<SceneState>()(
         ...state,
         furniture: migratedFurniture,
         sunlight: sanitizeSunlight(state?.sunlight),
+        designMetrics: sanitizeDesignMetrics(state?.designMetrics),
         importedModels: Array.isArray(state?.importedModels)
           ? state.importedModels.filter(
               (model): model is ImportedModel =>

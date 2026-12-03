@@ -1,6 +1,7 @@
 // Scene tab controls for the sidebar.
 import { useRef, useState } from 'react'
 import ControlSection from '../ControlSection'
+import DesignMetricsSection from '../DesignMetricsSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
 import NumberField from '@components/ui/NumberField'
 import { useSceneStore } from '@store/useSceneStore'
@@ -396,6 +397,8 @@ export default function SceneControlsPanel({
       </ControlSection>
 
       <SunlightSection />
+
+      <DesignMetricsSection />
 
       <ControlSection title="Materials" icon="materials" hint="Quickly recolor room surfaces.">
         <label>

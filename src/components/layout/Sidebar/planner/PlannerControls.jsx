@@ -1,5 +1,6 @@
 // Planner tab controls for the sidebar.
 import ControlSection from '../ControlSection'
+import DesignMetricsSection from '../DesignMetricsSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
 import NumberField from '@components/ui/NumberField'
 import { getRoomPolygon } from '@store/useSceneStore'
@@ -726,6 +727,8 @@ export default function PlannerControls({
           </ul>
         </ControlSection>
       )}
+
+      <DesignMetricsSection />
     </>
   )
 }

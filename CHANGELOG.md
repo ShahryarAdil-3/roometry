@@ -1,5 +1,40 @@
 # Changelog
 
+## M12 — design metrics: live area, wall length and cost estimate (2026-12-03)
+
+### Added: per-room metrics from real outlines
+- `utils/designMetrics.js` measures each room exactly as drawn: floor area and
+  wall length come from the polygon utilities, so L-shaped and other custom
+  outlines are counted correctly rather than as bounding boxes. A room's cost
+  is `area × floor rate + wall length × wall rate`; `sumRoomMetrics` rolls the
+  rooms up, and `formatMoney` keeps thousands separators while attaching short
+  symbols directly ("£9,270") and longer codes with a space ("USD 9,270").
+- The scene store gains `designMetrics` (`currency`, `floorRate`, `wallRate`)
+  with clamped, rounded sanitising (rates 0–100,000, rounded to 2 decimals;
+  currency trimmed to 4 characters). It persists in schema v12, defaults to
+  £120/m² and £85/m, and `setDesignMetrics` never records undo history because
+  rates are a view preference, not document content.
+
+### Added: Design metrics sidebar section
+- A new **Design metrics** section appears in both Planner and Visual Tools:
+  floor and wall rate fields, a currency field, and a per-room table of name,
+  area, wall length and estimate, followed by a total row with the summed area,
+  wall length and cost. It recomputes on every store change, so it updates live
+  as rooms are resized, moved, renamed or duplicated. With no rooms it shows a
+  short empty-state note instead of an empty table.
+- The section uses tabular figures for the number columns and reuses the
+  existing surface, border and primary tokens, so it matches the sidebar in
+  light and dark themes.
+
+### Verification
+- New Playwright tests check the metrics maths for rectangles and L-shapes
+  (area, perimeter, cost, free rates, money formatting), store clamping and
+  persistence outside undo history, and an end-to-end pass that opens the
+  section, reads the per-room row and total, changes the floor rate and
+  currency, widens the room and watches every figure update. `npm run lint`,
+  `npm run typecheck` and `npm run build` are clean; the full suite passes
+  47/47. The section was checked in light and dark themes.
+
 ## M11 — sunlight study: solar position, sun-driven shadows, time sweep (2026-12-03)
 
 ### Added: sun placement from date, time and latitude
