@@ -1,4 +1,10 @@
 // Floor map math helpers.
+import {
+  getPolygonArea,
+  getPolygonPerimeter,
+  normalizePolygon,
+  rectPolygon,
+} from './roomGeometry'
 
 const RULER_STEPS = [0.5, 1, 2, 5, 10, 20, 50, 100]
 
@@ -20,10 +26,18 @@ export const roundToStep = (value, step) => {
   return Math.round(value / step) * step
 }
 
-export const getRoomMetrics = (room) => ({
-  area: room.width * room.depth,
-  perimeter: 2 * (room.width + room.depth),
-})
+export const getRoomMetrics = (room) => {
+  const vertices = Array.isArray(room.vertices) ? normalizePolygon(room.vertices) : []
+  const polygon =
+    vertices.length >= 3
+      ? vertices
+      : rectPolygon(room.x ?? 0, room.z ?? 0, room.width ?? 0, room.depth ?? 0)
+
+  return {
+    area: getPolygonArea(polygon),
+    perimeter: getPolygonPerimeter(polygon),
+  }
+}
 
 export const pickRulerStep = (scale) => {
   const targetPx = 80
