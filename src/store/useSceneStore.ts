@@ -17,6 +17,7 @@ import {
   translatePolygon,
   type Point2D,
 } from '../utils/roomGeometry'
+import { DEFAULT_SUNLIGHT, parseDateParts } from '../utils/sunPosition'
 
 export type { RoomType }
 
@@ -133,6 +134,17 @@ export interface FirstPersonSettings {
   crouchHeight: number
 }
 
+export interface SunlightSettings {
+  enabled: boolean
+  /** Degrees north positive, -90..90. */
+  latitude: number
+  /** YYYY-MM-DD. */
+  date: string
+  /** Minutes after local solar midnight, 0..1439. */
+  timeMinutes: number
+  animate: boolean
+}
+
 interface SceneData {
   walls: Record<WallKey, WallState>
   floor: MaterialState
@@ -143,6 +155,7 @@ interface SceneData {
   cameraMode: CameraMode
   cameraPresets: Record<CameraMode, CameraPreset>
   firstPerson: FirstPersonSettings
+  sunlight: SunlightSettings
   floorPlan: {
     rooms: FloorPlanRoom[]
     selectedRoomId: string | null
@@ -205,6 +218,7 @@ interface SceneActions {
   setFurniturePlacement: (placement: FurniturePlacement | null) => void
   setCameraMode: (mode: CameraMode) => void
   setFirstPersonSettings: (patch: Partial<FirstPersonSettings>) => void
+  setSunlight: (patch: Partial<SunlightSettings>) => void
   setUiMode: (mode: UiMode) => void
   setCanvasSettings: (patch: Partial<FloorPlanCanvas>) => void
   setSnapSettings: (patch: { enabled?: boolean; step?: number }) => void
@@ -288,6 +302,23 @@ const effectiveSnapStep = (state: Pick<SceneState, 'floorPlan'>) =>
     : MIN_SNAP_STEP
 // Kept only for migrating old saved geometry, which was stored on whole metres.
 const legacySnapToMeter = (value: number) => Math.round(value)
+
+export const sanitizeSunlight = (
+  value?: Partial<SunlightSettings> | null,
+): SunlightSettings => {
+  const latitude =
+    typeof value?.latitude === 'number' ? value.latitude : DEFAULT_SUNLIGHT.latitude
+  const timeMinutes =
+    typeof value?.timeMinutes === 'number' ? value.timeMinutes : DEFAULT_SUNLIGHT.timeMinutes
+
+  return {
+    enabled: Boolean(value?.enabled),
+    latitude: clampFinite(latitude, DEFAULT_SUNLIGHT.latitude, -90, 90),
+    date: parseDateParts(value?.date) ? (value?.date as string) : DEFAULT_SUNLIGHT.date,
+    timeMinutes: Math.round(clampFinite(timeMinutes, DEFAULT_SUNLIGHT.timeMinutes, 0, 1439)),
+    animate: Boolean(value?.animate),
+  }
+}
 
 const roundGeometry = (value: number) => Number(value.toFixed(4))
 
@@ -668,6 +699,7 @@ const createInitialSceneData = (): SceneData => ({
     headBobFrequency: 9,
     crouchHeight: 1.2,
   },
+  sunlight: sanitizeSunlight(DEFAULT_SUNLIGHT),
   floorPlan: {
     rooms: [],
     selectedRoomId: null,
@@ -846,6 +878,24 @@ const createInitialState = (
       }
 
       return { firstPerson: next }
+    }),
+
+  // Sunlight is a study view, not document content: it must not consume
+  // undo steps, and animation writes here many times per second.
+  setSunlight: (patch) =>
+    set((state) => {
+      const next = sanitizeSunlight({ ...state.sunlight, ...patch })
+      if (
+        next.enabled === state.sunlight.enabled &&
+        next.latitude === state.sunlight.latitude &&
+        next.date === state.sunlight.date &&
+        next.timeMinutes === state.sunlight.timeMinutes &&
+        next.animate === state.sunlight.animate
+      ) {
+        return state
+      }
+
+      return { sunlight: next }
     }),
 
   setUiMode: (mode) =>
@@ -1600,7 +1650,7 @@ const createInitialState = (
 export const useSceneStore = create<SceneState>()(
   persist((set, get) => createInitialState(set, get), {
     name: 'roometry-scene',
-    version: 11,
+    version: 12,
     storage: createJSONStorage(() => localStorage),
     partialize: (state) => ({
       walls: state.walls,
@@ -1610,6 +1660,7 @@ export const useSceneStore = create<SceneState>()(
       importedModels: state.importedModels,
       cameraMode: state.cameraMode,
       firstPerson: state.firstPerson,
+      sunlight: state.sunlight,
       // Explicit pick: persist only fields the current schema defines, so
       // legacy keys can never be written back by a save triggered during
       // hydration.
@@ -1656,6 +1707,9 @@ export const useSceneStore = create<SceneState>()(
         ...currentState,
         ...(persisted as Partial<SceneState>),
         importedModels,
+        sunlight: sanitizeSunlight(
+          (persisted as Partial<SceneState>).sunlight ?? currentState.sunlight,
+        ),
         history: currentState.history,
         documentRevision: currentState.documentRevision,
         lastSavedRevision: currentState.lastSavedRevision,
@@ -1719,6 +1773,7 @@ export const useSceneStore = create<SceneState>()(
         ...createInitialSceneData(),
         ...state,
         furniture: migratedFurniture,
+        sunlight: sanitizeSunlight(state?.sunlight),
         importedModels: Array.isArray(state?.importedModels)
           ? state.importedModels.filter(
               (model): model is ImportedModel =>

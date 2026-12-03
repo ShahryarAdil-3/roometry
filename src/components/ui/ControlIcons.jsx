@@ -257,6 +257,20 @@ export function ControlIcon({ name, size = 16, className = '' }) {
             <line x1="8" y1="10.5" x2="13" y2="10.5" {...stroke} />
           </>
         )
+      case 'sun':
+        return (
+          <>
+            <circle cx="12" cy="12" r="4" {...stroke} />
+            <line x1="12" y1="2.5" x2="12" y2="5" {...stroke} />
+            <line x1="12" y1="19" x2="12" y2="21.5" {...stroke} />
+            <line x1="2.5" y1="12" x2="5" y2="12" {...stroke} />
+            <line x1="19" y1="12" x2="21.5" y2="12" {...stroke} />
+            <line x1="5.3" y1="5.3" x2="7" y2="7" {...stroke} />
+            <line x1="17" y1="17" x2="18.7" y2="18.7" {...stroke} />
+            <line x1="5.3" y1="18.7" x2="7" y2="17" {...stroke} />
+            <line x1="17" y1="7" x2="18.7" y2="5.3" {...stroke} />
+          </>
+        )
       case 'export':
         return (
           <>

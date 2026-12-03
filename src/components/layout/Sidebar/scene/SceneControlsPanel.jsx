@@ -16,6 +16,7 @@ import {
 } from '@utils/glbModels'
 import { isSupportedTextureUrl } from '@utils/textureUrl'
 import { floorTextures, wallTextures } from '@utils/textures'
+import { describeSun, formatClock, getSunPosition } from '@utils/sunPosition'
 
 // A preset is "current" only when both its texture URL and its base colour
 // match, because several presets share a texture and differ by tint.
@@ -31,6 +32,93 @@ const presetMaterialPatch = (preset) => ({
   metalness: preset.metalness,
   textureUrl: preset.textureUrl ?? undefined,
 })
+
+function SunlightSection() {
+  const sunlight = useSceneStore((state) => state.sunlight)
+  const setSunlight = useSceneStore((state) => state.setSunlight)
+  const sun = getSunPosition(sunlight)
+  const latitudeLabel = `${Math.abs(sunlight.latitude).toFixed(1)}° ${sunlight.latitude >= 0 ? 'N' : 'S'}`
+
+  return (
+    <ControlSection
+      title="Sunlight study"
+      icon="sun"
+      hint="Place the sun for a real date and latitude. The 3D view swaps the studio light for sun-driven shadows."
+    >
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={sunlight.enabled}
+          onChange={(event) =>
+            setSunlight({
+              enabled: event.target.checked,
+              animate: event.target.checked ? sunlight.animate : false,
+            })
+          }
+        />
+        Enable sunlight study
+      </label>
+
+      {sunlight.enabled && (
+        <div className="sun-study-body">
+          <label>
+            Date
+            <input
+              type="date"
+              value={sunlight.date}
+              min="2000-01-01"
+              max="2099-12-31"
+              onChange={(event) => {
+                if (event.target.value) {
+                  setSunlight({ date: event.target.value })
+                }
+              }}
+            />
+          </label>
+
+          <label>
+            Time ({formatClock(sunlight.timeMinutes)})
+            <input
+              type="range"
+              className="sun-time-slider"
+              min="0"
+              max="1439"
+              step="5"
+              value={sunlight.timeMinutes}
+              onChange={(event) => setSunlight({ timeMinutes: Number(event.target.value) })}
+            />
+          </label>
+
+          <label>
+            Latitude ({latitudeLabel})
+            <input
+              type="range"
+              className="sun-latitude-slider"
+              min="-66"
+              max="66"
+              step="0.5"
+              value={Math.min(66, Math.max(-66, sunlight.latitude))}
+              onChange={(event) => setSunlight({ latitude: Number(event.target.value) })}
+            />
+          </label>
+
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={sunlight.animate}
+              onChange={(event) => setSunlight({ animate: event.target.checked })}
+            />
+            Animate the sunlight sweep
+          </label>
+
+          <p className="sun-readout subtle-note" role="status">
+            {describeSun(sun)}
+          </p>
+        </div>
+      )}
+    </ControlSection>
+  )
+}
 
 const TextureUrlInput = ({ value, onCommit, placeholder, className }) => {
   const [draft, setDraft] = useState(value ?? '')
@@ -306,6 +394,8 @@ export default function SceneControlsPanel({
           </div>
         )}
       </ControlSection>
+
+      <SunlightSection />
 
       <ControlSection title="Materials" icon="materials" hint="Quickly recolor room surfaces.">
         <label>

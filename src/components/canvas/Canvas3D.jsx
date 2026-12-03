@@ -12,8 +12,10 @@ import {
   isAxisAlignedRectangle,
   translatePolygon,
 } from '@utils/roomGeometry'
+import { getSunPosition } from '@utils/sunPosition'
 import CameraSync from './3d/CameraSync'
 import FirstPersonController from './3d/FirstPersonController'
+import SunLight from './3d/SunLight'
 
 const FALLBACK_ROOM = {
   id: 'default-room',
@@ -39,6 +41,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
   const furniturePlacement = useSceneStore((state) => state.furniturePlacement)
   const setFurniturePlacement = useSceneStore((state) => state.setFurniturePlacement)
   const firstPerson = useSceneStore((state) => state.firstPerson)
+  const sunlight = useSceneStore((state) => state.sunlight)
   const floorPlan = useSceneStore((state) => state.floorPlan)
   const [nearbyFurnitureId, setNearbyFurnitureId] = useState(null)
   const [grabbedFurnitureId, setGrabbedFurnitureId] = useState(null)
@@ -112,6 +115,8 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     const dz = Math.max(Math.abs(item.z - focusCenterZ), Math.abs(item.z + item.depth - focusCenterZ))
     return Math.max(max, Math.hypot(dx, dz))
   }, Math.hypot(sceneRoom.width, sceneRoom.depth) / 2)
+  const sunInfo = useMemo(() => getSunPosition(sunlight), [sunlight])
+  const daylight = sunlight.enabled && sunInfo.elevationDeg > 0
   const room = sceneRoom
   const placementPolygon = useMemo(() => {
     const polygon = getRoomPolygon(sceneRoom)
@@ -438,6 +443,9 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       data-renderer-ready={rendererReady ? 'true' : 'false'}
       data-scene-rooms={floorPlan.rooms.length}
       data-scene-focus={selectedRoom?.id ?? 'none'}
+      data-sunlight={sunlight.enabled ? 'on' : 'off'}
+      data-sun-elevation={sunInfo.elevationDeg.toFixed(1)}
+      data-sun-time={String(sunlight.timeMinutes)}
     >
       <Canvas
         key={canvasKey}
@@ -452,16 +460,26 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         attach="fog"
         args={['#d4cfc8', Math.max(10, planRadius * 1.2), Math.max(36, planRadius * 3.4)]}
       />
-      <hemisphereLight intensity={0.6} groundColor="#8a7260" color="#f5e8d5" />
-      <ambientLight intensity={0.2} color="#f5e8d5" />
-      <directionalLight
-        castShadow
-        position={[6, 9, 5]}
-        intensity={1.3}
-        color="#fff8f0"
-        shadow-mapSize={[2048, 2048]}
+      <hemisphereLight
+        intensity={sunlight.enabled ? (daylight ? 0.4 : 0.12) : 0.6}
+        groundColor="#8a7260"
+        color="#f5e8d5"
       />
-      <directionalLight position={[-5, 4, -6]} intensity={0.5} color="#f0d5b8" />
+      <ambientLight intensity={sunlight.enabled ? (daylight ? 0.16 : 0.09) : 0.2} color="#f5e8d5" />
+      {sunlight.enabled ? (
+        <SunLight planRadius={planRadius} />
+      ) : (
+        <>
+          <directionalLight
+            castShadow
+            position={[6, 9, 5]}
+            intensity={1.3}
+            color="#fff8f0"
+            shadow-mapSize={[2048, 2048]}
+          />
+          <directionalLight position={[-5, 4, -6]} intensity={0.5} color="#f0d5b8" />
+        </>
+      )}
       <spotLight position={[0, room.height + 2.5, 0]} angle={0.55} intensity={0.4} color="#fff8f0" />
 
       <group position={sceneOffset}>

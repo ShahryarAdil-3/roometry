@@ -115,6 +115,12 @@ Check the currently deployed rules first — older `rooms` documents without a
   previews a print-ready sheet and downloads it as SVG or PNG. Saves write the
   whole floor plan plus the 3D snapshot; loading prefers the snapshot and clamps
   rooms into the current canvas so legacy projects stay visible.
+- **Sunlight study** — in 3D, open **Visual Tools → Sunlight study** and switch
+  it on to replace the studio lights with a sun positioned from a real date,
+  local solar time and latitude. The sidebar reports sun altitude and azimuth;
+  shadows sweep across the model, and **Animate the sunlight sweep** moves the
+  sun through the day. The settings (off by default) persist with the scene but
+  stay outside undo history.
 - **Editing conveniences** — Undo/Redo cover document edits within the current
   session (50 steps, with quick drags and typing bursts grouped into one step).
   Dragging a room into a neighbour never blocks with a dialog: the room slides
@@ -141,7 +147,8 @@ src/
                           materials, UI mode) with persist + hydration merge
   scenes/Room.tsx         the 3D room, walls, doors and furniture renderer
   firebase/               Firebase init and Firestore project helpers
-  utils/                  floor-plan image analysis, texture URL validation, helpers
+  utils/                  floor-plan image analysis, texture URL validation,
+                          sun-position maths, helpers
 ```
 
 ## Notable behaviour

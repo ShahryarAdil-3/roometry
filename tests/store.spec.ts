@@ -56,7 +56,7 @@ test('migrates v6 scene data without resurrecting legacy fields', async ({ page 
     }
   })
 
-  expect(result.version).toBe(11)
+  expect(result.version).toBe(12)
   expect(result.room).toMatchObject({
     id: 'legacy-room',
     name: 'Room 1',
@@ -75,7 +75,7 @@ test('migrates v6 scene data without resurrecting legacy fields', async ({ page 
     persistedHasRoom: false,
     persistedHasLivePreview: false,
     persistedHasHistory: false,
-    persistedVersion: 11,
+    persistedVersion: 12,
   })
 })
 

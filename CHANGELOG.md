@@ -1,5 +1,45 @@
 # Changelog
 
+## M11 — sunlight study: solar position, sun-driven shadows, time sweep (2026-12-03)
+
+### Added: sun placement from date, time and latitude
+- `utils/sunPosition.js` implements the NOAA solar approximation: day of the
+  year, equation of time, declination, hour angle, then elevation and azimuth
+  (clockwise from north, matching the plan's north = -Z convention). It also
+  exposes a scene-space light vector (+X east, +Y up, -Z north), an intensity
+  curve that reaches zero at the horizon, a warmth value and a warm-to-neutral
+  colour, and a clock formatter. Times are local solar time, so no longitude or
+  time-zone input is needed.
+- The scene store gains `sunlight` (`enabled`, `latitude`, `date`,
+  `timeMinutes`, `animate`) with clamped, date-validated sanitising. It is
+  persisted in schema v12 and defaults off, so existing projects keep their
+  current studio lighting until the study is switched on. `setSunlight` edits
+  never record undo history — animation writes to it several times per second.
+
+### Added: sun light and sidebar controls
+- A `SunLight` component inside the 3D canvas replaces the key and fill
+  directionals while the study is on: position from the sun vector, intensity
+  and colour from the elevation, and a shadow frustum sized to the whole plan.
+  The hemisphere and ambient lights dim after sunset. Turning the study off
+  restores the original lights unchanged.
+- **Visual Tools → Sunlight study** adds an enable toggle, date picker, time
+  slider (15-minute steps), latitude slider and an animate toggle that advances
+  the day in about 32 seconds. A status line reports sun altitude and azimuth,
+  or warns that the sun is below the horizon. The 3D stage exposes
+  `data-sunlight`, `data-sun-elevation` and `data-sun-time` for tests.
+- Checkbox accents now use the primary token, and toggle rows keep their
+  checkbox and label on one line (the generic sidebar `label` rule was
+  overriding the flex row).
+
+### Verification
+- New Playwright tests cover the solar maths (June and December noon, morning
+  azimuth, midnight below the horizon, unit light vector, clock formatting),
+  store clamping/persistence outside undo history, and an end-to-end pass that
+  enables the study in 3D, changes the date and time, confirms the below-horizon
+  message and watches the animated sweep advance. `npm run lint`,
+  `npm run typecheck` and `npm run build` are clean; the full suite passes
+  44/44.
+
 ## M10 — corner editing: touch targets, keyboard access, room-shape summary (2026-12-03)
 
 ### Changed: corner handles are usable, not just visible

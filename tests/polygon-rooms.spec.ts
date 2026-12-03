@@ -177,7 +177,7 @@ test('migrates v10 rectangle rooms to vertices without changing geometry', async
     }
   })
 
-  expect(result.version).toBe(11)
+  expect(result.version).toBe(12)
   expect(result.room).toMatchObject({
     x: 1.5,
     z: -2.25,
