@@ -5,9 +5,12 @@ export default function CanvasToolbar({
   showTopChrome,
   showBottomChrome,
   canvasFocusMode,
+  reshapeMode,
+  reshapeDisabled,
   onToggleTop,
   onToggleBottom,
   onToggleFocus,
+  onToggleReshape,
 }) {
   return (
     <div
@@ -45,6 +48,30 @@ export default function CanvasToolbar({
         aria-label={canvasFocusMode ? 'Restore all planner panels' : 'Focus canvas only'}
       >
         <ControlIcon name={canvasFocusMode ? 'focus-off' : 'focus-on'} size={14} />
+      </button>
+
+      <button
+        type="button"
+        className={`canvas-tool-btn ${reshapeMode ? 'active' : ''}`}
+        onClick={onToggleReshape}
+        disabled={reshapeDisabled}
+        aria-pressed={Boolean(reshapeMode)}
+        title={
+          reshapeDisabled
+            ? 'Select a room to edit its corners'
+            : reshapeMode
+              ? 'Finish editing corners'
+              : 'Edit room corners'
+        }
+        aria-label={
+          reshapeDisabled
+            ? 'Select a room to edit its corners'
+            : reshapeMode
+              ? 'Finish editing corners'
+              : 'Edit room corners'
+        }
+      >
+        <ControlIcon name="rooms" size={14} />
       </button>
     </div>
   )

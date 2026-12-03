@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { createThreeRoomPlan } from './helpers/threeRoomPlan'
 
 test('renders every imported room in the 3D scene', async ({ page }) => {
+  test.setTimeout(90_000)
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
 

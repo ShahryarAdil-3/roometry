@@ -1,18 +1,102 @@
 // SVG geometry for room outlines, doors, windows and alignment guides.
+import { getRoomPolygon } from '@store/useSceneStore'
 import { resolveRoomColor } from '@/config/roomTypes'
+import {
+  getPolygonBounds,
+  getPolygonSignedArea,
+  isAxisAlignedRectangle,
+} from '@utils/roomGeometry'
 import { toScreenFromWorld } from '@utils/floorMap'
 
 const clampWidth = (value) => Math.max(1, value)
 
+const WALL_DIRECTIONS = {
+  north: [0, -1],
+  south: [0, 1],
+  east: [1, 0],
+  west: [-1, 0],
+}
+
+const buildEdges = (vertices) => {
+  const orientation = getPolygonSignedArea(vertices) >= 0 ? 1 : -1
+
+  return vertices.map((start, index) => {
+    const end = vertices[(index + 1) % vertices.length]
+    const dx = end[0] - start[0]
+    const dz = end[1] - start[1]
+    const length = Math.hypot(dx, dz) || 1
+    const ux = dx / length
+    const uz = dz / length
+
+    return {
+      index,
+      start,
+      end,
+      length,
+      ux,
+      uz,
+      nx: -uz * orientation,
+      nz: ux * orientation,
+      midX: (start[0] + end[0]) / 2,
+      midZ: (start[1] + end[1]) / 2,
+    }
+  })
+}
+
+const resolveOpeningEdge = (opening, edges) => {
+  if (
+    Number.isInteger(opening.edgeIndex) &&
+    opening.edgeIndex >= 0 &&
+    opening.edgeIndex < edges.length
+  ) {
+    return edges[opening.edgeIndex]
+  }
+
+  const direction = WALL_DIRECTIONS[opening.wall] ?? WALL_DIRECTIONS.north
+  let best = edges[0]
+  let bestDot = Number.NEGATIVE_INFINITY
+  for (const edge of edges) {
+    const dot = -edge.nx * direction[0] + -edge.nz * direction[1]
+    if (dot > bestDot) {
+      bestDot = dot
+      best = edge
+    }
+  }
+  return best
+}
+
+const openingAlongEdge = (opening, edge, room) => {
+  if (Number.isInteger(opening.edgeIndex)) {
+    return opening.offset
+  }
+
+  const halfWidth = room.width / 2
+  const halfDepth = room.depth / 2
+  const point =
+    opening.wall === 'north'
+      ? [opening.offset, -halfDepth]
+      : opening.wall === 'south'
+        ? [opening.offset, halfDepth]
+        : opening.wall === 'west'
+          ? [-halfWidth, opening.offset]
+          : [halfWidth, opening.offset]
+
+  return (point[0] - edge.midX) * edge.ux + (point[1] - edge.midZ) * edge.uz
+}
+
 export default function PlanGeometry({
   rooms,
   selectedRoomId,
+  selectedVertexIndex,
+  reshapeMode,
   canvasRect,
   pixelsPerMeter,
   view,
   guides,
   onSelectRoom,
   onBeginDrag,
+  onBeginVertexDrag,
+  onAddVertex,
 }) {
   if (!canvasRect) {
     return null
@@ -30,11 +114,13 @@ export default function PlanGeometry({
       focusable="false"
     >
       {rooms.map((room) => {
-        const topLeft = toScreen(room.x, room.z)
-        const width = room.width * scale
-        const height = room.depth * scale
+        const vertices = getRoomPolygon(room)
+        const points = vertices.map(([x, z]) => toScreen(x, z))
+        const bounds = getPolygonBounds(vertices)
         const wallStroke = clampWidth(room.wallThickness * scale)
         const selected = room.id === selectedRoomId
+        const rectangular = isAxisAlignedRectangle(vertices)
+        const signature = points.map((point) => `${point.x},${point.y}`).join(' ')
 
         return (
           <g
@@ -42,13 +128,9 @@ export default function PlanGeometry({
             className={`plan-room ${selected ? 'selected' : ''}`}
             style={{ '--room-color': resolveRoomColor(room) }}
           >
-            <rect
+            <polygon
               className="plan-room-fill"
-              x={topLeft.x}
-              y={topLeft.y}
-              width={width}
-              height={height}
-              rx={6}
+              points={signature}
               strokeWidth={selected ? 2 : wallStroke}
               onPointerDown={(event) => onBeginDrag?.(event, room)}
               onClick={(event) => {
@@ -57,24 +139,72 @@ export default function PlanGeometry({
               }}
             />
 
-            {room.doors.map((door) => (
-              <DoorGeometry
-                key={door.id}
-                room={room}
-                door={door}
-                scale={scale}
-                toScreen={toScreen}
-              />
-            ))}
+            {rectangular
+              ? room.doors.map((door) => (
+                  <DoorGeometry
+                    key={door.id}
+                    room={room}
+                    door={door}
+                    scale={scale}
+                    toScreen={toScreen}
+                  />
+                ))
+              : <PolygonOpenings room={room} vertices={vertices} scale={scale} toScreen={toScreen} />}
 
-            {room.windows.map((window) => (
-              <WindowGeometry
-                key={window.id}
-                room={room}
-                window={window}
-                toScreen={toScreen}
-              />
-            ))}
+            {rectangular &&
+              room.windows.map((window) => (
+                <WindowGeometry
+                  key={window.id}
+                  room={room}
+                  window={window}
+                  toScreen={toScreen}
+                />
+              ))}
+
+            {selected && reshapeMode && (
+              <g className="plan-vertex-layer">
+                {points.map((point, index) => {
+                  const next = points[(index + 1) % points.length]
+                  return (
+                    <circle
+                      key={`add-${room.id}-${index}`}
+                      className="plan-vertex-add"
+                      cx={(point.x + next.x) / 2}
+                      cy={(point.y + next.y) / 2}
+                      r={3.5}
+                      role="button"
+                      aria-label={`Add corner to ${room.name} between corners ${index + 1} and ${((index + 1) % points.length) + 1}`}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onAddVertex?.(room, index)
+                      }}
+                    />
+                  )
+                })}
+                {points.map((point, index) => (
+                  <circle
+                    key={`vertex-${room.id}-${index}`}
+                    className={`plan-vertex ${selectedVertexIndex === index ? 'selected' : ''}`}
+                    cx={point.x}
+                    cy={point.y}
+                    r={4.5}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Corner ${index + 1} of ${room.name}`}
+                    onPointerDown={(event) => onBeginVertexDrag?.(event, room, index)}
+                    onClick={(event) => event.stopPropagation()}
+                  />
+                ))}
+              </g>
+            )}
+
+            {/* Keep the bounding box available to assistive tech without
+                covering the concave area of the room. */}
+            <title>
+              {room.name}: {bounds.width.toFixed(1)}m by {bounds.depth.toFixed(1)}m,{' '}
+              {vertices.length} corners
+            </title>
           </g>
         )
       })}
@@ -106,6 +236,118 @@ export default function PlanGeometry({
         )
       })}
     </svg>
+  )
+}
+
+function PolygonOpenings({ room, vertices, scale, toScreen }) {
+  const edges = buildEdges(vertices)
+
+  return (
+    <>
+      {room.doors.map((door) => {
+        const edge = resolveOpeningEdge(door, edges)
+        const along = openingAlongEdge(door, edge, room)
+        const start = {
+          x: edge.midX + edge.ux * (along - door.width / 2),
+          z: edge.midZ + edge.uz * (along - door.width / 2),
+        }
+        const end = {
+          x: edge.midX + edge.ux * (along + door.width / 2),
+          z: edge.midZ + edge.uz * (along + door.width / 2),
+        }
+        const startPoint = toScreen(start.x, start.z)
+        const endPoint = toScreen(end.x, end.z)
+        const widthPx = door.width * scale
+        const swingEnd = {
+          x: startPoint.x + edge.nx * widthPx,
+          y: startPoint.y + edge.nz * widthPx,
+        }
+        const cross =
+          (endPoint.x - startPoint.x) * (swingEnd.y - startPoint.y) -
+          (endPoint.y - startPoint.y) * (swingEnd.x - startPoint.x)
+
+        return (
+          <g className="plan-door" key={door.id}>
+            <line
+              className="plan-opening"
+              x1={startPoint.x}
+              y1={startPoint.y}
+              x2={endPoint.x}
+              y2={endPoint.y}
+            />
+            <path
+              className="plan-door-swing"
+              d={`M ${endPoint.x} ${endPoint.y} A ${widthPx} ${widthPx} 0 0 ${cross >= 0 ? 1 : 0} ${swingEnd.x} ${swingEnd.y}`}
+            />
+            <line
+              className="plan-door-leaf"
+              x1={startPoint.x}
+              y1={startPoint.y}
+              x2={swingEnd.x}
+              y2={swingEnd.y}
+            />
+          </g>
+        )
+      })}
+
+      {room.windows.map((roomWindow) => {
+        const edge = resolveOpeningEdge(roomWindow, edges)
+        const along = openingAlongEdge(roomWindow, edge, room)
+        const start = {
+          x: edge.midX + edge.ux * (along - roomWindow.width / 2),
+          z: edge.midZ + edge.uz * (along - roomWindow.width / 2),
+        }
+        const end = {
+          x: edge.midX + edge.ux * (along + roomWindow.width / 2),
+          z: edge.midZ + edge.uz * (along + roomWindow.width / 2),
+        }
+        const startPoint = toScreen(start.x, start.z)
+        const endPoint = toScreen(end.x, end.z)
+
+        return (
+          <g className="plan-window" key={roomWindow.id}>
+            <line
+              className="plan-opening"
+              x1={startPoint.x}
+              y1={startPoint.y}
+              x2={endPoint.x}
+              y2={endPoint.y}
+            />
+            <line
+              className="plan-window-frame"
+              x1={startPoint.x}
+              y1={startPoint.y}
+              x2={endPoint.x}
+              y2={endPoint.y}
+            />
+            <line
+              className="plan-window-glass"
+              x1={startPoint.x}
+              y1={startPoint.y}
+              x2={endPoint.x}
+              y2={endPoint.y}
+            />
+            <line
+              className="plan-window-jamb"
+              x1={startPoint.x - edge.nx * 4}
+              y1={startPoint.y - edge.nz * 4}
+              x2={startPoint.x + edge.nx * 4}
+              y2={startPoint.y + edge.nz * 4}
+            />
+            <line
+              className="plan-window-jamb"
+              x1={endPoint.x - edge.nx * 4}
+              y1={endPoint.y - edge.nz * 4}
+              x2={endPoint.x + edge.nx * 4}
+              y2={endPoint.y + edge.nz * 4}
+            />
+            <title>
+              Window: {roomWindow.width.toFixed(1)}m wide, {roomWindow.height.toFixed(1)}m tall
+            </title>
+          </g>
+        )
+      })}
+    </>
   )
 }
 

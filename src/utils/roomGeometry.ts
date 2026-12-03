@@ -105,9 +105,8 @@ const isCollinear = (previous: Point2D, current: Point2D, next: Point2D) => {
 }
 
 /**
- * Cleans a vertex ring: finite pairs only, duplicate points and points that sit
- * on a straight run are removed. Returns [] when fewer than three points remain.
- * Winding order is preserved.
+ * Cleans a vertex ring: finite pairs only, duplicate points removed. Collinear
+ * points are kept so an edge can be split and the new corner dragged.
  */
 export const normalizePolygon = (vertices: readonly Point2D[], precision = 0.0001): Polygon => {
   const cleaned: Polygon = []
@@ -132,6 +131,13 @@ export const normalizePolygon = (vertices: readonly Point2D[], precision = 0.000
   if (cleaned.length > 1 && arePointsEqual(cleaned[0], cleaned[cleaned.length - 1], precision / 2)) {
     cleaned.pop()
   }
+
+  return cleaned.length >= 3 ? cleaned : []
+}
+
+/** Removes points that sit halfway along a straight run. */
+export const simplifyPolygon = (vertices: readonly Point2D[], precision = 0.0001): Polygon => {
+  const cleaned = [...normalizePolygon(vertices, precision)]
 
   let changed = true
   while (changed && cleaned.length >= 3) {

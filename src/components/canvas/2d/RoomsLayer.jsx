@@ -39,6 +39,7 @@ export default function RoomsLayer({
   pixelsPerMeter,
   view,
   toScreenFromWorld,
+  showResizeHandles = true,
   onSelectRoom,
   onBeginDrag,
   onBeginResize,
@@ -86,6 +87,7 @@ export default function RoomsLayer({
         </small>
 
         {room.id === selectedRoomId &&
+          showResizeHandles &&
           RESIZE_HANDLES.map((handle) => (
             <i
               key={`${room.id}-${handle}`}

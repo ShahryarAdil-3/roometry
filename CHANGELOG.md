@@ -1,5 +1,69 @@
 # Changelog
 
+## M8 — polygon rooms: outline geometry, 3D rendering, corner editor (2026-12-03)
+
+### Added: rooms are outlines, not axis-aligned boxes
+- Every room now stores an ordered vertex list (`vertices`, plan metres) instead
+  of only `x/z/width/depth`. Rectangles remain four-point vertex lists, so the
+  common case behaves exactly as before. Concave outlines (L-shapes, alcoves,
+  angled walls) work end to end.
+- Schema version 11 adds `vertices` and migrates older projects on load: a v10
+  rectangle becomes its four corners, and its dimensions are derived from the
+  outline afterwards. Saved projects keep opening (older versions migrate up).
+- `src/utils/roomGeometry.ts` gains the shared polygon maths: signed area,
+  perimeter, bounds, normalisation (dedupe without dropping draggable collinear
+  corners), simplification, self-intersection tests, point-in-polygon,
+  overlap-with-shared-edge tolerance, footprint containment and a binary-search
+  clamp so dragged furniture stops at the real outline rather than the bounding
+  box. Point-in-polygon treats the boundary as inside, matching wall-clamping
+  expectations.
+- `updateRoom` validates vertex patches: duplicate/collinear cleanup is allowed,
+  but a patch that crosses itself is rejected with the message "Room shape
+  cannot cross itself. Adjust the corner you moved." and the room is left
+  untouched. Moving and resizing a room now translate/scale its vertices too,
+  and furniture positions travel with them.
+
+### Added: 3D floor, ceiling and walls follow the outline
+- The 3D room builds its floor and ceiling from a `THREE.Shape` of the outline
+  and draws one wall panel per edge, with outward normals derived from the
+  polygon winding. Rectangular rooms keep the previous wall construction.
+- Doors and windows still choose their wall from the legacy wall name plus
+  offset; openings without an explicit edge index are projected onto the
+  closest matching polygon edge in both the 3D scene and the 2D plan, so
+  existing openings render on the right wall after a room becomes concave.
+- Furniture containment uses the polygon: a chair whose centre is inside the
+  bounding box but outside a concave notch is rejected, and dragging clamps to
+  the furthest point along the drag direction where the whole rotated footprint
+  still fits.
+
+### Added: edit corners directly on the 2D plan
+- The canvas toolbar has a new **Edit room corners** toggle (disabled until a
+  room is selected). With it on, the selected room shows round corner handles
+  and small add-points at each edge midpoint. Dragging a corner snaps to the
+  grid and is rejected live if it would make the outline cross itself; Delete
+  removes the selected corner (when at least three remain); clicking an edge
+  midpoint inserts a corner you can then drag in or out. Escape leaves vertex
+  editing.
+- A **Room shape** section in the planner sidebar reports the corner count and
+  whether the outline is still a rectangle, with **Reset to rectangle** to
+  restore an axis-aligned box. To avoid conflicting gestures, resize handles
+  are hidden while corner editing is active.
+- Rectangular rooms keep their previous door and window drawing code path; only
+  non-rectangular outlines use the generic per-edge swinging-door and window
+  renderer.
+
+### Verification
+- `npm run lint`, `npm run typecheck` and `npm run build` are clean (the build
+  still reports the existing >500 kB chunk warning).
+- Full Playwright suite: 38/38 passing, including eight polygon geometry/store
+  tests, two new corner-editor tests (add/drag/delete/reset and self-crossing
+  rejection) and the 3D multi-room import test. The 3D test now sets a 90 s
+  timeout like the other WebGL specs; its earlier 30 s failure was suite
+  runtime, not a logic error.
+- Not included yet: the importer still emits rectangular rooms (polygon
+  outlines are the next milestone), and door/window placement still targets
+  walls by compass name rather than by edge index.
+
 ## M7 — planner ergonomics: connecting rooms, openings, solid walls (2026-11-30)
 
 ### Fixed: dragging a room into a neighbour no longer throws "Action blocked"

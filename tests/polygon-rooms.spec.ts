@@ -59,7 +59,14 @@ test('removes duplicate and collinear vertices and detects rotated footprints', 
       [0, 4],
       [0, 0],
     ] as [number, number][]
-    const normalized = geometry.normalizePolygon(square, 0.001)
+    const normalized = geometry.simplifyPolygon(square, 0.001)
+    const split = geometry.normalizePolygon([
+      [0, 0],
+      [2, 0],
+      [4, 0],
+      [4, 4],
+      [0, 4],
+    ])
     const rect = (x: number, z: number, width: number, depth: number) => [
       [x, z],
       [x + width, z],
@@ -69,6 +76,7 @@ test('removes duplicate and collinear vertices and detects rotated footprints', 
 
     return {
       normalized,
+      split,
       tinyFootprint: geometry.isFootprintInsidePolygon(
         [2, 2],
         0.2,
@@ -94,10 +102,35 @@ test('removes duplicate and collinear vertices and detects rotated footprints', 
     [4, 4],
     [0, 4],
   ])
+  expect(result.split).toEqual([
+    [0, 0],
+    [2, 0],
+    [4, 0],
+    [4, 4],
+    [0, 4],
+  ])
   expect(result.tinyFootprint).toBe(true)
   expect(result.rotatedFootprint).toBe(false)
   expect(result.xzOverlap).toBe(true)
   expect(result.xzTouching).toBe(false)
+})
+
+test('clamps furniture into the concave outline instead of the bounding box', async ({ page }) => {
+  const result = await page.evaluate(async (vertices) => {
+    const geometryPath = '/src/utils/roomGeometry.ts'
+    const geometry = await import(geometryPath) as typeof import('../src/utils/roomGeometry')
+    const polygon = vertices.map(([x, z]) => [x, z] as [number, number])
+    const clamped = geometry.clampFootprintToPolygon([5.5, 5.5], 0.2, 0.2, 0, polygon)
+
+    return {
+      targetInsideNotch: geometry.isFootprintInsidePolygon([5.5, 5.5], 0.2, 0.2, 0, polygon),
+      clamped,
+      clampedInside: geometry.isFootprintInsidePolygon(clamped, 0.2, 0.2, 0, polygon),
+    }
+  }, L_SHAPE)
+
+  expect(result.targetInsideNotch).toBe(false)
+  expect(result.clampedInside).toBe(true)
 })
 
 test('migrates v10 rectangle rooms to vertices without changing geometry', async ({ page }) => {
@@ -285,6 +318,70 @@ test('rejects self-intersecting vertex edits without damaging the room', async (
     [0, 2],
   ])
   expect(result.goodBounds).toEqual({ x: 0, z: 0, width: 5, depth: 4 })
+})
+
+test('keeps an inserted midpoint corner so it can be dragged outward', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const sceneModulePath = '/src/store/useSceneStore.ts'
+    const { useSceneStore } = await import(sceneModulePath) as typeof import('../src/store/useSceneStore')
+    useSceneStore.getState().resetScene()
+    useSceneStore.getState().clearHistory()
+    const roomId = useSceneStore.getState().createRoom({
+      id: 'split-room',
+      name: 'Split',
+      x: 0,
+      z: 0,
+      width: 4,
+      depth: 4,
+      height: 2.7,
+      wallThickness: 0.12,
+    }) as string
+
+    useSceneStore.getState().updateRoom(roomId, {
+      vertices: [
+        [0, 0],
+        [2, 0],
+        [4, 0],
+        [4, 4],
+        [0, 4],
+      ],
+    })
+    const afterInsert = useSceneStore.getState().floorPlan.rooms[0]
+
+    useSceneStore.getState().updateRoom(roomId, {
+      vertices: [
+        [0, 0],
+        [2, -1],
+        [4, 0],
+        [4, 4],
+        [0, 4],
+      ],
+    })
+    const afterDrag = useSceneStore.getState().floorPlan.rooms[0]
+
+    return {
+      insertedVertices: afterInsert.vertices,
+      draggedVertices: afterDrag.vertices,
+      draggedBounds: {
+        x: afterDrag.x,
+        z: afterDrag.z,
+        width: afterDrag.width,
+        depth: afterDrag.depth,
+      },
+      message: useSceneStore.getState().floorPlan.constraintMessage,
+    }
+  })
+
+  expect(result.insertedVertices).toHaveLength(5)
+  expect(result.draggedVertices).toEqual([
+    [0, 0],
+    [2, -1],
+    [4, 0],
+    [4, 4],
+    [0, 4],
+  ])
+  expect(result.draggedBounds).toEqual({ x: 0, z: -1, width: 4, depth: 5 })
+  expect(result.message).toBeNull()
 })
 
 test('renders a concave polygon room in the 3D scene', async ({ page }) => {

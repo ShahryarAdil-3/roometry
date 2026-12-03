@@ -1,6 +1,6 @@
 // 2D floor plan canvas with drawing and resize handles.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSceneStore } from '@store/useSceneStore'
+import { getRoomPolygon, useSceneStore } from '@store/useSceneStore'
 import {
   getRoomMetrics,
   pickRulerStep,
@@ -57,6 +57,9 @@ export default function Canvas2D({ projectName = '' }) {
   const [draftRect, setDraftRect] = useState(null)
   const [dragState, setDragState] = useState(null)
   const [resizeState, setResizeState] = useState(null)
+  const [vertexDrag, setVertexDrag] = useState(null)
+  const [selectedVertex, setSelectedVertex] = useState(null)
+  const [reshapeMode, setReshapeMode] = useState(false)
   const [panState, setPanState] = useState(null)
   const [guides, setGuides] = useState(null)
   const [view, setView] = useState({ x: 0, z: 0, zoom: 1 })
@@ -66,6 +69,7 @@ export default function Canvas2D({ projectName = '' }) {
   const [exportDialog, setExportDialog] = useState({ open: false, plan: null, busy: false, error: null })
   const lastFitKeyRef = useRef('')
   const didDrawRef = useRef(false)
+  const suppressCanvasClickRef = useRef(false)
   const wheelHandlerRef = useRef(null)
   const draftRef = useRef(null)
 
@@ -73,6 +77,7 @@ export default function Canvas2D({ projectName = '' }) {
   const horizontalLimit = canvas.width / 2
   const verticalLimit = canvas.depth / 2
   const canvasFocusMode = !showTopChrome && !showBottomChrome
+  const reshapeActive = reshapeMode && Boolean(selectedRoom)
 
   const activeSnapStep = floorPlan.snapEnabled
     ? Math.max(0.01, Math.min(1, floorPlan.snapStep || GRID_UNIT_METERS))
@@ -270,6 +275,7 @@ export default function Canvas2D({ projectName = '' }) {
 
     event.stopPropagation()
     event.preventDefault()
+    suppressCanvasClickRef.current = true
     event.currentTarget.setPointerCapture?.(event.pointerId)
 
     const worldPoint = toWorldFromScreen(
@@ -283,6 +289,7 @@ export default function Canvas2D({ projectName = '' }) {
     )
 
     setGuides(null)
+    setSelectedVertex(null)
     setDragState({
       roomId: room.id,
       pointerOffsetX: worldPoint.x - room.x,
@@ -298,6 +305,7 @@ export default function Canvas2D({ projectName = '' }) {
 
     event.stopPropagation()
     event.preventDefault()
+    suppressCanvasClickRef.current = true
 
     const worldPoint = toWorldFromScreen(
       {
@@ -321,8 +329,88 @@ export default function Canvas2D({ projectName = '' }) {
       },
     })
     setDragState(null)
+    setSelectedVertex(null)
     selectRoom(room.id)
   }
+
+  const beginVertexDrag = (event, room, index) => {
+    if (event.button !== 0 || !canvasRect) {
+      return
+    }
+
+    event.stopPropagation()
+    event.preventDefault()
+    suppressCanvasClickRef.current = true
+
+    setGuides(null)
+    setDragState(null)
+    setResizeState(null)
+    setSelectedVertex({ roomId: room.id, index })
+    setVertexDrag({ roomId: room.id, index })
+    selectRoom(room.id)
+  }
+
+  const addVertex = (room, edgeIndex) => {
+    const vertices = getRoomPolygon(room).map(([x, z]) => [x, z])
+    const start = vertices[edgeIndex]
+    const end = vertices[(edgeIndex + 1) % vertices.length]
+    if (!start || !end) {
+      return
+    }
+
+    const insertAt = edgeIndex + 1
+    vertices.splice(insertAt, 0, [
+      Number(((start[0] + end[0]) / 2).toFixed(4)),
+      Number(((start[1] + end[1]) / 2).toFixed(4)),
+    ])
+
+    setSelectedVertex({ roomId: room.id, index: insertAt })
+    selectRoom(room.id)
+    updateRoom(room.id, { vertices })
+  }
+
+  useEffect(() => {
+    if (!vertexDrag || !canvasRect) {
+      return undefined
+    }
+
+    const onMove = (event) => {
+      const point = toWorldFromScreen(
+        { x: event.clientX, y: event.clientY },
+        canvasRect,
+        pixelsPerMeter,
+        view,
+      )
+      const room = useSceneStore
+        .getState()
+        .floorPlan.rooms.find((item) => item.id === vertexDrag.roomId)
+      if (!room) {
+        return
+      }
+
+      const vertices = getRoomPolygon(room).map(([x, z]) => [x, z])
+      if (vertexDrag.index >= vertices.length) {
+        return
+      }
+
+      vertices[vertexDrag.index] = [snap(point.x), snap(point.z)]
+      updateRoom(vertexDrag.roomId, { vertices })
+    }
+
+    const onUp = () => {
+      setVertexDrag(null)
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+  }, [canvasRect, pixelsPerMeter, snap, updateRoom, vertexDrag, view])
 
   useEffect(() => {
     if (!dragState || !canvasRect) {
@@ -483,8 +571,26 @@ export default function Canvas2D({ projectName = '' }) {
         return
       }
 
+      if (event.key === 'Escape' && selectedVertex) {
+        setSelectedVertex(null)
+        return
+      }
+
       if (event.key === 'Delete' || event.key === 'Backspace') {
         const room = floorPlan.rooms.find((item) => item.id === floorPlan.selectedRoomId)
+
+        if (room && selectedVertex?.roomId === room.id) {
+          const vertices = getRoomPolygon(room)
+          if (vertices.length > 3 && selectedVertex.index < vertices.length) {
+            event.preventDefault()
+            updateRoom(room.id, {
+              vertices: vertices.filter((_, index) => index !== selectedVertex.index),
+            })
+            setSelectedVertex(null)
+            return
+          }
+        }
+
         if (room) {
           event.preventDefault()
           setConfirmDeleteRoomId(room.id)
@@ -522,7 +628,7 @@ export default function Canvas2D({ projectName = '' }) {
     return () => {
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [floorPlan.rooms, floorPlan.selectedRoomId, moveRoom, snap])
+  }, [floorPlan.rooms, floorPlan.selectedRoomId, moveRoom, selectedVertex, snap, updateRoom])
 
   const handleWheel = (event) => {
     if (!canvasRect) {
@@ -805,6 +911,10 @@ export default function Canvas2D({ projectName = '' }) {
               didDrawRef.current = false
               return
             }
+            if (suppressCanvasClickRef.current) {
+              suppressCanvasClickRef.current = false
+              return
+            }
             selectRoom(null)
             selectFurniture(null)
           }}
@@ -816,9 +926,15 @@ export default function Canvas2D({ projectName = '' }) {
             showTopChrome={showTopChrome}
             showBottomChrome={showBottomChrome}
             canvasFocusMode={canvasFocusMode}
+            reshapeMode={reshapeActive}
+            reshapeDisabled={!selectedRoom}
             onToggleTop={() => setShowTopChrome((value) => !value)}
             onToggleBottom={() => setShowBottomChrome((value) => !value)}
             onToggleFocus={toggleCanvasFocus}
+            onToggleReshape={() => {
+              setSelectedVertex(null)
+              setReshapeMode((value) => !value)
+            }}
           />
 
           {canvasFocusMode && (
@@ -860,12 +976,18 @@ export default function Canvas2D({ projectName = '' }) {
           <PlanGeometry
             rooms={floorPlan.rooms}
             selectedRoomId={floorPlan.selectedRoomId}
+            selectedVertexIndex={
+              selectedVertex?.roomId === floorPlan.selectedRoomId ? selectedVertex.index : null
+            }
+            reshapeMode={reshapeActive}
             canvasRect={canvasRect}
             pixelsPerMeter={pixelsPerMeter}
             view={view}
             guides={guides}
             onSelectRoom={selectRoom}
             onBeginDrag={beginRoomDrag}
+            onBeginVertexDrag={beginVertexDrag}
+            onAddVertex={addVertex}
           />
 
           <Rulers xTicks={xTicks} zTicks={zTicks} />
@@ -877,6 +999,7 @@ export default function Canvas2D({ projectName = '' }) {
             pixelsPerMeter={pixelsPerMeter}
             view={view}
             toScreenFromWorld={toScreenFromWorld}
+            showResizeHandles={!reshapeActive}
             onSelectRoom={selectRoom}
             onBeginDrag={beginRoomDrag}
             onBeginResize={beginRoomResize}

@@ -260,6 +260,11 @@
   color: var(--primary);
 }
 
+.canvas-tool-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .focus-action-btn {
   width: 30px !important;
   height: 30px;
@@ -422,6 +427,56 @@
 
 .plan-room.selected .plan-room-fill {
   stroke: var(--primary);
+}
+
+/* ── Polygon vertex handles ──────────────────────────────────────────────── */
+.plan-vertex-layer {
+  pointer-events: none;
+}
+
+.plan-vertex,
+.plan-vertex-add {
+  pointer-events: auto;
+}
+
+.plan-vertex {
+  fill: #fff;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  cursor: grab;
+}
+
+.plan-vertex:hover {
+  fill: var(--primary-light);
+}
+
+.plan-vertex.selected {
+  fill: var(--primary);
+  stroke: var(--surface-bg);
+  stroke-width: 2;
+}
+
+.plan-vertex-add {
+  fill: var(--surface-bg);
+  stroke: var(--primary);
+  stroke-width: 1;
+  opacity: 0.55;
+  cursor: copy;
+}
+
+.plan-vertex-add:hover {
+  opacity: 1;
+  fill: var(--primary-light);
+}
+
+[data-theme='dark'] .plan-vertex,
+[data-theme='dark'] .plan-vertex-add {
+  fill: #1a1f26;
+}
+
+[data-theme='dark'] .plan-vertex.selected {
+  fill: #d69a68;
+  stroke: #1a1f26;
 }
 
 .plan-opening {

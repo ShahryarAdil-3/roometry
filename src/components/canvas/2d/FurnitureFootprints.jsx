@@ -1,6 +1,12 @@
 // Draggable furniture footprints on the 2D plan.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSceneStore } from '@store/useSceneStore'
+import { getRoomPolygon, useSceneStore } from '@store/useSceneStore'
+import {
+  clampFootprintToPolygon,
+  getPolygonBounds,
+  isAxisAlignedRectangle,
+  translatePolygon,
+} from '@utils/roomGeometry'
 import { roundToStep, toScreenFromWorld, toWorldFromScreen } from '@utils/floorMap'
 
 export default function FurnitureFootprints({
@@ -40,29 +46,50 @@ export default function FurnitureFootprints({
         view,
       )
       const { item, room } = drag
-      const localX = point.x - (room.x + room.width / 2)
-      const localZ = point.z - (room.z + room.depth / 2)
+      const polygon = getRoomPolygon(room)
+      const bounds = getPolygonBounds(polygon)
+      const localX = point.x - bounds.centerX
+      const localZ = point.z - bounds.centerZ
       const halfX = Math.max(0.05, (item.scale?.[0] ?? 1) * 0.5)
       const halfZ = Math.max(0.05, (item.scale?.[2] ?? 1) * 0.5)
       const angle = item.rotation?.[1] ?? 0
-      const cos = Math.abs(Math.cos(angle))
-      const sin = Math.abs(Math.sin(angle))
-      const extentX = cos * halfX + sin * halfZ
-      const extentZ = sin * halfX + cos * halfZ
-      const margin = 0.02
-      const minX = -room.width / 2 + extentX + margin
-      const maxX = room.width / 2 - extentX - margin
-      const minZ = -room.depth / 2 + extentZ + margin
-      const maxZ = room.depth / 2 - extentZ - margin
 
-      const nextX = roundToStep(
-        Math.min(Math.max(localX, Math.min(minX, maxX)), Math.max(minX, maxX)),
-        snapStep,
-      )
-      const nextZ = roundToStep(
-        Math.min(Math.max(localZ, Math.min(minZ, maxZ)), Math.max(minZ, maxZ)),
-        snapStep,
-      )
+      let nextX
+      let nextZ
+
+      if (isAxisAlignedRectangle(polygon)) {
+        const cos = Math.abs(Math.cos(angle))
+        const sin = Math.abs(Math.sin(angle))
+        const extentX = cos * halfX + sin * halfZ
+        const extentZ = sin * halfX + cos * halfZ
+        const margin = 0.02
+        const minX = -bounds.width / 2 + extentX + margin
+        const maxX = bounds.width / 2 - extentX - margin
+        const minZ = -bounds.depth / 2 + extentZ + margin
+        const maxZ = bounds.depth / 2 - extentZ - margin
+
+        nextX = roundToStep(
+          Math.min(Math.max(localX, Math.min(minX, maxX)), Math.max(minX, maxX)),
+          snapStep,
+        )
+        nextZ = roundToStep(
+          Math.min(Math.max(localZ, Math.min(minZ, maxZ)), Math.max(minZ, maxZ)),
+          snapStep,
+        )
+      } else {
+        const localPolygon = translatePolygon(polygon, -bounds.centerX, -bounds.centerZ)
+        const target = [roundToStep(localX, snapStep), roundToStep(localZ, snapStep)]
+        const [clampedX, clampedZ] = clampFootprintToPolygon(
+          target,
+          halfX,
+          halfZ,
+          angle,
+          localPolygon,
+          [item.position[0], item.position[2]],
+        )
+        nextX = clampedX
+        nextZ = clampedZ
+      }
 
       if (
         Math.abs(nextX - item.position[0]) > 0.001 ||

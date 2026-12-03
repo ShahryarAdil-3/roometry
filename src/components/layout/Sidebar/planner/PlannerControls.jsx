@@ -2,6 +2,8 @@
 import ControlSection from '../ControlSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
 import NumberField from '@components/ui/NumberField'
+import { getRoomPolygon } from '@store/useSceneStore'
+import { isAxisAlignedRectangle, rectPolygon } from '@utils/roomGeometry'
 import { ROOM_TYPES, resolveRoomColor } from '@/config/roomTypes'
 
 export default function PlannerControls({
@@ -414,6 +416,39 @@ export default function PlannerControls({
           </>
         )}
       </ControlSection>
+
+      {selectedRoom && (() => {
+        const outline = getRoomPolygon(selectedRoom)
+        const rectangular = isAxisAlignedRectangle(outline)
+
+        return (
+          <ControlSection
+            title="Room shape"
+            icon="rooms"
+            defaultOpen
+            hint="Turn on Edit room corners in the canvas toolbar, then drag a corner handle. Click a hollow dot between corners to add one; select a corner and press Delete to remove it."
+          >
+            <p className="subtle-note">
+              {outline.length} corners · {rectangular ? 'rectangle' : 'custom outline'}
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                updateRoom(selectedRoom.id, {
+                  vertices: rectPolygon(
+                    selectedRoom.x,
+                    selectedRoom.z,
+                    selectedRoom.width,
+                    selectedRoom.depth,
+                  ),
+                })
+              }
+            >
+              Reset to rectangle
+            </button>
+          </ControlSection>
+        )
+      })()}
 
       {selectedRoom && (
         <ControlSection title="Doors" icon="doors" hint="One configurable door per wall.">
