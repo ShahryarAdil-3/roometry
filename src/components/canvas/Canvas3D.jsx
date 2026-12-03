@@ -5,7 +5,13 @@ import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import Room from '@scenes/Room'
-import { DEFAULT_ROOM_DIMENSIONS, useSceneStore } from '@store/useSceneStore'
+import { DEFAULT_ROOM_DIMENSIONS, getRoomPolygon, useSceneStore } from '@store/useSceneStore'
+import {
+  clampFootprintToPolygon,
+  getPolygonBounds,
+  isAxisAlignedRectangle,
+  translatePolygon,
+} from '@utils/roomGeometry'
 import CameraSync from './3d/CameraSync'
 import FirstPersonController from './3d/FirstPersonController'
 
@@ -107,6 +113,14 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     return Math.max(max, Math.hypot(dx, dz))
   }, Math.hypot(sceneRoom.width, sceneRoom.depth) / 2)
   const room = sceneRoom
+  const placementPolygon = useMemo(() => {
+    const polygon = getRoomPolygon(sceneRoom)
+    const bounds = getPolygonBounds(polygon)
+    return {
+      rectangular: isAxisAlignedRectangle(polygon),
+      polygon: translatePolygon(polygon, -bounds.centerX, -bounds.centerZ),
+    }
+  }, [sceneRoom])
   const selectedDoors = selectedRoom?.doors ?? []
   const placementTemplate =
     furniturePlacement && furniturePlacement.roomId === selectedRoom?.id ? furniturePlacement : null
@@ -306,6 +320,21 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         rawZ = Math.round(rawZ / snapStep) * snapStep
       }
 
+      if (!placementPolygon.rectangular) {
+        const [clampedX, clampedZ] = clampFootprintToPolygon(
+          [rawX, rawZ],
+          halfX,
+          halfZ,
+          placementTemplate.rotationY ?? 0,
+          placementPolygon.polygon,
+        )
+        return {
+          position: [clampedX, halfY, clampedZ],
+          guideX: null,
+          guideZ: null,
+        }
+      }
+
       const alignThreshold = 0.35
       let guideX = null
       let guideZ = null
@@ -345,7 +374,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         guideZ,
       }
     },
-    [floorPlan.snapStep, placementTemplate, room.depth, room.width],
+    [floorPlan.snapStep, placementPolygon, placementTemplate, room.depth, room.width],
   )
 
   const handleFloorPointerMove = useCallback(

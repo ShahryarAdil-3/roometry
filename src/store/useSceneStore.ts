@@ -27,6 +27,8 @@ export type UiMode = 'draw' | 'visualize'
 export interface RoomDoor {
   id: string
   wall: WallKey
+  /** Polygon edge index. Legacy rectangular rooms derive it from `wall`. */
+  edgeIndex?: number
   offset: number
   width: number
   height: number
@@ -35,6 +37,8 @@ export interface RoomDoor {
 export interface RoomWindow {
   id: string
   wall: WallKey
+  /** Polygon edge index. Legacy rectangular rooms derive it from `wall`. */
+  edgeIndex?: number
   offset: number
   width: number
   height: number
@@ -332,15 +336,36 @@ const isWallKey = (value: unknown): value is WallKey =>
 const wallSpan = (room: Pick<FloorPlanRoom, 'width' | 'depth'>, wall: WallKey) =>
   wall === 'north' || wall === 'south' ? room.width : room.depth
 
-const doorOffsetLimit = (room: FloorPlanRoom, wall: WallKey, doorWidth: number) =>
-  Math.max(0, wallSpan(room, wall) / 2 - doorWidth / 2)
+const sanitizeEdgeIndex = (value: unknown, room: FloorPlanRoom) => {
+  const count = room.vertices?.length ?? 0
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < count
+    ? (value as number)
+    : undefined
+}
+
+const openingSpan = (room: FloorPlanRoom, wall: WallKey, edgeIndex?: number) => {
+  if (edgeIndex !== undefined && room.vertices && room.vertices.length > edgeIndex) {
+    const start = room.vertices[edgeIndex]
+    const end = room.vertices[(edgeIndex + 1) % room.vertices.length]
+    return Math.hypot(end[0] - start[0], end[1] - start[1])
+  }
+  return wallSpan(room, wall)
+}
+
+const doorOffsetLimit = (
+  room: FloorPlanRoom,
+  wall: WallKey,
+  doorWidth: number,
+  edgeIndex?: number,
+) => Math.max(0, openingSpan(room, wall, edgeIndex) / 2 - doorWidth / 2)
 
 const sanitizeDoor = (
   room: FloorPlanRoom,
   door: Partial<RoomDoor> & { id?: string },
 ): RoomDoor => {
   const wall = isWallKey(door.wall) ? door.wall : 'north'
-  const maxWidth = Math.max(MIN_DOOR_WIDTH, wallSpan(room, wall) - 0.2)
+  const edgeIndex = sanitizeEdgeIndex(door.edgeIndex, room)
+  const maxWidth = Math.max(MIN_DOOR_WIDTH, openingSpan(room, wall, edgeIndex) - 0.2)
   const width = clampFinite(door.width ?? 1, 1, MIN_DOOR_WIDTH, maxWidth)
   const height = clampFinite(
     door.height ?? 2.1,
@@ -348,11 +373,12 @@ const sanitizeDoor = (
     MIN_DOOR_HEIGHT,
     Math.max(MIN_DOOR_HEIGHT, room.height - 0.1),
   )
-  const offsetLimit = doorOffsetLimit(room, wall, width)
+  const offsetLimit = doorOffsetLimit(room, wall, width, edgeIndex)
 
   return {
     id: door.id ?? `${wall}-door-${Date.now()}`,
     wall,
+    ...(edgeIndex !== undefined ? { edgeIndex } : {}),
     offset: roundToStep(clampFinite(door.offset ?? 0, 0, -offsetLimit, offsetLimit), MIN_SNAP_STEP),
     width,
     height,
@@ -365,7 +391,8 @@ const sanitizeWindow = (
   fallbackId?: string,
 ): RoomWindow => {
   const wall = isWallKey(window.wall) ? window.wall : 'north'
-  const maxWidth = Math.max(MIN_WINDOW_WIDTH, wallSpan(room, wall) - 0.2)
+  const edgeIndex = sanitizeEdgeIndex(window.edgeIndex, room)
+  const maxWidth = Math.max(MIN_WINDOW_WIDTH, openingSpan(room, wall, edgeIndex) - 0.2)
   const width = clampFinite(window.width ?? 1.2, 1.2, MIN_WINDOW_WIDTH, maxWidth)
   const sill = clampFinite(window.sill ?? 0.9, 0.9, 0, Math.max(0, room.height - MIN_WINDOW_HEIGHT))
   const height = clampFinite(
@@ -374,11 +401,12 @@ const sanitizeWindow = (
     MIN_WINDOW_HEIGHT,
     Math.max(MIN_WINDOW_HEIGHT, room.height - sill - 0.1),
   )
-  const offsetLimit = doorOffsetLimit(room, wall, width)
+  const offsetLimit = doorOffsetLimit(room, wall, width, edgeIndex)
 
   return {
     id: window.id ?? fallbackId ?? `${wall}-window-${Date.now()}`,
     wall,
+    ...(edgeIndex !== undefined ? { edgeIndex } : {}),
     offset: roundToStep(clampFinite(window.offset ?? 0, 0, -offsetLimit, offsetLimit), MIN_SNAP_STEP),
     width,
     height,

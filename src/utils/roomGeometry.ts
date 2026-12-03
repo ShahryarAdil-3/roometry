@@ -332,6 +332,21 @@ export const polygonsOverlap = (a: Polygon, b: Polygon) => {
 export const translatePolygon = (polygon: Polygon, dx: number, dz: number): Polygon =>
   polygon.map(([x, z]) => [x + dx, z + dz] as Point2D)
 
+/** True for a four-corner rectangle whose sides follow the plan axes. */
+export const isAxisAlignedRectangle = (polygon: Polygon) => {
+  const vertices = normalizePolygon(polygon)
+  if (vertices.length !== 4 || getPolygonArea(vertices) <= EPSILON) {
+    return false
+  }
+
+  return vertices.every((point, index) => {
+    const next = vertices[(index + 1) % vertices.length]
+    const dx = Math.abs(next[0] - point[0])
+    const dz = Math.abs(next[1] - point[1])
+    return (dx <= 1e-5) !== (dz <= 1e-5)
+  })
+}
+
 export const scalePolygon = (
   polygon: Polygon,
   anchorX: number,

@@ -287,6 +287,53 @@ test('rejects self-intersecting vertex edits without damaging the room', async (
   expect(result.goodBounds).toEqual({ x: 0, z: 0, width: 5, depth: 4 })
 })
 
+test('renders a concave polygon room in the 3D scene', async ({ page }) => {
+  test.setTimeout(90_000)
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+
+  await page.evaluate(() => {
+    window.localStorage.setItem('roometry_guest_mode', 'true')
+  })
+  await page.goto('/dashboard')
+  await page.getByRole('button', { name: 'New Project', exact: true }).first().click()
+  await page.getByPlaceholder('My Living Room').fill('Polygon 3D')
+  await page.getByRole('button', { name: 'Create Project', exact: true }).click()
+  await expect(page).toHaveURL(/\/app\/room_/)
+  await expect(
+    page.getByRole('application', { name: 'Floor map drawing canvas' }),
+  ).toBeVisible()
+
+  const room = await page.evaluate(async () => {
+    const sceneModulePath = '/src/store/useSceneStore.ts'
+    const { useSceneStore } = await import(sceneModulePath) as typeof import('../src/store/useSceneStore')
+    const current = useSceneStore.getState().floorPlan.rooms[0]
+    const vertices: [number, number][] = [
+      [current.x, current.z],
+      [current.x + current.width, current.z],
+      [current.x + current.width, current.z + current.depth * 0.5],
+      [current.x + current.width * 0.5, current.z + current.depth * 0.5],
+      [current.x + current.width * 0.5, current.z + current.depth],
+      [current.x, current.z + current.depth],
+    ]
+    useSceneStore.getState().updateRoom(current.id, { vertices })
+
+    const updated = useSceneStore.getState().floorPlan.rooms[0]
+    return { id: updated.id, vertices: updated.vertices, message: useSceneStore.getState().floorPlan.constraintMessage }
+  })
+
+  expect(room.vertices).toHaveLength(6)
+  expect(room.message).toBeNull()
+
+  await page.getByRole('button', { name: '3D Visualize', exact: true }).click()
+  const stage3D = page.locator('.editor-canvas-stage')
+  await expect(stage3D).toHaveAttribute('data-renderer-ready', 'true', { timeout: 30_000 })
+  await expect(stage3D).toHaveAttribute('data-scene-rooms', '1')
+  await expect(page.locator('canvas')).toBeVisible()
+
+  expect(pageErrors).toEqual([])
+})
+
 test('moves polygon rooms with their vertices and allows rooms inside a notch', async ({ page }) => {
   const result = await page.evaluate(async (vertices) => {
     const sceneModulePath = '/src/store/useSceneStore.ts'
