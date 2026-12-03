@@ -261,16 +261,16 @@
 }
 
 .auth-card-form button[type='submit'] {
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: white;
+  border: 1px solid #1e4636;
+  background: #1e4636;
+  color: #f3efe7;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(192, 122, 69, 0.18);
+  box-shadow: 0 10px 24px rgba(30, 70, 54, 0.2);
 }
 
 .auth-card-form button[type='submit']:hover {
-  background: var(--primary-hover);
-  border-color: var(--primary-hover);
+  background: #173a2c;
+  border-color: #173a2c;
 }
 
 .auth-switch {

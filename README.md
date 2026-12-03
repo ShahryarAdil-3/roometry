@@ -39,7 +39,8 @@ duplicate-room placement, shortcut help, autosave, door/window rendering and
 persistence in the 2D plan, live area/perimeter text, live design metrics, the
 SVG/PNG plan export downloads, 3D wall openings and window glazing, live 2D/3D
 canvases at a 1440 px viewport, landing/auth/dashboard navigation, dashboard
-rename persistence and dark-theme backgrounds.
+rename persistence, dark-theme backgrounds, and normal-text contrast of the
+landing, dashboard, sign-in and registration primary buttons in both themes.
 
 ### Firebase configuration
 

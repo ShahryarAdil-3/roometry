@@ -1,5 +1,26 @@
 # Changelog
 
+## QA pass — audit verification and auth contrast (2026-12-03)
+
+### Fixed: sign-in and registration buttons meet WCAG AA contrast
+- The submit buttons on `/login` and `/register` were still painted with the
+  legacy brand brown (`#c07a45`) under white text by an older unlayered rule in
+  `pages/Auth/Auth.css`, which overrode the intended dark-green button styling.
+  Measured contrast was 3.44:1, below the 4.5:1 normal-text minimum. The rule
+  now uses the intended `#1e4636` background with `#f3efe7` text (9.2:1), and a
+  darker green on hover.
+- `tests/auth-accessibility.spec.ts` measures the computed colours of both
+  submit buttons in light and dark themes, before and during hover, and fails
+  below 4.5:1.
+
+### Verified: external audit claims
+- Re-checked the ten reported issues against this branch. The audit predates
+  the M13 reliability overhaul (for example it cites `src/services/projects.js`,
+  which does not exist); nine claims were already fixed by M13 with regression
+  coverage. The only remaining defect was the auth button contrast above.
+  `npm audit` reports 0 vulnerabilities. Live Firebase writes remain covered by
+  the offline Firestore SDK harness rather than a credentialed project.
+
 ## M13 — reliability overhaul: project integrity, polygon editing, worker import (2026-12-03)
 
 ### Fixed: project data survived opening, renaming and switching projects
