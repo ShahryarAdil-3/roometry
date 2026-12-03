@@ -1,16 +1,14 @@
 // High-quality textures and materials for realistic rendering
 
-// Tileable textures from the three.js examples CDN. Every URL must answer with
-// CORS headers (Access-Control-Allow-Origin: *) because the 3D renderer loads
-// them as cross-origin WebGL textures. The previous Unsplash URLs mostly
-// returned 404, so the catalogue below stayed unusable.
+// Tileable textures bundled in public/textures so they load offline and are
+// served same-origin (no CORS surprises for WebGL textures).
 const CDN_TEXTURES = {
-  wood: 'https://threejs.org/examples/textures/hardwood2_diffuse.jpg',
-  brick: 'https://threejs.org/examples/textures/brick_diffuse.jpg',
-  tile: 'https://threejs.org/examples/textures/floors/FloorsCheckerboard_S_Diffuse.jpg',
-  noise: 'https://threejs.org/examples/textures/noise.png',
-  grid: 'https://threejs.org/examples/textures/grid.png',
-  carbon: 'https://threejs.org/examples/textures/carbon/Carbon.png'
+  wood: '/textures/hardwood2_diffuse.jpg',
+  brick: '/textures/brick_diffuse.jpg',
+  tile: '/textures/FloorsCheckerboard_S_Diffuse.jpg',
+  noise: '/textures/noise.png',
+  grid: '/textures/grid.png',
+  carbon: '/textures/Carbon.png'
 }
 
 // Wood textures

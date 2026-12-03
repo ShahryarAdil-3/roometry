@@ -1,8 +1,19 @@
 // Scene tab controls for the sidebar.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import ControlSection from '../ControlSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
 import NumberField from '@components/ui/NumberField'
+import { useSceneStore } from '@store/useSceneStore'
+import {
+  MAX_MODEL_MB,
+  SAMPLE_MODEL_ID,
+  SAMPLE_MODEL_NAME,
+  SAMPLE_MODEL_PATH,
+  inspectGlb,
+  loadSampleModelBuffer,
+  readFileAsDataUrl,
+  validateModelFile,
+} from '@utils/glbModels'
 import { isSupportedTextureUrl } from '@utils/textureUrl'
 import { floorTextures, wallTextures } from '@utils/textures'
 
@@ -116,6 +127,79 @@ export default function SceneControlsPanel({
     for (const wallKey of wallOrder) {
       setWall(wallKey, presetMaterialPatch(preset))
     }
+  }
+
+  const importedModels = useSceneStore((state) => state.importedModels)
+  const addImportedModel = useSceneStore((state) => state.addImportedModel)
+  const removeImportedModel = useSceneStore((state) => state.removeImportedModel)
+  const modelInputRef = useRef(null)
+  const [modelBusy, setModelBusy] = useState(false)
+  const [modelMessage, setModelMessage] = useState('')
+  const [modelMessageIsError, setModelMessageIsError] = useState(false)
+
+  const reportModel = (message, isError = false) => {
+    setModelMessage(message)
+    setModelMessageIsError(isError)
+  }
+
+  const handleModelFile = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    const error = validateModelFile(file)
+    if (error) {
+      reportModel(error, true)
+      return
+    }
+
+    setModelBusy(true)
+    reportModel('Checking model...')
+    try {
+      const buffer = await file.arrayBuffer()
+      const info = await inspectGlb(buffer)
+      const url = await readFileAsDataUrl(file)
+      const name = file.name.replace(/\.glb$/i, '')
+      addImportedModel({ id: `model-${Date.now()}`, name, url, size: file.size })
+      reportModel(
+        `Added ${name} (${info.meshCount} mesh${info.meshCount === 1 ? '' : 'es'}). Choose Place to use it.`,
+      )
+    } catch (err) {
+      reportModel(err instanceof Error ? err.message : 'This .glb could not be read.', true)
+    } finally {
+      setModelBusy(false)
+    }
+  }
+
+  const handleLoadSample = async () => {
+    setModelBusy(true)
+    reportModel('Loading the bundled sample...')
+    try {
+      const buffer = await loadSampleModelBuffer()
+      await inspectGlb(buffer)
+      addImportedModel({
+        id: SAMPLE_MODEL_ID,
+        name: SAMPLE_MODEL_NAME,
+        url: SAMPLE_MODEL_PATH,
+        size: buffer.byteLength,
+      })
+      reportModel('Sample model ready. Choose Place to add it.')
+    } catch (err) {
+      reportModel(
+        err instanceof Error ? err.message : 'The bundled sample could not be loaded.',
+        true,
+      )
+    } finally {
+      setModelBusy(false)
+    }
+  }
+
+  const placeImportedModel = (model) => {
+    handlePlaceFurniture({
+      type: 'imported',
+      label: model.name,
+      modelId: model.id,
+      scale: [1, 1, 1],
+      color: '#9aa7b4',
+    })
   }
 
   return (
@@ -383,6 +467,72 @@ export default function SceneControlsPanel({
 
       <ControlSection title="Furniture" icon="furniture">
         <p className="subtle-note">Choose what to place in the currently selected room.</p>
+
+        <div className="control-group no-margin">
+          <p className="subtle-note">Imported 3D models (.glb, max {MAX_MODEL_MB} MB)</p>
+          <div className="model-import-row">
+            <input
+              ref={modelInputRef}
+              type="file"
+              accept=".glb,model/gltf-binary"
+              className="visually-hidden"
+              onChange={handleModelFile}
+              aria-label="Upload a .glb furniture model"
+            />
+            <button
+              type="button"
+              className="room-chip"
+              onClick={() => modelInputRef.current?.click()}
+              disabled={modelBusy}
+            >
+              Upload .glb
+            </button>
+            <button
+              type="button"
+              className="room-chip"
+              onClick={handleLoadSample}
+              disabled={modelBusy}
+            >
+              Load sample
+            </button>
+          </div>
+          {modelMessage && (
+            <p
+              className={`subtle-note${modelMessageIsError ? ' model-import-error' : ''}`}
+              role={modelMessageIsError ? 'alert' : 'status'}
+            >
+              {modelMessage}
+            </p>
+          )}
+          {importedModels.length > 0 && (
+            <ul className="imported-model-list">
+              {importedModels.map((model) => (
+                <li key={model.id}>
+                  <span className="imported-model-name" title={model.name}>
+                    {model.name}
+                  </span>
+                  <span className="imported-model-actions">
+                    <button
+                      type="button"
+                      onClick={() => placeImportedModel(model)}
+                      disabled={!selectedRoom}
+                    >
+                      Place
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeImportedModel(model.id)}
+                      aria-label={`Remove ${model.name}`}
+                    >
+                      Remove
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
         {recentFurniture.length > 0 && (
           <div className="control-group no-margin">
             <p className="subtle-note">Recent</p>
@@ -395,7 +545,7 @@ export default function SceneControlsPanel({
                   onClick={() => handlePlaceFurniture(template)}
                   disabled={!selectedRoom}
                 >
-                  {template.type}
+                  {template.label ?? template.type}
                 </button>
               ))}
             </div>
@@ -470,7 +620,7 @@ export default function SceneControlsPanel({
             <option value="">None</option>
             {roomFurniture.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.type} ({item.id.slice(-4)})
+                {item.label ?? item.type} ({item.id.slice(-4)})
               </option>
             ))}
           </select>
@@ -551,7 +701,7 @@ export default function SceneControlsPanel({
         <ul className="furniture-list compact-list">
           {roomFurniture.map((item) => (
             <li key={item.id}>
-              <span>{item.type}</span>
+              <span>{item.label ?? item.type}</span>
               <button type="button" onClick={() => removeFurniture(item.id)}>
                 Remove
               </button>

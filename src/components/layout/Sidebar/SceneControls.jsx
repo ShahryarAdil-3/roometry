@@ -149,7 +149,11 @@ export default function SceneControls({ onHide }) {
 
     addRecentFurniture(template)
 
-    if (furniturePlacement?.type === template.type && furniturePlacement.roomId === selectedRoom.id) {
+    if (
+      furniturePlacement?.type === template.type &&
+      furniturePlacement.roomId === selectedRoom.id &&
+      (furniturePlacement.modelId ?? '') === (template.modelId ?? '')
+    ) {
       setFurniturePlacement(null)
       return
     }
@@ -163,6 +167,8 @@ export default function SceneControls({ onHide }) {
       material: {
         color: template.color,
       },
+      modelId: template.modelId,
+      label: template.label,
     })
   }
 

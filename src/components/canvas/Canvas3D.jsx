@@ -190,6 +190,8 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         rotationY: item.rotation?.[1] ?? 0,
         snapToGrid: placementTemplate?.snapToGrid ?? true,
         material: item.material,
+        modelId: item.modelId,
+        label: item.label,
       })
       setMovingFurnitureId(item.id)
       setGhostPosition(item.position)
@@ -265,6 +267,8 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
       rotationY: item.rotation?.[1] ?? 0,
       snapToGrid: true,
       material: item.material,
+      modelId: item.modelId,
+      label: item.label,
     })
     setMovingFurnitureId(furnitureId)
     setGhostPosition(item.position)
@@ -392,6 +396,8 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         rotation: [0, placementTemplate.rotationY ?? 0, 0],
         scale: placementTemplate.scale,
         material: placementTemplate.material,
+        modelId: placementTemplate.modelId,
+        label: placementTemplate.label,
       })
     },
     [addFurniture, ghostBlocked, ghostPosition, movingFurnitureId, placementTemplate, updateFurniture],
@@ -519,7 +525,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
         <Html fullscreen style={{ pointerEvents: 'none' }}>
           <div className="placement-hud">
             <div className="placement-hud-title">
-              Placing: {placementTemplate.type}
+              Placing: {placementTemplate.label ?? placementTemplate.type}
             </div>
             <div className="placement-hud-row">
               Rotation: {(placementTemplate.rotationY ?? 0).toFixed(2)} rad

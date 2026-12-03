@@ -357,6 +357,67 @@
   padding: 6px 10px;
 }
 
+/* ── Imported 3D models ──────────────────────────────────────────────────── */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.model-import-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.model-import-row .room-chip {
+  flex: 1 1 0;
+}
+
+.model-import-error {
+  color: #f2777a;
+}
+
+.imported-model-list {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.imported-model-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.imported-model-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.imported-model-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.imported-model-actions button {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
 .opening-row-actions {
   display: inline-flex;
   flex: 0 0 auto;

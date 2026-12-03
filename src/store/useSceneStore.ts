@@ -72,6 +72,19 @@ export interface FurnitureItem {
   scale: [number, number, number]
   color?: string
   material?: Partial<MaterialState>
+  /** Imported .glb model reference (see ImportedModel). */
+  modelId?: string
+  /** Display name for imported models; falls back to `type`. */
+  label?: string
+}
+
+export interface ImportedModel {
+  id: string
+  name: string
+  /** Data URL for uploads, or an app path for the bundled sample. */
+  url: string
+  /** Original file size in bytes, when known. */
+  size?: number
 }
 
 export interface FurniturePlacement {
@@ -81,6 +94,8 @@ export interface FurniturePlacement {
   rotationY: number
   snapToGrid: boolean
   material?: Partial<MaterialState>
+  modelId?: string
+  label?: string
 }
 
 interface CameraPreset {
@@ -104,6 +119,7 @@ interface SceneData {
   floor: MaterialState
   ceiling: MaterialState
   furniture: FurnitureItem[]
+  importedModels: ImportedModel[]
   furniturePlacement: FurniturePlacement | null
   cameraMode: CameraMode
   cameraPresets: Record<CameraMode, CameraPreset>
@@ -164,6 +180,8 @@ interface SceneActions {
   addFurniture: (item: FurnitureItem) => void
   updateFurniture: (id: string, patch: Partial<Omit<FurnitureItem, 'id'>>) => void
   removeFurniture: (id: string) => void
+  addImportedModel: (model: ImportedModel) => void
+  removeImportedModel: (id: string) => void
   selectFurniture: (id: string | null) => void
   setFurniturePlacement: (placement: FurniturePlacement | null) => void
   setCameraMode: (mode: CameraMode) => void
@@ -534,6 +552,7 @@ const createInitialSceneData = (): SceneData => ({
     metalness: 0,
   },
   furniture: [],
+  importedModels: [],
   furniturePlacement: null,
   cameraMode: 'orbit',
   cameraPresets,
@@ -683,6 +702,19 @@ const createInitialState = (
         ...recordHistory(state),
       }
     }),
+
+  addImportedModel: (model) =>
+    set((state) => {
+      if (state.importedModels.some((entry) => entry.id === model.id)) {
+        return state
+      }
+      return { importedModels: [...state.importedModels, model] }
+    }),
+
+  removeImportedModel: (id) =>
+    set((state) => ({
+      importedModels: state.importedModels.filter((entry) => entry.id !== id),
+    })),
 
   setCameraMode: (mode) =>
     set((state) => {
@@ -1369,13 +1401,14 @@ const createInitialState = (
 export const useSceneStore = create<SceneState>()(
   persist((set, get) => createInitialState(set, get), {
     name: 'roometry-scene',
-    version: 9,
+    version: 10,
     storage: createJSONStorage(() => localStorage),
     partialize: (state) => ({
       walls: state.walls,
       floor: state.floor,
       ceiling: state.ceiling,
       furniture: state.furniture,
+      importedModels: state.importedModels,
       cameraMode: state.cameraMode,
       firstPerson: state.firstPerson,
       // Explicit pick: persist only fields the current schema defines, so
@@ -1407,10 +1440,23 @@ export const useSceneStore = create<SceneState>()(
       const rooms = (Array.isArray(mergedFloorPlan.rooms) ? mergedFloorPlan.rooms : []).map(
         normalizeRoom,
       )
+      const persistedModels = (persisted as Partial<SceneState>).importedModels
+      const importedModels = Array.isArray(persistedModels)
+        ? persistedModels.filter(
+            (model): model is ImportedModel =>
+              Boolean(
+                model &&
+                  typeof model.id === 'string' &&
+                  typeof model.name === 'string' &&
+                  typeof model.url === 'string',
+              ),
+          )
+        : currentState.importedModels
 
       return {
         ...currentState,
         ...(persisted as Partial<SceneState>),
+        importedModels,
         history: currentState.history,
         documentRevision: currentState.documentRevision,
         lastSavedRevision: currentState.lastSavedRevision,
@@ -1465,6 +1511,17 @@ export const useSceneStore = create<SceneState>()(
         ...createInitialSceneData(),
         ...state,
         furniture: migratedFurniture,
+        importedModels: Array.isArray(state?.importedModels)
+          ? state.importedModels.filter(
+              (model): model is ImportedModel =>
+                Boolean(
+                  model &&
+                    typeof model.id === 'string' &&
+                    typeof model.name === 'string' &&
+                    typeof model.url === 'string',
+                ),
+            )
+          : [],
         floorPlan: {
           ...initialFloorPlan,
           ...(state?.floorPlan ?? {}),

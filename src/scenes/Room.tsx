@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { useSceneStore } from '../store/useSceneStore'
 import type { FloorPlanRoom, RoomDoor, RoomWindow, WallKey } from '../store/useSceneStore'
 import FurnitureModel from '../components/canvas/3d/FurnitureModels'
+import ImportedModel from '../components/canvas/3d/ImportedModel'
 import { isSupportedTextureUrl } from '../utils/textureUrl'
 import { buildWallPieces } from '../utils/wallOpenings'
 
@@ -332,8 +333,10 @@ export default function Room({
     const ceiling = useSceneStore((state) => state.ceiling)
     const walls = useSceneStore((state) => state.walls)
     const furniture = useSceneStore((state) => state.furniture)
+    const importedModels = useSceneStore((state) => state.importedModels)
 
     const roomFurniture = furniture.filter((item) => item.roomId === room.id)
+    const modelUrlById = new Map(importedModels.map((model) => [model.id, model.url]))
 
     return (
         <group position={[room.x + room.width / 2, 0, room.z + room.depth / 2]}>
@@ -425,10 +428,14 @@ export default function Room({
                             }
                             : undefined}
                     >
-                        <FurnitureModel
-                            type={item.type}
-                            color={item.material?.color ?? item.color ?? '#808080'}
-                        />
+                        {item.modelId ? (
+                            <ImportedModel url={modelUrlById.get(item.modelId)} />
+                        ) : (
+                            <FurnitureModel
+                                type={item.type}
+                                color={item.material?.color ?? item.color ?? '#808080'}
+                            />
+                        )}
                     </group>
                 </Suspense>
             ))}

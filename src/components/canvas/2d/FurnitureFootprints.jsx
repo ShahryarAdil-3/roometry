@@ -105,7 +105,7 @@ export default function FurnitureFootprints({
     const depth = Math.max(8, (item.scale?.[2] ?? 1) * scale)
     const rotation = ((item.rotation?.[1] ?? 0) * 180) / Math.PI
     const selected = item.id === selectedFurnitureId
-    const label = item.type.replaceAll('-', ' ')
+    const label = item.label ?? item.type.replaceAll('-', ' ')
 
     return (
       <button
