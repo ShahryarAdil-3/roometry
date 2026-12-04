@@ -9,6 +9,7 @@ import PlannerControls from './planner/PlannerControls'
 import SceneControlsPanel from './scene/SceneControlsPanel'
 
 const wallOrder = ['north', 'south', 'east', 'west']
+const SIDEBAR_DETAIL_KEY = 'roometry_sidebar_mode'
 
 const sampleFurnitureTemplates = [
   {
@@ -104,6 +105,15 @@ export default function SceneControls({ onHide }) {
   const [windowHeight, setWindowHeight] = useState(1.2)
   const [windowSill, setWindowSill] = useState(0.9)
   const { recentFurniture, addRecentFurniture } = useRecentFurniture()
+  const [detailLevel, setDetailLevel] = useState(() => {
+    if (typeof window === 'undefined') return 'simple'
+    return window.localStorage.getItem(SIDEBAR_DETAIL_KEY) === 'all' ? 'all' : 'simple'
+  })
+  const simpleMode = detailLevel === 'simple'
+  const changeDetailLevel = (mode) => {
+    setDetailLevel(mode)
+    if (typeof window !== 'undefined') window.localStorage.setItem(SIDEBAR_DETAIL_KEY, mode)
+  }
 
   const selectedRoom = useMemo(
     () => floorPlan.rooms.find((room) => room.id === floorPlan.selectedRoomId) ?? null,
@@ -206,6 +216,25 @@ export default function SceneControls({ onHide }) {
         <MetricChip icon="rooms" label="Rooms" value={String(floorPlan.rooms.length)} />
         <MetricChip icon="workspace" label="Canvas" value={`${canvas.width}x${canvas.depth}m`} />
         <MetricChip icon="visualize" label="Mode" value={floorPlan.uiMode === 'draw' ? '2D' : '3D'} />
+      </div>
+
+      <div className="sidebar-mode-toggle" role="group" aria-label="Sidebar detail level">
+        <button
+          type="button"
+          className={simpleMode ? 'active' : ''}
+          aria-pressed={simpleMode}
+          onClick={() => changeDetailLevel('simple')}
+        >
+          Simple
+        </button>
+        <button
+          type="button"
+          className={simpleMode ? '' : 'active'}
+          aria-pressed={!simpleMode}
+          onClick={() => changeDetailLevel('all')}
+        >
+          All tools
+        </button>
       </div>
 
       <div className="mode-toggle-row mode-toggle-row-main">
@@ -313,6 +342,8 @@ export default function SceneControls({ onHide }) {
             removeDoor={removeDoor}
             upsertWindow={upsertWindow}
             removeWindow={removeWindow}
+            showAdvanced={!simpleMode}
+            onShowAdvanced={() => changeDetailLevel('all')}
           />
         )}
 

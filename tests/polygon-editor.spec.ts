@@ -91,6 +91,9 @@ test('adds, drags, deletes and resets polygon corners from the plan', async ({ p
   }, afterDrag.vertices)
   expect(simpleAfterDrag).toBe(true)
 
+  await page
+    .getByRole('button', { name: 'More tools: doors, windows, room shape', exact: true })
+    .click()
   await page.getByRole('button', { name: 'Reset to rectangle', exact: true }).click()
   const afterReset = await readRoom(page)
   expect(afterReset.vertices).toHaveLength(4)

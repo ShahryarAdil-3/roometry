@@ -21,7 +21,8 @@ import {
 } from '@store/useSceneStore'
 import { SceneControls } from '@components/layout/Sidebar'
 import CanvasErrorBoundary from '@components/canvas/CanvasErrorBoundary'
-import ShortcutHelpModal from '@components/ShortcutHelpModal'
+import EditorOnboarding, { ONBOARDING_STORAGE_KEY } from '@components/EditorOnboarding'
+import HelpModal from '@components/HelpModal'
 import ThemeToggle from '@components/ThemeToggle'
 import { auth } from '@appFirebase/firebase'
 import { fetchProjectSnapshot, saveProjectSnapshot } from '@appFirebase/projects'
@@ -133,6 +134,7 @@ const EditorHeader = ({
   canRedo,
   saveStatus,
   onHelp,
+  helpButtonRef,
   is3DMode,
   onToggleMode,
   onToggleSidebar,
@@ -264,11 +266,12 @@ const EditorHeader = ({
           </motion.button>
           <motion.button
             className="editor-help-btn"
+            ref={helpButtonRef}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onHelp}
-            aria-label="Keyboard shortcuts"
-            title="Keyboard shortcuts (?)"
+            aria-label="Help"
+            title="Help (?)"
           >
             <HelpCircle size={18} />
           </motion.button>
@@ -416,7 +419,12 @@ function Editor() {
   const [savePhase, setSavePhase] = useState('idle')
   const [saveMessage, setSaveMessage] = useState('')
   const storageError = useSyncExternalStore(subscribeSceneStorageError, getSceneStorageError)
-  const [helpOpen, setHelpOpen] = useState(false)
+  const [helpTab, setHelpTab] = useState(null)
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) !== 'done'
+  })
+  const helpButtonRef = useRef(null)
   const [projectName, setProjectName] = useState(
     () => derivedProjectName ?? 'Untitled Project',
   )
@@ -682,11 +690,21 @@ function Editor() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [isDirty])
 
-  const openHelp = useCallback(() => {
+  const openHelp = useCallback((tab = 'basics') => {
     if (document.pointerLockElement) {
       document.exitPointerLock?.()
     }
-    setHelpOpen(true)
+    // Keyboard shortcuts open help without a click; move focus to the trigger so
+    // closing the dialog returns it to a sensible place.
+    helpButtonRef.current?.focus()
+    setHelpTab(tab === 'shortcuts' ? 'shortcuts' : 'basics')
+  }, [])
+
+  const dismissOnboarding = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'done')
+    }
+    setShowOnboarding(false)
   }, [])
 
   useEffect(() => {
@@ -742,19 +760,19 @@ function Editor() {
 
       if (!modifier && !event.altKey && event.key === '?' && !isEditable) {
         event.preventDefault()
-        openHelp()
+        openHelp('shortcuts')
         return
       }
 
-      if (event.key === 'Escape' && helpOpen) {
+      if (event.key === 'Escape' && helpTab) {
         event.preventDefault()
-        setHelpOpen(false)
+        setHelpTab(null)
       }
     }
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [helpOpen, isProjectLoading, openHelp, redo, undo])
+  }, [helpTab, isProjectLoading, openHelp, redo, undo])
 
   const blocker = useBlocker(() => {
     const state = useSceneStore.getState()
@@ -822,6 +840,7 @@ function Editor() {
         canRedo={!isProjectLoading && canRedo}
         saveStatus={saveStatus}
         onHelp={openHelp}
+        helpButtonRef={helpButtonRef}
         is3DMode={is3DMode}
         onToggleMode={toggle3DMode}
         onToggleSidebar={handleToggleSidebar}
@@ -829,7 +848,12 @@ function Editor() {
       />
 
       {storageError && <p className="editor-storage-warning" role="alert">{storageError}</p>}
-      <ShortcutHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpModal
+        open={helpTab !== null}
+        tab={helpTab ?? 'basics'}
+        onTabChange={setHelpTab}
+        onClose={() => setHelpTab(null)}
+      />
 
       {/* Floating status toast — rendered inside editor-shell so position:absolute works */}
       <StatusBar
@@ -845,6 +869,12 @@ function Editor() {
           onToggle={handleToggleSidebar}
           title="Scene Controls"
         >
+          {!isProjectLoading && showOnboarding && (
+            <EditorOnboarding
+              onDismiss={dismissOnboarding}
+              onShowHelp={() => openHelp('basics')}
+            />
+          )}
           {!isProjectLoading && <SceneControls />}
         </SidePanel>
 

@@ -1,5 +1,54 @@
 # Changelog
 
+## M14 — accurate plan import, landing motion, first-run help (2026-12-04)
+
+### Fixed: imported plans lost every room behind hollow walls
+- A floor plan drawn in the usual CAD style uses two outlines per wall, so
+  each wall is a hollow ring. The importer treated a compact hollow ring as a
+  possible furniture block, then let its bounding box dominate the plan
+  bounds. On the 1200×750 multi-room template the whole plan collapsed to one
+  detected space.
+- Plan bounds now come only from hollow structures (wall rings and window
+  bands). A solid title banner or filled furniture block no longer stretches
+  the outline or shifts the plan's centre; when no hollow structure exists the
+  bounds fall back to every closed region.
+- Furniture classification now requires a solid fill of at least 30% of the
+  bounding box, alongside the existing area, compactness and aspect-ratio
+  checks. Hollow wall rings and long thin dividers stay walls, while beds and
+  cabinets are still separated from the plan.
+- The same template now yields four rooms plus the open living area with no
+  warnings. `tests/floor-plan-template.spec.ts` renders that layout and pins
+  the inner room outline, an empty furniture list and the banner-independent
+  plan bounds.
+
+### Fixed: landing sections animate on arrival again
+- M13 removed the landing page's scroll reveals and hover lift to keep reduced
+  motion strict, which left the page looking static on first load. Sections and
+  cards now fade and rise in once per page view, and preview, feature and
+  workflow cards lift with a shadow on hover.
+- All motion goes through framer-motion's `useReducedMotion`: with reduced
+  motion enabled nothing animates, and CSS disables the hover lift, so the
+  motion and contrast tests at 320/390/768/1440 px stay green.
+
+### Added: guidance for a non-technical first run
+- The header help button and `?` open one Help dialog with two tabs: **Basics**
+  (six plain-language steps covering drawing a room, doors and windows,
+  furniture, 3D, saving and importing a photo) and **Keyboard shortcuts**. The
+  dialog traps focus, closes on Escape and returns focus to the help button.
+- New projects show a dismissible "New to Roometry?" card with the first three
+  steps. **Show me how** opens Help, **Got it** hides the card, and the choice
+  is remembered in this browser.
+- The sidebar now starts in **Simple** mode with Workspace and Rooms only.
+  **More tools: doors, windows, room shape** reveals the advanced sections and
+  switches the sidebar to **All tools**; the mode is remembered.
+- Create-project and workspace labels now explain themselves: room size in
+  metres, grid size affecting only the on-screen view, and friendly project
+  names such as "Living room". The old shortcut-only modal was replaced by the
+  single Help dialog.
+- `tests/help-system.spec.ts` covers the first-run card, both Help tabs, the
+  `?` shortcut and focus return, the Simple/All tools switch and the create
+  dialog hints.
+
 ## QA pass — audit verification and auth contrast (2026-12-03)
 
 ### Fixed: sign-in and registration buttons meet WCAG AA contrast

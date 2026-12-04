@@ -43,6 +43,23 @@ test('existing landing entry points still reach registration and guest projects'
   await expect(page).toHaveURL(/\/dashboard$/)
 })
 
+test('sections reveal on scroll and cards respond to hover', async ({ page }) => {
+  await page.goto('/')
+  const card = page.locator('.feature-card').first()
+
+  // Below the fold, so the entrance has not run yet.
+  await expect.poll(async () => Number(await card.evaluate((element) => getComputedStyle(element).opacity))).toBe(0)
+
+  await card.scrollIntoViewIfNeeded()
+  await expect.poll(
+    async () => Number(await card.evaluate((element) => getComputedStyle(element).opacity)),
+    { timeout: 4000 },
+  ).toBe(1)
+
+  await card.hover()
+  await expect.poll(async () => card.evaluate((element) => getComputedStyle(element).transform)).not.toBe('none')
+})
+
 for (const theme of ['light', 'dark']) {
   test(`primary landing actions meet normal-text contrast in ${theme} theme`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem('roometry-theme', value), theme)

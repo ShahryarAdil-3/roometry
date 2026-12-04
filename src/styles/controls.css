@@ -849,3 +849,46 @@
 [data-theme='dark'] .scene-controls::-webkit-scrollbar-thumb {
   background: #2e3640;
 }
+
+/* ── Simple / All tools switch ───────────────────────────────────────────── */
+.sidebar-mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-soft-bg);
+}
+
+.scene-controls .sidebar-mode-toggle button {
+  width: auto;
+  margin-top: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.scene-controls .sidebar-mode-toggle button.active {
+  background: var(--surface-bg);
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.more-tools-btn {
+  margin-top: 2px;
+}
+
+[data-theme='dark'] .sidebar-mode-toggle {
+  border-color: #2e3640;
+  background: #1a1f26;
+}
+
+[data-theme='dark'] .scene-controls .sidebar-mode-toggle button.active {
+  background: #22282f;
+}

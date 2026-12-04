@@ -91,12 +91,12 @@ test('collapsed scene controls leave the keyboard tab order', async ({ page }) =
   await expect(content).not.toHaveAttribute('inert', '')
 })
 
-test('keyboard shortcuts dialog isolates focus and stops underlying scene shortcuts', async ({ page }) => {
+test('help dialog isolates focus and stops underlying scene shortcuts', async ({ page }) => {
   await page.goto('/app')
   await expect(page.getByRole('application', { name: 'Floor map drawing canvas' })).toBeVisible()
-  const trigger = page.getByRole('button', { name: 'Keyboard shortcuts' })
+  const trigger = page.getByRole('button', { name: 'Help', exact: true })
   await trigger.click()
-  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+  const dialog = page.getByRole('dialog', { name: 'Help' })
   await expect(dialog).toBeVisible()
   for (let index = 0; index < 5; index += 1) {
     await page.keyboard.press('Tab')

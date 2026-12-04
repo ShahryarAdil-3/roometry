@@ -5,44 +5,77 @@ import { ArrowRight, Cuboid, Map, Wand2, Undo2, Download, LayoutDashboard, Mouse
 import ThemeToggle from '@components/ThemeToggle'
 import './Landing.css'
 
-const PreviewCard = ({ title, description, icon: Icon }) => {
+// A quiet entrance as content scrolls into view. Renders a plain wrapper when
+// the visitor prefers reduced motion, so nothing moves or animates at all.
+const Reveal = ({ children, className, delay = 0 }) => {
+  const reduceMotion = useReducedMotion()
+
+  if (reduceMotion) {
+    return <div className={className}>{children}</div>
+  }
+
   return (
-    <div className="preview-card">
-      <Link
-        to="/register"
-        className="preview-card-link"
-        aria-label={`Create a free account to try ${title}`}
-      >
-        <div className="preview-card-content">
-          <div className="preview-card-icon">
-            {React.createElement(Icon, { size: 28, 'aria-hidden': true })}
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.25 }}
+      transition={{ duration: 0.45, delay, ease: 'easeOut' }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+const PreviewCard = ({ title, description, icon: Icon, delay = 0 }) => {
+  return (
+    <Reveal className="preview-card-reveal" delay={delay}>
+      <div className="preview-card">
+        <Link
+          to="/register"
+          className="preview-card-link"
+          aria-label={`Create a free account to try ${title}`}
+        >
+          <div className="preview-card-content">
+            <div className="preview-card-icon">
+              {React.createElement(Icon, { size: 28, 'aria-hidden': true })}
+            </div>
+            <h3 className="preview-card-title">{title}</h3>
+            <p className="preview-card-description">{description}</p>
+            <div className="preview-card-arrow" aria-hidden="true">
+              <ArrowRight size={18} />
+            </div>
           </div>
-          <h3 className="preview-card-title">{title}</h3>
-          <p className="preview-card-description">{description}</p>
-          <div className="preview-card-arrow" aria-hidden="true">
-            <ArrowRight size={18} />
-          </div>
-        </div>
-      </Link>
-    </div>
+        </Link>
+      </div>
+    </Reveal>
   )
 }
 
 const FeatureSection = ({ children, title, subtitle }) => {
   return (
     <section className="feature-section">
-      <div className="feature-header">
+      <Reveal className="feature-header">
         <p className="feature-subtitle">{subtitle}</p>
         <h2 className="feature-title">{title}</h2>
-      </div>
+      </Reveal>
       {children}
     </section>
   )
 }
 
-const FeatureCard = ({ icon: Icon, title, description }) => {
+// Opacity only, so the CSS hover lift stays in charge of the card's transform.
+const FeatureCard = ({ icon: Icon, title, description, delay = 0 }) => {
+  const reduceMotion = useReducedMotion()
+
   return (
-    <div className="feature-card">
+    <motion.div
+      className="feature-card"
+      initial={reduceMotion ? false : { opacity: 0 }}
+      whileInView={reduceMotion ? undefined : { opacity: 1 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.45, delay: reduceMotion ? 0 : delay, ease: 'easeOut' }}
+    >
       <div className="feature-card-icon-wrapper">
         {React.createElement(Icon, { size: 24, 'aria-hidden': true })}
       </div>
@@ -50,7 +83,7 @@ const FeatureCard = ({ icon: Icon, title, description }) => {
         <h3 className="feature-card-title">{title}</h3>
         <p className="feature-card-description">{description}</p>
       </div>
-    </div>
+    </motion.div>
   )
 }
 
@@ -179,11 +212,13 @@ const StatsSection = () => {
   return (
     <section className="stats-section" aria-label="Ways to plan and save">
       <div className="stats-grid">
-        {stats.map((stat) => (
-          <div key={stat.label} className="stat-item">
-            <div className="stat-number">{stat.number}</div>
-            <p className="stat-label">{stat.label}</p>
-          </div>
+        {stats.map((stat, index) => (
+          <Reveal key={stat.label} className="stat-item-reveal" delay={index * 0.08}>
+            <div className="stat-item">
+              <div className="stat-number">{stat.number}</div>
+              <p className="stat-label">{stat.label}</p>
+            </div>
+          </Reveal>
         ))}
       </div>
     </section>
@@ -225,17 +260,19 @@ const WorkflowSection = () => {
       subtitle="From concept to reality"
     >
       <div className="workflow-grid">
-        {workflowSteps.map((step) => {
+        {workflowSteps.map((step, index) => {
           const Icon = step.icon
           return (
-            <div key={step.step} className="workflow-step">
-              <div className="workflow-step-number">{step.step}</div>
-              <div className="workflow-step-icon">
-                <Icon size={24} aria-hidden="true" />
+            <Reveal key={step.step} className="workflow-step-reveal" delay={index * 0.08}>
+              <div className="workflow-step">
+                <div className="workflow-step-number">{step.step}</div>
+                <div className="workflow-step-icon">
+                  <Icon size={24} aria-hidden="true" />
+                </div>
+                <h3 className="workflow-step-title">{step.title}</h3>
+                <p className="workflow-step-description">{step.description}</p>
               </div>
-              <h3 className="workflow-step-title">{step.title}</h3>
-              <p className="workflow-step-description">{step.description}</p>
-            </div>
+            </Reveal>
           )
         })}
       </div>
@@ -249,7 +286,7 @@ const FinalCTA = () => {
 
   return (
     <section className="final-cta">
-      <div className="final-cta-content">
+      <Reveal className="final-cta-content">
         <h2 className="final-cta-title">Ready to Design?</h2>
         <p className="final-cta-description">
           Create an account for cloud saving, or try the tools as a guest.
@@ -273,7 +310,7 @@ const FinalCTA = () => {
           </button>
         </div>
         <p className="final-cta-note">Try Demo opens your guest project dashboard. No account required.</p>
-      </div>
+      </Reveal>
     </section>
   )
 }
@@ -315,16 +352,19 @@ function Landing() {
             title="2D Floor Planner"
             description="Precision planning with grid snapping and exact measurements"
             icon={Map}
+            delay={0}
           />
           <PreviewCard
             title="3D Visualizer"
             description="Immersive walkthroughs with real-world scale and lighting"
             icon={Wand2}
+            delay={0.08}
           />
           <PreviewCard
             title="Furniture Library"
             description="Six built-in furniture types, a bundled sample, and your own GLB uploads"
             icon={Cuboid}
+            delay={0.16}
           />
         </div>
       </section>
@@ -339,31 +379,37 @@ function Landing() {
             icon={Map}
             title="Precise 2D Planning"
             description="Draw rooms with dimensions and grid snapping to work out your layout"
+            delay={0}
           />
           <FeatureCard
             icon={Cuboid}
             title="Furniture That Fits"
             description="Place, resize, and rotate furniture to explore different arrangements"
+            delay={0.06}
           />
           <FeatureCard
             icon={Wand2}
             title="Explore in 3D"
             description="See your plan in 3D and walk through it with first-person controls"
+            delay={0.12}
           />
           <FeatureCard
             icon={Undo2}
             title="Room to Experiment"
             description="Undo and redo edits during your current session as you try out ideas"
+            delay={0}
           />
           <FeatureCard
             icon={LayoutDashboard}
             title="Your Project Space"
             description="Guest projects stay in this browser. Sign in to save projects to the cloud."
+            delay={0.06}
           />
           <FeatureCard
             icon={Download}
             title="Take Your Plan With You"
             description="Export your 2D plans as SVG or PNG files for reference outside Roometry"
+            delay={0.12}
           />
         </div>
       </FeatureSection>

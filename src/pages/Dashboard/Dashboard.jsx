@@ -299,6 +299,7 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate, error }) => {
                   placeholder="My Living Room"
                   className="modal-input"
                 />
+                <p className="modal-hint">A friendly name, like “Living room” or “Studio flat”.</p>
               </div>
 
               <div className="modal-field">
@@ -350,9 +351,10 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate, error }) => {
                   />
                 </div>
               </div>
+              <p className="modal-hint">Room size in metres. You can change these later.</p>
 
               <div className="modal-field">
-                <label className="modal-label" htmlFor="project-grid">Grid Density</label>
+                <label className="modal-label" htmlFor="project-grid">Grid size on screen</label>
                 <input
                   id="project-grid"
                   disabled={busy}
@@ -365,6 +367,9 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate, error }) => {
                   className="modal-range"
                 />
                 <span className="modal-range-value">{pixelsPerMeter} px/m</span>
+                <p className="modal-hint">
+                  Larger dots are easy to see; this only changes the editor view, not room sizes.
+                </p>
               </div>
 
               {error && <p className="dashboard-error" role="alert">{error}</p>}

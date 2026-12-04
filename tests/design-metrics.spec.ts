@@ -111,6 +111,7 @@ test('shows live room costs and updates them as rates and walls change', async (
   await page.getByRole('button', { name: 'Create Project', exact: true }).click()
   await expect(page).toHaveURL(/\/app\/room_/)
 
+  await page.getByRole('button', { name: 'More tools: doors, windows, room shape' }).click()
   await page.getByText('Design metrics', { exact: true }).click()
   const row = page.locator('.metrics-table tbody tr').first()
   await expect(row).toContainText('Metric Room')

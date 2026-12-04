@@ -512,25 +512,33 @@ export function analysePixels(imageData, {
   const opened = openMask(rawWalls, width, height, filterRadius)
   const closed = closeMask(opened, width, height, 1)
 
-  let minWallX = width
-  let minWallY = height
-  let maxWallX = -1
-  let maxWallY = -1
-  let wallPixels = 0
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if (!closed[y * width + x]) continue
-      wallPixels += 1
-      if (x < minWallX) minWallX = x
-      if (y < minWallY) minWallY = y
-      if (x > maxWallX) maxWallX = x
-      if (y > maxWallY) maxWallY = y
-    }
-  }
+  const closedLabels = connectedComponents(closed, width, height)
+  const closedRegions = collectRegions(closedLabels, width, height)
 
-  const planBounds = wallPixels
-    ? { minX: minWallX, minY: minWallY, maxX: maxWallX, maxY: maxWallY }
-    : null
+  // Plan bounds come from hollow structures (walls and window bands). A solid
+  // disconnected block such as a title banner or a filled furniture piece is
+  // not part of the outline and must not shift the plan's centre.
+  const hollowRegions = closedRegions.filter((region) => {
+    const regionWidth = region.maxX - region.minX + 1
+    const regionDepth = region.maxY - region.minY + 1
+    return region.area / (regionWidth * regionDepth) < 0.5
+  })
+  const boundsRegions = hollowRegions.length ? hollowRegions : closedRegions
+
+  let planBounds = null
+  if (boundsRegions.length) {
+    let minWallX = width
+    let minWallY = height
+    let maxWallX = -1
+    let maxWallY = -1
+    for (const region of boundsRegions) {
+      if (region.minX < minWallX) minWallX = region.minX
+      if (region.minY < minWallY) minWallY = region.minY
+      if (region.maxX > maxWallX) maxWallX = region.maxX
+      if (region.maxY > maxWallY) maxWallY = region.maxY
+    }
+    planBounds = { minX: minWallX, minY: minWallY, maxX: maxWallX, maxY: maxWallY }
+  }
   const warnings = []
 
   if (!planBounds) {
@@ -557,8 +565,6 @@ export function analysePixels(imageData, {
   // fixtures and text. Walls form the large connected structure, while
   // furniture is compact and isolated. Split them here, before gap sealing, so
   // a bed never acts as a wall (hiding floor area) and text cannot split a room.
-  const closedLabels = connectedComponents(closed, width, height)
-  const closedRegions = collectRegions(closedLabels, width, height)
   const compactThreshold = Math.max(6, Math.round(planWidthPx * 0.02))
   const minFurnitureArea = Math.max(24, planArea * 0.0005)
   const maxFurnitureArea = planArea * 0.08
@@ -576,6 +582,10 @@ export function analysePixels(imageData, {
       // Wall stubs are long and thin; furniture and text glyphs are compact.
       // Without this, short dividers get deleted along with the furniture.
       if (Math.min(itemWidth, itemDepth) / Math.max(itemWidth, itemDepth) < 0.3) continue
+      // A bounding-box test cannot tell a solid block (a bed, a cabinet) from a
+      // hollow wall ring around a small room: both are compact and isolated.
+      // Wall rings fill little of their box, so require a solid fill.
+      if (region.area / (itemWidth * itemDepth) < 0.3) continue
       furnitureLabels.add(region.label)
       furniture.push({
         minX: region.minX,

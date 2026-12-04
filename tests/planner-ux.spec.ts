@@ -62,6 +62,7 @@ test('openings accept negative offsets, flush presets and direct delete', async 
   await seedProject(page)
   await openEditor(page)
 
+  await page.getByRole('button', { name: 'More tools: doors, windows, room shape' }).click()
   const doorsSection = page.locator('details.control-section').filter({ hasText: 'Doors' })
   const windowsSection = page.locator('details.control-section').filter({ hasText: 'Windows' })
 

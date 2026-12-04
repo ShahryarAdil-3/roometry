@@ -643,7 +643,8 @@
   backdrop-filter: blur(2px);
 }
 
-.shortcut-modal-card {
+.shortcut-modal-card,
+.help-modal-card {
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
@@ -800,6 +801,185 @@
 .shortcut-modal-done:hover {
   background: var(--action-hover);
   border-color: var(--primary-hover);
+}
+
+/* ── Help dialog tabs and plain-language basics ──────────────────────────── */
+.help-modal-tabs {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.75rem 1.25rem 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.help-modal-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.help-modal-tabs button:hover {
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.help-modal-tabs button.active {
+  color: var(--primary);
+  background: var(--background);
+  border-color: var(--border-light);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+.help-modal-tabs button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.help-basics-intro {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.help-basics-intro kbd,
+.help-basics-list kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0.05rem 0.4rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  background: var(--background);
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+.help-basics-list {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.help-basics-list li {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.help-basics-list strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ── First-run getting started card ──────────────────────────────────────── */
+.editor-onboarding {
+  margin: 0 0 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--primary-light);
+  color: var(--text);
+}
+
+.editor-onboarding-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.editor-onboarding-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.editor-onboarding-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.editor-onboarding-close:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--background-light);
+}
+
+.editor-onboarding ol {
+  margin: 0 0 0.75rem;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.editor-onboarding li strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.editor-onboarding-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.editor-onboarding-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--background-light);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.editor-onboarding-actions button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.editor-onboarding-actions .editor-onboarding-help {
+  border-color: var(--primary);
+  background: var(--action-bg);
+  color: white;
+}
+
+.editor-onboarding-actions .editor-onboarding-help:hover {
+  background: var(--action-hover);
+  color: white;
 }
 
 /* ── Planner dialogs (delete / constraint) ───────────────────────────────── */
@@ -963,7 +1143,8 @@
   color: #f4a0a0;
 }
 
-[data-theme='dark'] .shortcut-modal-card {
+[data-theme='dark'] .shortcut-modal-card,
+[data-theme='dark'] .help-modal-card {
   border-color: var(--border);
 }
 

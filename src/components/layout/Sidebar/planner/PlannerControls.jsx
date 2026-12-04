@@ -47,6 +47,8 @@ export default function PlannerControls({
   removeDoor,
   upsertWindow,
   removeWindow,
+  showAdvanced = true,
+  onShowAdvanced,
 }) {
   const currentWallDoor = selectedRoom?.doors.find((door) => door.wall === doorWall)
   const editingWindow = selectedRoom?.windows.find((window) => window.id === windowId)
@@ -102,11 +104,11 @@ export default function PlannerControls({
         title="Workspace"
         icon="workspace"
         defaultOpen
-        hint="The grid is 1 m; edits snap to the step you set below."
+        hint="The size of your drawing area. Grid lines and snapping use metres."
       >
         <div className="inline-row inline-row-3">
           <label>
-            Width(m)
+            Canvas width
             <input
               type="number"
               min="6"
@@ -125,7 +127,7 @@ export default function PlannerControls({
             />
           </label>
           <label>
-            Depth(m)
+            Canvas depth
             <input
               type="number"
               min="6"
@@ -144,7 +146,7 @@ export default function PlannerControls({
             />
           </label>
           <label>
-            Px / m
+            Grid size (px/m)
             <input
               type="number"
               min="16"
@@ -187,12 +189,12 @@ export default function PlannerControls({
           />
           <span className="icon-label">
             <ControlIcon name="workspace" size={14} />
-            Enable snapping
+            Snap to grid
           </span>
         </label>
 
         <label>
-          Snap Step (m)
+          Snap spacing (m)
           <NumberField
             min={0.05}
             max={1}
@@ -203,7 +205,12 @@ export default function PlannerControls({
         </label>
       </ControlSection>
 
-      <ControlSection title="Rooms" icon="rooms" defaultOpen>
+      <ControlSection
+        title="Rooms"
+        icon="rooms"
+        defaultOpen
+        hint="Drag on the empty grid to draw a new room, then name it and set its size here."
+      >
         <label>
           Selected Room
           <select
@@ -418,7 +425,16 @@ export default function PlannerControls({
         )}
       </ControlSection>
 
-      {selectedRoom && (() => {
+      {!showAdvanced && (
+        <button type="button" className="more-tools-btn" onClick={onShowAdvanced}>
+          <span className="icon-label">
+            <ControlIcon name="doors" size={14} />
+            More tools: doors, windows, room shape
+          </span>
+        </button>
+      )}
+
+      {showAdvanced && selectedRoom && (() => {
         const outline = getRoomPolygon(selectedRoom)
         const rectangular = isAxisAlignedRectangle(outline)
         const bounds = getPolygonBounds(outline)
@@ -483,7 +499,7 @@ export default function PlannerControls({
         )
       })()}
 
-      {selectedRoom && (
+      {showAdvanced && selectedRoom && (
         <ControlSection title="Doors" icon="doors" hint="One configurable door per wall.">
           <label>
             Wall
@@ -602,7 +618,7 @@ export default function PlannerControls({
         </ControlSection>
       )}
 
-      {selectedRoom && (
+      {showAdvanced && selectedRoom && (
         <ControlSection
           title="Windows"
           icon="windows"
@@ -728,7 +744,7 @@ export default function PlannerControls({
         </ControlSection>
       )}
 
-      <DesignMetricsSection />
+      {showAdvanced && <DesignMetricsSection />}
     </>
   )
 }

@@ -34,11 +34,14 @@ npm test         # Playwright desktop regression tests
 For the browser tests, install Chromium once with `npx playwright install chromium`.
 Playwright starts Vite automatically and checks the auth redirect, desktop-width
 notice (and its way back to the dashboard), guest create/save/reload flow, v6→v9
-scene migrations, room metadata and snapping, undo/redo coalescing,
-duplicate-room placement, shortcut help, autosave, door/window rendering and
+scene migrations, multi-room floor-plan import accuracy, room metadata and
+snapping, undo/redo coalescing,
+duplicate-room placement, the Help dialog and first-run guidance, the
+simple/all-tools sidebar, autosave, door/window rendering and
 persistence in the 2D plan, live area/perimeter text, live design metrics, the
 SVG/PNG plan export downloads, 3D wall openings and window glazing, live 2D/3D
-canvases at a 1440 px viewport, landing/auth/dashboard navigation, dashboard
+canvases at a 1440 px viewport, landing reveal and hover motion,
+landing/auth/dashboard navigation, dashboard
 rename persistence, dark-theme backgrounds, and normal-text contrast of the
 landing, dashboard, sign-in and registration primary buttons in both themes.
 
@@ -100,7 +103,11 @@ Check the currently deployed rules first — older `rooms` documents without a
   by their real outline.
 - **Import Floor Plan** — choose **Import Floor Plan** on the dashboard and
   upload a PNG, JPEG, WebP or BMP. Enter the image scale, adjust wall contrast,
-  review the detected rooms and create an editable 2D project. Pixel analysis
+  review the detected rooms and create an editable 2D project. Walls drawn as
+  double outlines (hollow rings) are kept as walls, solid title blocks are
+  ignored when measuring the plan outline, and door gaps are sealed before
+  rooms are traced, so a multi-room scan comes through as separate rooms rather
+  than one merged space. Pixel analysis
   runs in a background worker, so the dialog stays responsive and shows a
   loading state; closing it, going Back or choosing another image cancels the
   pending run. The importer runs locally in the browser; images are not
@@ -108,7 +115,12 @@ Check the currently deployed rules first — older `rooms` documents without a
   re-detect.
 - **Editor** — `/app` or `/app/:projectId`. The left panel holds layer and scene
   controls, the canvas toggles between the 2D planner and the 3D view, and the
-  right panel edits the selected room. Rooms carry a type, floor colour and
+  right panel edits the selected room. The sidebar starts in **Simple** mode
+  (Workspace and Rooms); **More tools: doors, windows, room shape** reveals the
+  advanced sections and switches to **All tools**, and the choice is remembered
+  in this browser. A first-run card offers a three-step tour, and the header
+  help button (or `?`) opens a Help dialog with a **Basics** walkthrough and the
+  shortcut list. Rooms carry a type, floor colour and
   free-text notes; the type sets the default colour and icon in the 2D plan.
   The 2D plan draws wall outlines, door swings, window bands, alignment guides
   and furniture footprints, with live area/perimeter readouts. Rooms are
@@ -145,7 +157,7 @@ Check the currently deployed rules first — older `rooms` documents without a
   after the last change; the header shows
   Saved / Unsaved changes / Saving… / Save failed. `Ctrl/Cmd+S` saves,
   `Ctrl/Cmd+Z` undoes, `Ctrl/Cmd+Shift+Z` (or `Ctrl+Y`) redoes, and `?` opens
-  the full shortcut reference. `Duplicate` copies the selected room into free
+  Help on the shortcut tab. `Duplicate` copies the selected room into free
   adjacent space. **Dashboard** in the header saves any pending edits and then
   returns to the project list, in both 2D and 3D modes.
 
@@ -222,6 +234,10 @@ src/
   set in `index.css` gains a dark variant, and the dashboard, landing and auth
   pages scope their own dark tokens and surfaces. The editor keeps its own
   scoped palette.
+- **Landing motion follows the OS setting.** Sections fade and rise in once per
+  page view and cards lift on hover. Both go through framer-motion's
+  `useReducedMotion`, and CSS disables the hover lift, so with reduced motion
+  requested the page renders statically with no running animations.
 
 ## Known limitations
 
