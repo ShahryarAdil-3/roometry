@@ -6,7 +6,7 @@ export default function EditorOnboarding({ onDismiss, onShowHelp }) {
   return (
     <section className="editor-onboarding" aria-labelledby="editor-onboarding-title">
       <div className="editor-onboarding-head">
-        <h3 id="editor-onboarding-title">New to Roometry?</h3>
+        <h2 id="editor-onboarding-title">New to Roometry?</h2>
         <button
           type="button"
           className="editor-onboarding-close"

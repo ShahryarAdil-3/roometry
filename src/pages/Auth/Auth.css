@@ -68,7 +68,7 @@
   letter-spacing: 0.2em;
 }
 
-.auth-story-copy h1 {
+.auth-story-title {
   max-width: 520px;
   margin: 0;
   font-family: 'Cormorant Garamond', Georgia, serif;
@@ -108,7 +108,7 @@
   position: relative;
   z-index: 1;
   margin: 0;
-  color: rgba(248, 244, 237, 0.48);
+  color: rgba(248, 244, 237, 0.62);
   font-size: 12px;
 }
 
@@ -137,6 +137,9 @@
   left: 24px;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  margin-left: -8px;
   color: var(--page-text);
   font-size: 12px;
   font-weight: 600;
@@ -162,14 +165,14 @@
 
 .auth-card-eyebrow {
   margin: 0;
-  color: var(--primary);
-  font-size: 11px;
+  color: var(--text-accent);
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.18em;
 }
 
-.auth-card h2 {
+.auth-card h1 {
   margin: 8px 0 0;
   color: var(--page-text);
   font-size: clamp(32px, 4vw, 44px);
@@ -211,7 +214,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -240,8 +243,8 @@
 }
 
 .auth-password-toggle {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
@@ -277,7 +280,7 @@
   margin: 20px 0 0;
   text-align: center;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .auth-switch a {
@@ -331,8 +334,12 @@
     padding: 24px 20px;
   }
 
-  .auth-card h2 {
+  .auth-card h1 {
     font-size: 34px;
+  }
+
+  .auth-field-input {
+    font-size: 16px;
   }
 }
 
@@ -350,9 +357,11 @@
 [data-theme='dark'] .auth-page {
   --page-bg: #101419;
   --page-text: #e8ecf0;
-  --text-secondary: #8a9aaa;
-  --text-muted: #5a6a7a;
-  --text-label: #6b7a88;
+  --text-secondary: #9fb0c0;
+  --text-muted: #8495a6;
+  --text-accent: #d99a68;
+  --text-success: #7fd3a0;
+  --text-label: #8a9aaa;
   --surface-border: #2e3640;
   --surface-soft-bg: #1a1f26;
   --surface-soft-border: #2e3640;
@@ -396,7 +405,7 @@
 
 [data-theme='dark'] .auth-guest-button:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

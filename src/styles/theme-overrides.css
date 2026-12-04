@@ -94,7 +94,7 @@
 [data-theme='dark'] .floor-map-view-tools button:hover {
   border-color: var(--primary);
   background: rgba(192, 122, 69, 0.15);
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 [data-theme='dark'] .canvas-tool-btn {
@@ -107,7 +107,7 @@
 [data-theme='dark'] .canvas-tool-btn.active {
   border-color: var(--primary) !important;
   background: rgba(192, 122, 69, 0.15) !important;
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 [data-theme='dark'] .focus-action-btn {
@@ -120,7 +120,7 @@
 [data-theme='dark'] .focus-action-btn.active {
   border-color: var(--primary) !important;
   background: rgba(192, 122, 69, 0.15) !important;
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 [data-theme='dark'] .planner-pill {

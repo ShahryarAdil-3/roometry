@@ -86,9 +86,9 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
         </Link>
         <div className="auth-story-copy">
           <p className="auth-eyebrow">From plan to presence</p>
-          <h1>
+          <p className="auth-story-title">
             Draw the room once. Walk it the same afternoon.
-          </h1>
+          </p>
           <ul>
             <li>Snapped walls, real metres, no sketch guesswork.</li>
             <li>Furniture stays on the same coordinates in 3D.</li>
@@ -98,7 +98,7 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
         <p className="auth-story-footer">A studio for floor plans, not a moodboard.</p>
       </aside>
 
-      <main className="auth-main">
+      <main className="auth-main" id="main-content" tabIndex={-1}>
         <Link to="/" className="auth-mobile-home" aria-label="Back to the Roometry home page">
           <Mark />
           <span>ROOMETRY</span>
@@ -116,7 +116,7 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
           <p className="auth-card-eyebrow">
             {isRegister ? 'New studio' : 'Welcome back'}
           </p>
-          <h2>{title}</h2>
+          <h1>{title}</h1>
           <p className="auth-card-subtitle">{subtitle}</p>
 
           <div className="auth-card-form">{children}</div>
@@ -235,7 +235,7 @@ export const Login = () => {
           <ArrowRight size={16} />
         </button>
 
-        <div className="auth-divider relative py-1 text-center text-[10px] uppercase tracking-[0.2em]">
+        <div className="auth-divider relative py-1 text-center text-xs uppercase tracking-[0.2em]">
           <span className="auth-divider-label relative z-10 px-2">or</span>
           <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#ddd6cb]" />
         </div>
@@ -348,7 +348,7 @@ export const Register = () => {
           <ArrowRight size={16} />
         </button>
 
-        <div className="auth-divider relative py-1 text-center text-[10px] uppercase tracking-[0.2em]">
+        <div className="auth-divider relative py-1 text-center text-xs uppercase tracking-[0.2em]">
           <span className="auth-divider-label relative z-10 px-2">or</span>
           <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#ddd6cb]" />
         </div>

@@ -83,13 +83,13 @@ const SidePanel = ({ children, isOpen, onToggle, title }) => {
   return (
     <div className={`editor-side-panel ${isOpen ? 'open' : 'closed'}`}>
       <div className="editor-side-panel-header">
-        <motion.h3
+        <motion.h2
           initial={false}
           animate={{ opacity: isOpen ? 1 : 0 }}
           transition={{ duration: 0.2 }}
         >
           {title}
-        </motion.h3>
+        </motion.h2>
         {/* Rotate: 0 = pointing left (collapse), 180 = pointing right (expand) */}
         <motion.button
           className="editor-side-panel-toggle"
@@ -817,7 +817,7 @@ function Editor() {
   return (
     <div className="editor-shell">
       <div className="editor-narrow-notice" role="alert">
-        <h2>Roometry needs a wider window.</h2>
+        <h1>Roometry needs a wider window.</h1>
         <p>
           This studio is built for desktop screens. Widen the window to at least
           1024 px to use the editor.
@@ -862,7 +862,7 @@ function Editor() {
         onClose={() => setTransientStatus('idle', '')}
       />
 
-      <div className="editor-main">
+      <div className="editor-main" id="main-content" tabIndex={-1}>
         {/* Left sidebar */}
         <SidePanel
           isOpen={isSidebarOpen}

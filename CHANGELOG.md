@@ -1,5 +1,64 @@
 # Changelog
 
+## M15 — inclusive UI pass: contrast, touch targets, headings, skip link (2026-12-04)
+
+### Fixed: body text that failed WCAG AA contrast
+- The shared text tokens (`--text-secondary`, `--text-muted`, `--text-accent`,
+  `--text-success`, `--text-label`) were lightened for style but measured
+  between 2.6:1 and 3.9:1 on linen backgrounds. Every page inherits those
+  tokens, so headings, hints and status text were hard to read for low-vision
+  users. The tokens now use darker, warmer values in light mode and lighter
+  values in dark mode (all at least 4.5:1 on their actual surfaces).
+- Primary-coloured text (66 declarations across the dashboard, editor,
+  floor-map and theme-overrides sheets) now uses `--text-accent` instead of the
+  decorative brand orange, which was ~3:1 on white.
+- The "Import" project badge switched from translucent blue under white text
+  to a solid `#2f5f9e` (6.5:1), and the editor's dirty-save status darkened.
+- The app's loading fallback text darkened from `#8a7260` (4.3:1) to
+  `#6a5645`.
+
+### Fixed: supporting text below 12 px
+- Status pills, metric chips, canvas toolbar labels and help/shortcut captions
+  were 10–11 px. All supporting text is now at least 12 px (0.75 rem), so it
+  stays legible on small laptop screens and after OS text scaling.
+
+### Fixed: controls that were hard to hit
+- Landing navigation, logo, footer links, auth mobile-home button, dashboard
+  search/primary/secondary buttons, quick actions, project-card actions, modal
+  close buttons and both size sliders now have 44×44 px hit areas. Range inputs
+  keep a 6 px visible track inside a 44 px row with 20 px thumbs.
+- The editor's help button, sidebar toggle, onboarding close, menu/action/mode
+  buttons, help tabs, help close/done buttons, status-bar close and narrow-mode
+  back button are 44 px; side-panel fields, selects and buttons have a 44 px
+  minimum height; canvas header and floating viewport toggles are 36 px.
+
+### Fixed: page structure for screen readers
+- Every page now has exactly one `h1`: the landing hero, "Guest workspace" or
+  the welcome line on the dashboard, the auth card title, the project name in
+  the editor, and the narrow-window notice. Card and section headings are `h2`,
+  and help/shortcut group titles are `h3`; no page skips a level.
+- `PageTransition` no longer wraps pages in `<main>`; each page supplies its own
+  `<main id="main-content" tabIndex={-1}>`, and a visible-on-focus "Skip to main
+  content" link at the top of the app jumps keyboard users past navigation.
+- `index.html` gains a descriptive title ("Roometry — Simple 2D & 3D Room
+  Planner"), meta description, Open Graph title/description and theme colour.
+
+### UX details for first-time and non-technical users
+- The dashboard offers one named create action ("New Project") plus one plain
+  "Exit guest mode" button; guest wording no longer says "Exit".
+- The landing preview section has a screen-reader heading, and the auth story
+  panel no longer pretends to be a page heading.
+- The theme toggle and other icon-only controls keep explicit accessible names.
+
+### Tests
+- New `tests/ui-guidelines.spec.ts` (13 tests) audits every page in light and
+  dark themes: text contrast (alpha-composited), 12 px minimum text, a single
+  `h1` with ordered headings, no horizontal overflow, 44 px targets on the
+  public/auth/dashboard/editor controls, the document title/description/lang,
+  the guest copy rules and the skip link. The audit waits for finite entrance
+  animations so fades and scales don't skew measurements.
+- Lint, `tsc --noEmit`, the production build and all 152 Playwright tests pass.
+
 ## M14 — accurate plan import, landing motion, first-run help (2026-12-04)
 
 ### Fixed: imported plans lost every room behind hollow walls

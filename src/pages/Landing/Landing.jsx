@@ -339,6 +339,7 @@ function Landing() {
         </nav>
       </header>
 
+      <main id="main-content" tabIndex={-1}>
       {/* Hero Section */}
       <HeroSection />
 
@@ -347,6 +348,7 @@ function Landing() {
 
       {/* Preview Cards */}
       <section className="preview-section">
+        <h2 className="sr-only">Ways to start</h2>
         <div className="preview-container">
           <PreviewCard
             title="2D Floor Planner"
@@ -419,6 +421,7 @@ function Landing() {
 
       {/* Final CTA */}
       <FinalCTA />
+      </main>
 
       {/* Footer */}
       <footer className="landing-footer">

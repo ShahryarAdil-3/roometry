@@ -14,12 +14,12 @@ export default function CanvasHeader({
   return (
     <header className="floor-map-header">
       <div className="floor-map-title-row">
-        <h1 className="floor-map-title">
+        <h2 className="floor-map-title">
           <span className="icon-badge">
             <ControlIcon name="map" size={14} />
           </span>
           Floor Planner
-        </h1>
+        </h2>
         <div className="floor-map-view-tools">
           <button type="button" onClick={onResetView}>
             <ControlIcon name="reset" size={13} />

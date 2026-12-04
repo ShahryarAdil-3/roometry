@@ -17,7 +17,7 @@ const Editor = lazy(() => import('@pages/Editor'))
 
 const PageTransition = ({ children }) => {
   return (
-    <motion.main
+    <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -25,7 +25,7 @@ const PageTransition = ({ children }) => {
       className="min-h-screen w-full"
     >
       {children}
-    </motion.main>
+    </motion.div>
   )
 }
 
@@ -69,7 +69,7 @@ const EditorRoute = () => {
     <PageTransition>
       <Suspense
         fallback={(
-          <div className="flex min-h-screen items-center justify-center bg-[#faf7f4] text-sm text-[#8a7260]">
+          <div className="flex min-h-screen items-center justify-center bg-[#faf7f4] text-sm text-[#6a5645]">
             Loading studio...
           </div>
         )}
@@ -110,6 +110,7 @@ function App() {
   return (
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <RouterProvider router={router} />
       </MotionConfig>
     </ThemeProvider>

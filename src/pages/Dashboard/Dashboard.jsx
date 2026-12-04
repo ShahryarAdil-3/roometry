@@ -576,9 +576,11 @@ const DashboardHeader = ({ user, onLogout, onCreate, isGuest }) => {
           <Cuboid size={24} />
           <span>ROOMETRY</span>
         </motion.div>
-        <p className="dashboard-welcome">
-          Welcome back, {user?.displayName || user?.email || 'User'}
-        </p>
+        <h1 className="dashboard-welcome">
+          {isGuest
+            ? 'Guest workspace'
+            : `Welcome back, ${user?.displayName || user?.email || 'User'}`}
+        </h1>
       </div>
 
       <div className="dashboard-header-right">
@@ -601,7 +603,7 @@ const DashboardHeader = ({ user, onLogout, onCreate, isGuest }) => {
           onClick={onLogout}
         >
           <LogOut size={16} />
-          {isGuest ? 'Exit' : 'Logout'}
+          {isGuest ? 'Exit guest mode' : 'Log out'}
         </motion.button>
       </div>
     </motion.header>
@@ -611,7 +613,6 @@ const DashboardHeader = ({ user, onLogout, onCreate, isGuest }) => {
 // Quick Actions
 const QuickActions = ({ onAction }) => {
   const actions = [
-    { icon: LayoutGrid, label: 'New Project', value: 'new' },
     { icon: FileImage, label: 'Import Floor Plan', value: 'import' },
   ]
 
@@ -1024,6 +1025,7 @@ function Dashboard() {
         isGuest={isGuestMode}
       />
 
+      <main id="main-content" tabIndex={-1}>
       {dashboardError && !isCreateModalOpen && !isEditModalOpen && !isDeleteModalOpen && !isImportModalOpen && (
         <div className="dashboard-error" role="alert">
           <span>{dashboardError}</span>
@@ -1062,6 +1064,7 @@ function Dashboard() {
           onCreateNew={() => setIsCreateModalOpen(true)}
         />
       </motion.div>
+      </main>
 
       {/* Modals */}
       <CreateProjectModal

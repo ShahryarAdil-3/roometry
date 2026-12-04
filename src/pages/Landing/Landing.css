@@ -5,16 +5,18 @@
   --primary-dark: #8b5a2b;
 
   --secondary: #3a2e24;
-  --secondary-light: #8a7260;
-  --secondary-lighter: #a8937e;
+  --secondary-light: #6a5645;
+  --secondary-lighter: #7d6753;
 
   --background: #faf7f4;
   --background-light: #ffffff;
   --background-dark: #f5f0e8;
 
   --text: #3a2e24;
-  --text-secondary: #8a7260;
-  --text-muted: #a8937e;
+  --text-secondary: #6a5645;
+  --text-muted: #7d6753;
+  --text-accent: #8b5a2b;
+  --text-success: #3f7557;
 
   --border: #e8e0d6;
   --border-light: #f0e8e0;
@@ -39,16 +41,18 @@
   --primary-dark: #d99a68;
 
   --secondary: #e8ecf0;
-  --secondary-light: #8a9aaa;
-  --secondary-lighter: #5a6a7a;
+  --secondary-light: #9fb0c0;
+  --secondary-lighter: #8495a6;
 
   --background: #1a1f26;
   --background-light: #22282f;
   --background-dark: #161b21;
 
   --text: #e8ecf0;
-  --text-secondary: #8a9aaa;
-  --text-muted: #5a6a7a;
+  --text-secondary: #9fb0c0;
+  --text-muted: #8495a6;
+  --text-accent: #d99a68;
+  --text-success: #7fd3a0;
 
   --border: #2e3640;
   --border-light: #252c35;
@@ -110,6 +114,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-height: 44px;
   text-decoration: none;
   color: var(--text);
 }
@@ -123,7 +128,7 @@
   border-radius: var(--radius-md);
   background: var(--primary-light);
   border: 1px solid var(--border);
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 .landing-logo-text {
@@ -141,7 +146,10 @@
 }
 
 .landing-nav-link {
+  display: inline-flex;
+  align-items: center;
   padding: 0.5rem 1rem;
+  min-height: 44px;
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   text-decoration: none;
@@ -152,11 +160,14 @@
 
 .landing-nav-link:hover {
   background: var(--primary-light);
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 .landing-nav-button {
+  display: inline-flex;
+  align-items: center;
   padding: 0.5rem 1.25rem;
+  min-height: 44px;
   border-radius: var(--radius-md);
   background: var(--landing-action);
   color: white;
@@ -263,7 +274,7 @@
 .hero-button-secondary:hover {
   background: var(--primary-light);
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 .hero-note,
@@ -395,7 +406,7 @@
   font-family: 'Cormorant Garamond', serif;
   font-size: 2.5rem;
   font-weight: 500;
-  color: var(--primary);
+  color: var(--text-accent);
   margin-bottom: 0.5rem;
 }
 
@@ -460,7 +471,7 @@
   height: 60px;
   border-radius: var(--radius-md);
   background: var(--primary-light);
-  color: var(--primary);
+  color: var(--text-accent);
   margin-bottom: 1.5rem;
 }
 
@@ -499,7 +510,7 @@
 .feature-subtitle {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--primary);
+  color: var(--text-accent);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   margin-bottom: 0.75rem;
@@ -594,7 +605,7 @@
   font-family: 'Cormorant Garamond', serif;
   font-size: 1.5rem;
   font-weight: 500;
-  color: var(--primary);
+  color: var(--text-accent);
   margin-bottom: 1rem;
 }
 
@@ -606,7 +617,7 @@
   height: 60px;
   border-radius: var(--radius-md);
   background: var(--primary-light);
-  color: var(--primary);
+  color: var(--text-accent);
   margin: 0 auto 1.5rem;
 }
 
@@ -693,7 +704,7 @@
 .final-cta-button-secondary:hover {
   background: var(--primary-light);
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 /* Footer */
@@ -713,13 +724,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
+  min-height: 44px;
   text-decoration: none;
   color: var(--text);
   margin-bottom: 1rem;
 }
 
 .landing-footer-logo svg {
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 .landing-footer-logo span {
@@ -745,6 +757,10 @@
 }
 
 .landing-footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
   color: var(--text-secondary);
   text-decoration: none;
   font-size: 0.875rem;
@@ -752,7 +768,7 @@
 }
 
 .landing-footer-link:hover {
-  color: var(--primary);
+  color: var(--text-accent);
 }
 
 .landing-footer-bottom {

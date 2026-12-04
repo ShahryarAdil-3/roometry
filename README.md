@@ -5,9 +5,11 @@ or orbit through the same room in 3D at real-world scale. Rooms, doors, wall and
 floor materials and furniture live in one scene state, so edits in the planner
 show up immediately in the 3D view.
 
-Roometry targets desktop screens (1024 px and wider). Small windows show a
-"needs a wider window" notice instead of a broken layout, and there are no
-touch or mobile controls.
+The editor targets desktop screens (1024 px and wider); smaller windows show a
+"needs a wider window" notice instead of a broken layout. The public pages,
+sign-in and dashboard are responsive down to 375 px and use touch-friendly
+44 px controls, so the app is comfortable for keyboard, touch and
+screen-reader users.
 
 ## Stack
 
@@ -44,6 +46,10 @@ canvases at a 1440 px viewport, landing reveal and hover motion,
 landing/auth/dashboard navigation, dashboard
 rename persistence, dark-theme backgrounds, and normal-text contrast of the
 landing, dashboard, sign-in and registration primary buttons in both themes.
+`tests/ui-guidelines.spec.ts` additionally audits every page in both themes for
+4.5:1 text contrast, a 12 px minimum text size, one `h1` with ordered headings,
+44 px touch targets, no horizontal overflow, a descriptive title/description
+and a working skip link.
 
 ### Firebase configuration
 
@@ -238,6 +244,12 @@ src/
   page view and cards lift on hover. Both go through framer-motion's
   `useReducedMotion`, and CSS disables the hover lift, so with reduced motion
   requested the page renders statically with no running animations.
+- **Inclusive defaults.** Semantic text tokens keep every label, hint and
+  status line at 4.5:1 or better in both themes, and no supporting text is
+  smaller than 12 px. Primary controls on the landing page, auth screens,
+  dashboard and editor are 44 px (canvas overlay toggles 36 px), every page has
+  exactly one `h1` with no skipped heading levels, and the first Tab stop is a
+  "Skip to main content" link that targets each page's `<main>` landmark.
 
 ## Known limitations
 
