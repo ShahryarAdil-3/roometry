@@ -331,8 +331,11 @@ test.describe('touch targets', () => {
       '.landing-footer-logo',
       '.landing-footer-link',
     ]) {
-      const locator = page.locator(selector).first()
-      await expectTarget(locator, `landing ${selector}`)
+      const targets = page.locator(`${selector}:visible`)
+      expect(await targets.count(), `landing ${selector} should have visible targets`).toBeGreaterThan(0)
+      for (const target of await targets.all()) {
+        await expectTarget(target, `landing ${selector}`)
+      }
     }
   })
 
@@ -376,6 +379,8 @@ test.describe('touch targets', () => {
       '.editor-help-btn',
       '.editor-side-panel-toggle',
       '.editor-onboarding-close',
+      '.canvas-tool-btn',
+      '.floor-map-view-tools button',
     ]) {
       await expectTarget(page.locator(selector).first(), `editor ${selector}`)
     }
@@ -409,5 +414,92 @@ test.describe('copy', () => {
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/#main-content$/)
     await expect(page.locator('#main-content')).toBeFocused()
+  })
+})
+
+test.describe('keyboard and motion', () => {
+  test('furniture can be placed and rotated with the keyboard in 3D', async ({ page }) => {
+    test.setTimeout(90_000)
+    await openNewGuestProject(page)
+
+    await page.getByRole('button', { name: '3D Visualize', exact: true }).click()
+    const stage = page.locator('.editor-canvas-stage')
+    await expect(stage).toHaveAttribute('data-renderer-ready', 'true', { timeout: 30_000 })
+
+    await page.locator('summary', { hasText: 'Furniture' }).click()
+    await page.getByRole('button', { name: 'Place chair' }).click()
+
+    const readPlacement = () =>
+      page.evaluate(async () => {
+        const storeUrl = performance.getEntriesByType('resource').map((entry) => entry.name)
+          .find((url) => new URL(url).pathname === '/src/store/useSceneStore.ts')!
+        const { useSceneStore } = (await import(storeUrl)) as typeof import('../src/store/useSceneStore')
+        const state = useSceneStore.getState()
+        const item = state.furniture[0]
+        return {
+          count: state.furniture.length,
+          rotationY: state.furniturePlacement?.rotationY ?? null,
+          placedRotation: item?.rotation?.[1] ?? null,
+          placedPosition: item?.position ?? null,
+        }
+      })
+
+    await page.keyboard.press('e')
+    await page.keyboard.press('e')
+    let state = await readPlacement()
+    expect(state.rotationY).toBeCloseTo(0.4, 5)
+
+    // Focus is still on the template chip; Enter places at the room centre
+    // without needing a mouse.
+    await page.keyboard.press('Enter')
+    state = await readPlacement()
+    expect(state.count).toBe(1)
+    expect(state.placedRotation).toBeCloseTo(0.4, 5)
+    expect(state.placedPosition?.[0]).toBeCloseTo(0, 5)
+    expect(state.placedPosition?.[2]).toBeCloseTo(0, 5)
+
+    await page.keyboard.press('q')
+    state = await readPlacement()
+    expect(state.rotationY).toBeCloseTo(0.2, 5)
+  })
+
+  test('a clear focus ring stays visible on dark surfaces', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('roometry_guest_mode', 'true')
+      window.localStorage.setItem('roometry-theme', 'dark')
+    })
+    await page.goto('/dashboard')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.keyboard.press('Tab')
+
+    const ring = await page.evaluate(() => {
+      const el = document.activeElement
+      const style = getComputedStyle(el!)
+      return {
+        color: style.outlineColor,
+        width: Number.parseFloat(style.outlineWidth),
+        style: style.outlineStyle,
+      }
+    })
+    expect(ring.style).not.toBe('none')
+    expect(ring.width).toBeGreaterThanOrEqual(2)
+    // The lighter dark-theme accent (#d99a68) instead of the brown light-theme ring.
+    expect(ring.color).toBe('rgb(217, 154, 104)')
+  })
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+
+    test('editor panels skip entrance animation', async ({ page }) => {
+      await openNewGuestProject(page)
+
+      await expect(page.locator('.editor-shell')).toHaveAttribute('data-reduced-motion', 'true')
+      const durations = await page.locator('.editor-side-panel-content').evaluate((el) =>
+        getComputedStyle(el).transitionDuration.split(',').map((value) => Number.parseFloat(value)),
+      )
+      for (const duration of durations) {
+        expect(duration).toBeLessThanOrEqual(0.02)
+      }
+    })
   })
 })

@@ -127,7 +127,7 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
 
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Project saved!', { exact: true })).toBeVisible()
-  await expect(saveStatus).toHaveText('Saved')
+  await expect(saveStatus).toHaveText(/^Saved/)
 
   const savedProject = await page.evaluate(() => {
     const projects = JSON.parse(window.localStorage.getItem('roometry_guest_rooms') ?? '[]')
@@ -183,7 +183,7 @@ test('creates, saves, reloads, and visualizes a guest project', async ({ page })
     const project = projects.find((entry: { name?: string }) => entry.name === 'Phase 3 Regression')
     return project?.floorPlan?.rooms?.[0]?.width
   }), { timeout: 10_000 }).toBe(10)
-  await expect(saveStatus).toHaveText('Saved')
+  await expect(saveStatus).toHaveText(/^Saved/)
 
   await widthInput.fill('9')
   await widthInput.blur()

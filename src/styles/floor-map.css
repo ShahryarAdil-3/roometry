@@ -101,12 +101,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 44px;
   border: 1px solid var(--surface-border);
   background: var(--surface-soft-bg);
   color: var(--text-secondary);
   border-radius: var(--control-radius);
-  padding: 5px 9px;
+  padding: 5px 11px;
   font-size: 12px;
   transition: background var(--transition), color var(--transition), border-color var(--transition);
 }
@@ -236,8 +236,8 @@
 
 /* ── Toolbar buttons ─────────────────────────────────────────────────────── */
 .canvas-tool-btn {
-  width: 36px !important;
-  height: 36px;
+  width: 44px !important;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

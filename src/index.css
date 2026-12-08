@@ -6,31 +6,37 @@
   font-family: 'Manrope', sans-serif;
 
   /* Colors */
-  --page-bg: #faf7f4;
-  --page-text: #3a2e24;
-  --text-secondary: #6a5645;
-  --text-muted: #7d6753;
-  --text-accent: #8b5a2b;
-  --text-success: #3f7557;
-  --text-label: #7d6753;
+  --page-bg: #f6f5f0;
+  --page-text: #243a32;
+  --text-secondary: #59675f;
+  --text-muted: #59675f;
+  --text-accent: #28523f;
+  --text-success: #356451;
+  --text-label: #59675f;
 
   /* Primary colors */
-  --primary: #c07a45;
-  --primary-hover: #a8632e;
-  --primary-light: #fdf0e6;
-  --primary-dark: #8b5a2b;
-  --primary-subtle: #fde8d4;
-  --action-bg: #9b5729;
-  --action-hover: #834820;
+  --primary: #356451;
+  --primary-hover: #28523f;
+  --primary-light: #e8eee7;
+  --primary-dark: #28523f;
+  --primary-subtle: #dce8d9;
+  --action-bg: #28523f;
+  --action-hover: #1c4030;
   --on-action: #ffffff;
 
   /* Surface colors */
-  --surface-bg: #ffffff;
-  --surface-soft-bg: #faf5f0;
-  --surface-border: #e8e0d6;
-  --surface-soft-border: #e8ddd0;
-  --divider: #ede6dc;
-  --grid-dot: #d8cfc4;
+  --surface-bg: #fffefa;
+  --surface-soft-bg: #eeeee6;
+  --surface-border: #d8ded5;
+  --surface-soft-border: #d8ded5;
+  --divider: #dfe3db;
+  --grid-dot: #cad3c7;
+  --border: var(--surface-border);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --transition-fast: 0.15s ease;
 
   /* Gradients */
   --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
@@ -79,24 +85,24 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --page-bg: #101419;
-  --page-text: #e8ecf0;
-  --text-secondary: #9fb0c0;
-  --text-muted: #8495a6;
-  --text-accent: #d99a68;
-  --text-success: #7fd3a0;
-  --text-label: #8a9aaa;
+  --page-bg: #151e1a;
+  --page-text: #edf1e9;
+  --text-secondary: #b3c1b7;
+  --text-muted: #b3c1b7;
+  --text-accent: #b8cea2;
+  --text-success: #a3d0b2;
+  --text-label: #b3c1b7;
 
-  --primary-light: rgba(192, 122, 69, 0.16);
-  --primary-subtle: rgba(192, 122, 69, 0.22);
-  --primary-dark: #d99a68;
+  --primary-light: #2b3f31;
+  --primary-subtle: #324939;
+  --primary-dark: #b8cea2;
 
-  --surface-bg: #22282f;
-  --surface-soft-bg: #1a1f26;
-  --surface-border: #2e3640;
-  --surface-soft-border: #2e3640;
-  --divider: #252c35;
-  --grid-dot: #2e3640;
+  --surface-bg: #202d26;
+  --surface-soft-bg: #19251e;
+  --surface-border: #394b3f;
+  --surface-soft-border: #394b3f;
+  --divider: #314236;
+  --grid-dot: #394b3f;
 
   --gradient-glass: linear-gradient(135deg, rgba(34, 40, 47, 0.92) 0%, rgba(34, 40, 47, 0.62) 100%);
 
@@ -400,10 +406,29 @@ button {
   outline-offset: 2px;
 }
 
+/* The warm brown outline loses contrast on dark surfaces; lighten it there.
+   A literal colour is used because page stylesheets redefine the theme tokens
+   at :root, which outranks the dark-theme values for elements outside a page. */
+[data-theme='dark'] :focus-visible {
+  outline-color: #d99a68;
+}
+
 /* Programmatic focus targets (skip-link destinations) shouldn't show an outline. */
 main:focus-visible {
   outline: none;
 }
+
+.roometry-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.roometry-brand-mark { display: block; width: 38px; height: 38px; flex-shrink: 0; }
+.roometry-brand-name { font-family: 'Manrope', sans-serif; font-size: 23px; font-weight: 700; letter-spacing: -1.1px; }
+.roometry-brand-dot { color: var(--text-accent); }
 
 /* Utility classes */
 .text-primary { color: var(--text-accent); }

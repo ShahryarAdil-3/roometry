@@ -13,7 +13,30 @@ import { decodeProjectSnapshot, encodeProjectSnapshot } from '../utils/projectSn
 const PROJECTS_COLLECTION = 'rooms'
 const MAX_PROJECT_PAYLOAD_BYTES = 900 * 1024
 
-export const saveProjectSnapshot = async ({ uid, projectId, name, snapshot }) => {
+// Another tab or device wrote this project after the current editor loaded it.
+// The editor asks the user which copy to keep instead of overwriting silently.
+export class ProjectConflictError extends Error {
+  constructor(other) {
+    super('This project was changed in another tab or on another device since you opened it.')
+    this.name = 'ProjectConflictError'
+    this.code = 'project-conflict'
+    this.other = other
+  }
+}
+
+const storedSnapshot = (data) => {
+  const snapshot = decodeProjectSnapshot(data?.snapshot ?? {})
+  // Legacy documents keep the floor plan in a separate field.
+  if (!snapshot.floorPlan && data?.floorPlan) {
+    snapshot.floorPlan = decodeProjectSnapshot({ floorPlan: data.floorPlan }).floorPlan
+  }
+  return snapshot
+}
+
+const sameSnapshot = (left, right) =>
+  JSON.stringify(decodeProjectSnapshot(left)) === JSON.stringify(decodeProjectSnapshot(right))
+
+export const saveProjectSnapshot = async ({ uid, projectId, name, snapshot, baseline }) => {
   if (!uid) throw new Error('User must be authenticated to save projects.')
 
   const encoded = encodeProjectSnapshot(snapshot)
@@ -42,6 +65,16 @@ export const saveProjectSnapshot = async ({ uid, projectId, name, snapshot }) =>
       throw new Error('You do not have permission to edit this project.')
     }
     if (existing.exists()) {
+      // `baseline` is the copy this editor started from. When another tab or
+      // device has saved since, refuse the write and hand the other copy back
+      // so the user can choose. Omitting `baseline` is the explicit
+      // "Keep mine" overwrite.
+      if (baseline && !sameSnapshot(baseline, storedSnapshot(existing.data()))) {
+        throw new ProjectConflictError({
+          name: existing.data()?.name || 'Untitled Project',
+          snapshot: storedSnapshot(existing.data()),
+        })
+      }
       // Top-level update replaces the entire snapshot map. Recursive merge
       // would resurrect removed textureUrl fields and deleted library entries.
       await updateDoc(projectRef, { ...basePayload, updatedAt: serverTimestamp() })
@@ -68,10 +101,7 @@ export const fetchProjectSnapshot = async ({ uid, projectId }) => {
   const data = project.data()
   if (data.uid !== uid) throw new Error('You do not have permission to access this project.')
 
-  const snapshot = decodeProjectSnapshot(data.snapshot ?? {})
-  if (!snapshot.floorPlan && data.floorPlan) {
-    snapshot.floorPlan = decodeProjectSnapshot({ floorPlan: data.floorPlan }).floorPlan
-  }
+  const snapshot = storedSnapshot(data)
   return {
     ...data,
     id: project.id,

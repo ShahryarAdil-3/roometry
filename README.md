@@ -11,6 +11,18 @@ sign-in and dashboard are responsive down to 375 px and use touch-friendly
 44 px controls, so the app is comfortable for keyboard, touch and
 screen-reader users.
 
+## Interactive workspace
+
+The landing page includes a furnished 3D room with wall finishes, daylight/evening
+lighting, drag-to-orbit and keyboard-accessible camera buttons. This independent
+sample never changes saved projects. Browsers without WebGL2, or with a failed
+scene download, receive a static room illustration and working navigation.
+
+The shared room logo and favicon, forest-and-sage light/dark palette, clearer
+account and browser-storage guidance, and grouped editor actions carry through
+the landing page, account pages, dashboard and editor. The editor retains its
+Simple/All tools modes and includes guidance for the active canvas view.
+
 ## Stack
 
 - **React 19 + Vite 8** (rolldown build) with `react-router-dom` 7
@@ -31,6 +43,7 @@ npm run preview  # serve the production build locally
 npm run lint     # ESLint (JS/JSX/TS/TSX)
 npm run typecheck # TypeScript checks without emitting files
 npm test         # Playwright desktop regression tests
+npm run check    # lint + typecheck + production build + bundle budget
 ```
 
 For the browser tests, install Chromium once with `npx playwright install chromium`.
@@ -49,7 +62,18 @@ landing, dashboard, sign-in and registration primary buttons in both themes.
 `tests/ui-guidelines.spec.ts` additionally audits every page in both themes for
 4.5:1 text contrast, a 12 px minimum text size, one `h1` with ordered headings,
 44 px touch targets, no horizontal overflow, a descriptive title/description
-and a working skip link.
+and a working skip link. `tests/save-states.spec.ts`, `tests/save-conflicts.spec.ts`
+and `tests/crash-recovery.spec.ts` cover the honest save badge, two-tab
+conflict choices and closed-tab recovery; `tests/cloud-conflicts.spec.ts`
+runs the real Firestore SDK against its offline cache.
+
+### Supported browsers
+
+Roometry targets the current versions of Chrome, Edge, Firefox and Safari on
+desktop. The 3D view needs WebGL2, guest projects use `localStorage`, and the
+crash-recovery copy of unsaved edits uses IndexedDB. Mobile browsers are not
+supported: below a 1024 px window the editor shows a notice and a way back to
+the dashboard.
 
 ### Firebase configuration
 
@@ -159,13 +183,18 @@ Check the currently deployed rules first — older `rooms` documents without a
   Dragging a room into a neighbour never blocks with a dialog: the room slides
   along the free axis and settles flush against the neighbour. Blocked actions
   (overlaps, out-of-bounds furniture) appear as a dismissible toast over the
-  canvas and in the sidebar instead of a modal. Existing projects autosave 1.5 s
-  after the last change; the header shows
-  Saved / Unsaved changes / Saving… / Save failed. `Ctrl/Cmd+S` saves,
-  `Ctrl/Cmd+Z` undoes, `Ctrl/Cmd+Shift+Z` (or `Ctrl+Y`) redoes, and `?` opens
-  Help on the shortcut tab. `Duplicate` copies the selected room into free
-  adjacent space. **Dashboard** in the header saves any pending edits and then
-  returns to the project list, in both 2D and 3D modes.
+  canvas and in the sidebar instead of a modal. Every project, including a
+  brand-new untitled one, autosaves 1.5 s after the last change; the header
+  shows Saving…, Saved just now / Saved 2 min ago, Unsaved changes, Offline —
+  will save when you reconnect, Save failed with a retry button, or Changed in
+  another tab. When another tab or device saved the same project first, a
+  dialog offers Keep mine, Save as a copy or Use the other copy instead of
+  overwriting silently. Unsaved edits are also kept in IndexedDB, so reopening
+  a project after a crash or a closed tab offers to restore them. `Ctrl/Cmd+S`
+  saves, `Ctrl/Cmd+Z` undoes, `Ctrl/Cmd+Shift+Z` (or `Ctrl+Y`) redoes, and `?`
+  opens Help on the shortcut tab. `Duplicate` copies the selected room into
+  free adjacent space. **Dashboard** in the header saves any pending edits and
+  then returns to the project list, in both 2D and 3D modes.
 
 ## Project layout
 
@@ -204,8 +233,12 @@ src/
   it again on load, so opening or renaming one project cannot inherit another
   project's materials or overwrite newer cloud data. Cloud writes require the
   signed-in uid, reject documents above 900 KiB before any I/O, and replace the
-  whole snapshot map so removed textures and models stay removed. Guest saves
-  read the latest stored bytes on every change and report corrupt storage
+  whole snapshot map so removed textures and models stay removed. Each save
+  also compares the stored copy with the one the editor loaded; when another
+  tab or device saved first the write is refused and the editor offers Keep
+  mine, Save as a copy or Use the other copy. Dirty edits are mirrored to an
+  IndexedDB draft so a closed tab can be restored on the next visit. Guest
+  saves read the latest stored bytes on every change and report corrupt storage
   instead of pretending the list is empty.
 - **2D plan layering.** An SVG layer draws room fills, door swings and window
   bands along polygon edges; transparent DOM buttons on top keep labels, resize
@@ -266,10 +299,6 @@ src/
   collision remains wall-based, so only doors create pass-through gaps.
 - Windows narrower than 1024 px show a notice rather than a compact layout; the
   notice includes a button back to the dashboard.
-- Autosave only runs for projects that already exist. A brand-new guest or cloud
-  project needs one manual save first, because saving is also what creates the
-  project record. The header's Dashboard button performs that save for you
-  before leaving.
 - Image import targets straight-down, high-contrast plans with dark walls and a
   light margin. Each room outline is traced from the free space, so alcoves,
   notches and angled walls survive import; the pixel staircase is simplified to
@@ -286,7 +315,8 @@ src/
   dropped silently.
 - The editor entry bundle is about 871 kB raw / 273 kB gzip. The editor route
   and both canvases are split out, but landing, auth and dashboard load
-  eagerly; no bundle-size budget is enforced in CI.
+  eagerly. `npm run check` fails the build if the entry chunk exceeds 300 kB
+  gzip or the editor chunk exceeds 270 kB gzip.
 - Plan export is a static paper-style sheet: no grid, rulers or selection, and
   always the light palette. PNG is capped at 2400 px on the long edge; use SVG
   for print scaling.

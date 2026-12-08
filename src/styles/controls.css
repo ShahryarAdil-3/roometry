@@ -741,46 +741,46 @@
 
 /* ── Dark-mode overrides ─────────────────────────────────────────────────── */
 [data-theme='dark'] .scene-controls {
-  background: #22282f;
-  color: #e8ecf0;
-  border-right-color: #2e3640;
+  background: var(--surface-bg);
+  color: var(--page-text);
+  border-right-color: var(--surface-border);
 }
 
 [data-theme='dark'] .scene-controls h2 {
-  color: #e8ecf0;
+  color: var(--page-text);
 }
 
 [data-theme='dark'] .controls-subtitle,
 [data-theme='dark'] .scene-controls p,
 [data-theme='dark'] .scene-controls label {
-  color: #9fb0c0;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .metric-chip {
-  border-color: #2e3640;
-  background: #1a1f26;
-  color: #e8ecf0;
+  border-color: var(--surface-border);
+  background: var(--surface-soft-bg);
+  color: var(--page-text);
 }
 
 [data-theme='dark'] .metric-chip small {
-  color: #8495a6;
+  color: var(--text-muted);
 }
 
 [data-theme='dark'] .metric-chip strong {
-  color: #e8ecf0;
+  color: var(--page-text);
 }
 
 [data-theme='dark'] .controls-tabs button,
 [data-theme='dark'] .mode-toggle-row button {
-  border-color: #2e3640;
-  background: #1a1f26;
-  color: #9fb0c0;
+  border-color: var(--surface-border);
+  background: var(--surface-soft-bg);
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .controls-tabs button.active,
 [data-theme='dark'] .mode-toggle-row button.active {
   border-color: var(--primary);
-  background: rgba(192, 122, 69, 0.18);
+  background: var(--primary-light);
   color: var(--text-accent);
 }
 
@@ -790,56 +790,56 @@
 [data-theme='dark'] .scene-controls input[type='color'],
 [data-theme='dark'] .scene-controls textarea,
 [data-theme='dark'] .scene-controls button {
-  border-color: #2e3640;
-  background: #1a1f26;
-  color: #e8ecf0;
+  border-color: var(--surface-border);
+  background: var(--surface-soft-bg);
+  color: var(--page-text);
 }
 
 [data-theme='dark'] .scene-controls button:hover {
   border-color: var(--primary);
-  background: rgba(192, 122, 69, 0.15);
+  background: var(--primary-light);
   color: var(--text-accent);
 }
 
 [data-theme='dark'] .control-section {
-  border-color: #2e3640;
-  background: #1a1f26;
+  border-color: var(--surface-border);
+  background: var(--surface-soft-bg);
 }
 
 [data-theme='dark'] .control-section[open] {
-  border-color: #3a4450;
-  background: #22282f;
+  border-color: var(--surface-border);
+  background: var(--surface-bg);
 }
 
 [data-theme='dark'] .control-section > summary {
-  color: #9fb0c0;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .constraint-banner {
   border-color: var(--primary);
-  background: rgba(192, 122, 69, 0.18);
-  color: #e8b87a;
+  background: var(--primary-light);
+  color: var(--text-accent);
 }
 
 [data-theme='dark'] .room-chip {
-  border-color: #2e3640 !important;
-  background: #1a1f26 !important;
-  color: #9fb0c0;
+  border-color: var(--surface-border) !important;
+  background: var(--surface-soft-bg) !important;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .room-chip.active {
   border-color: var(--primary) !important;
-  background: rgba(192, 122, 69, 0.18) !important;
+  background: var(--primary-light) !important;
   color: var(--text-accent);
 }
 
 [data-theme='dark'] .subtle-note,
 [data-theme='dark'] .control-hint {
-  color: #8495a6;
+  color: var(--text-muted);
 }
 
 [data-theme='dark'] .icon-badge {
-  background: rgba(192, 122, 69, 0.2);
+  background: var(--primary-light);
   color: var(--text-accent);
 }
 
@@ -850,7 +850,7 @@
 }
 
 [data-theme='dark'] .scene-controls::-webkit-scrollbar-thumb {
-  background: #2e3640;
+  background: var(--surface-border);
 }
 
 /* ── Simple / All tools switch ───────────────────────────────────────────── */
@@ -869,7 +869,7 @@
   width: auto;
   margin-top: 0;
   padding: 6px 8px;
-  min-height: 38px;
+  min-height: 44px;
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -889,10 +889,10 @@
 }
 
 [data-theme='dark'] .sidebar-mode-toggle {
-  border-color: #2e3640;
-  background: #1a1f26;
+  border-color: var(--surface-border);
+  background: var(--surface-soft-bg);
 }
 
 [data-theme='dark'] .scene-controls .sidebar-mode-toggle button.active {
-  background: #22282f;
+  background: var(--surface-bg);
 }

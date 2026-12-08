@@ -1,5 +1,99 @@
 # Changelog
 
+## UI/UX redesign — interactive room workspace (2026-12-08)
+
+### Changed
+- Rebuilt the landing page around an independent furnished 3D room with finish,
+  lighting and accessible camera controls, plus a static fallback when unavailable.
+- Replaced the placeholder brand and favicon with a shared isometric room mark.
+- Applied a forest-and-sage light/dark palette across public pages and the editor.
+- Clarified guest versus cloud storage, account language, dashboard starting
+  points, project metadata and creation guidance without changing persistence.
+- Grouped editor actions, clarified 2D/3D switching, and added view-specific help
+  while preserving Simple/All tools, saving, conflicts and recovery behavior.
+- Raised the initial 3D overview above the walls and hid ceilings in overview
+  modes, while keeping them in first-person view, so the interior is visible.
+- Added regression coverage for the interactive demo, fallback, keyboard controls,
+  responsive layouts, account flow and editor guidance.
+
+### Verification
+- Lint, TypeScript, production build and bundle budgets passed.
+- All 182 Playwright tests passed; desktop/mobile layouts and 3D interactions
+  were also checked in isolated browsers.
+- Live Firebase test-account round trips remain unverified in this environment.
+
+## v0.9.0 "Solid Ground" — M16: trustworthy saving, recovery, performance budget (2026-12-07)
+
+### Added: a new project is protected from its first change
+- Autosave no longer waits for a project to exist. The first edit of an
+  untitled guest or signed-in project creates the record and updates the URL
+  with the new id, so closing the tab a second later still keeps the work. An
+  empty editor creates nothing until something changes, and the header's
+  Dashboard button still saves before leaving.
+- The header's save pill now tells the truth at every step: Saving…, Saved just
+  now / Saved 2 min ago / Saved at 14:32, Unsaved changes, Offline — will save
+  when you reconnect, Save failed with a Retry save button, and Changed in
+  another tab. Reconnecting finishes the save automatically without a click.
+
+### Added: two-tab conflict safety
+- Every cloud save compares the stored snapshot with the copy the editor
+  loaded. When another tab or device saved first, the write is refused instead
+  of overwriting silently, and a dialog offers Keep mine (force the overwrite),
+  Save as a copy (a new project named "… (copy)") or Use the other copy
+  (replace the open design with what was stored). The stored document is never
+  touched until the user chooses.
+- The comparison uses the round-tripped snapshot content, not wall-clock
+  timestamps, so it behaves the same against the Firestore offline cache and a
+  live server. Guest projects keep their existing last-write-wins behaviour.
+
+### Added: crash safety net
+- Unsaved edits are mirrored to an IndexedDB draft half a second after each
+  change (`utils/draftRecovery.js`). If the tab closes before autosave runs,
+  reopening the project offers Restore unsaved work: Restore my work brings the
+  draft back and saves it through the normal autosave path; Discard keeps the
+  last saved version. Drafts are cleared after a successful save and when they
+  belong to another account, guest session or project, and identical drafts are
+  dropped on sight.
+
+### Added: performance budget in CI
+- `scripts/check-bundle.mjs` fails when the entry bundle exceeds 300 kB gzip or
+  the editor chunk exceeds 270 kB gzip, and `npm run check` now runs lint,
+  type-check, production build and that budget in one command. Three.js stays
+  in the on-demand `Canvas3D` chunk and is not budgeted.
+
+### Improved: accessibility loose ends
+- Canvas overlay tools and the floor-map view toggles grew from 36 to 44 px.
+- Furniture can be placed with Enter or Space and rotated with Q/E from the
+  keyboard in 3D; the HUD lists the keys.
+- Dark-theme `:focus-visible` rings now use the lighter accent
+  (`#d99a68`) instead of the brown light-theme ring.
+- Editor panels, the header and the canvas shell skip entrance animation when
+  `prefers-reduced-motion` is set (`data-reduced-motion` on the shell).
+
+### Changed
+- `package.json` version is `0.9.0`; README gains "Supported browsers" and
+  documents the save states, conflict choices, recovery prompt, bundle budget
+  and the new `npm run check` command. The stale "autosave only runs for
+  existing projects" limitation is removed.
+- The editor test suite's "Saved" assertions now accept the relative-time
+  labels (`/^Saved/`).
+
+### Verification
+- `npm run check` passes: lint and `tsc --noEmit` are clean, the production
+  build succeeds, and the budget reports 265.1 kB gzip entry and 130.5 kB gzip
+  editor chunk against 300 / 270 kB limits.
+- The full Playwright suite passes 168/168 (9.6 min), including the new
+  `save-states.spec.ts` (badge wording, offline deferral and reconnect, failed
+  save + retry), `cloud-conflicts.spec.ts` (stale baseline rejected and left
+  intact, unchanged baseline saves, real Firestore SDK offline cache),
+  `save-conflicts.spec.ts` (Keep mine / Save as a copy / Use the other copy) and
+  `crash-recovery.spec.ts` (restore and discard after a closed tab), plus the
+  accessibility additions in `ui-guidelines.spec.ts`.
+- Signed-in cloud saving is still verified against the SDK's offline cache
+  only. A live Firestore emulator or test-account round trip could not run in
+  this environment (no Java/Firebase CLI or test project), so that remains the
+  next verification step.
+
 ## M15 — inclusive UI pass: contrast, touch targets, headings, skip link (2026-12-04)
 
 ### Fixed: body text that failed WCAG AA contrast

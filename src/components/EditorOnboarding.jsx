@@ -18,14 +18,13 @@ export default function EditorOnboarding({ onDismiss, onShowHelp }) {
       </div>
       <ol>
         <li>
-          <strong>Draw a room.</strong> Drag on the empty grid to draw a rectangle.
+          <strong>Draw a room.</strong> Drag on the empty grid, or select a room to adjust its dimensions.
         </li>
         <li>
-          <strong>Place furniture.</strong> Open the Furniture tab, pick an item, then click in the
-          room.
+          <strong>Place furniture.</strong> In Visual Tools, open Furniture. Pick an item, then click in your room.
         </li>
         <li>
-          <strong>Look around in 3D.</strong> Press the 3D button in the top-right corner.
+          <strong>Look around in 3D.</strong> Choose 3D view above the canvas. Return to 2D plan to keep drawing.
         </li>
       </ol>
       <div className="editor-onboarding-actions">

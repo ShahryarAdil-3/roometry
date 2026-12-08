@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test'
+
+test('guest workspace explains storage and keeps import and home navigation available', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('roometry_guest_mode', 'true'))
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { name: 'Guest workspace', exact: true })).toBeVisible()
+  await expect(page.locator('.workspace-storage-notice')).toContainText('only in this browser')
+  await expect(page.locator('.workspace-storage-notice')).toContainText('Clearing browser data')
+  await expect(page.locator('.quick-actions')).toContainText('Upload a floor plan image')
+  await page.getByRole('button', { name: 'Import Floor Plan', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Import Floor Plan' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'New Project', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Create New Project' })).toContainText('Start with one room')
+  await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.getByRole('link', { name: 'Back to the Roometry home page' }).click()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('auth explains account and guest storage without losing the dashboard destination', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/dashboard')
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.locator('.auth-storage-note')).toContainText('only in this browser')
+  await page.getByRole('link', { name: 'Create an account', exact: true }).click()
+  await expect(page).toHaveURL(/\/register$/)
+  await expect(page.getByRole('heading', { name: 'Create your account.' })).toBeVisible()
+  await expect(page.locator('.auth-storage-note')).toContainText('cloud')
+  await page.getByRole('button', { name: 'Continue as guest', exact: true }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+})

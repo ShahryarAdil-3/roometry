@@ -41,6 +41,7 @@ interface PanelProps {
 interface RoomProps {
     room: FloorPlanRoom
     interactive?: boolean
+    showCeiling?: boolean
     onFurniturePointerDown?: (furnitureId: string) => void
     onFloorPointerMove?: (event: ThreeEvent<PointerEvent>) => void
     onFloorPointerDown?: (event: ThreeEvent<PointerEvent>) => void
@@ -381,6 +382,7 @@ function PolygonWallPiece({ edge, piece, thickness, color, textureUrl }: Polygon
 export default function Room({
     room,
     interactive = false,
+    showCeiling = true,
     onFurniturePointerDown,
     onFloorPointerMove,
     onFloorPointerDown,
@@ -430,7 +432,7 @@ export default function Room({
                 />
             )}
 
-            {rectangular ? (
+            {showCeiling && (rectangular ? (
                 <Surface
                     size={[room.width, room.depth]}
                     position={[0, room.height, 0]}
@@ -447,7 +449,7 @@ export default function Room({
                     textureUrl={ceiling.textureUrl}
                     repeat={[0.5, 0.5]}
                 />
-            )}
+            ))}
 
             <PolygonWalls polygon={localPolygon} room={room} walls={walls} />
 

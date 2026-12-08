@@ -39,11 +39,9 @@ const seedGuestProject = (page: Page) =>
     ]))
   })
 
-test('landing preview cards link to registration', async ({ page }) => {
+test('landing account action links to registration', async ({ page }) => {
   await page.goto('/')
-  const cards = page.locator('.preview-card-link')
-  await expect(cards).toHaveCount(3)
-  await cards.first().click()
+  await page.getByRole('link', { name: 'Start Designing', exact: true }).click()
   await expect(page).toHaveURL(/\/register$/)
 })
 
@@ -95,9 +93,9 @@ test('dark theme applies to the dashboard', async ({ page }) => {
   await seedGuestProject(page)
   await page.goto('/dashboard')
 
-  await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(26, 31, 38)')
-  await expect(page.locator('.project-card')).toHaveCSS('background-color', 'rgb(34, 40, 47)')
+  await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(21, 30, 26)')
+  await expect(page.locator('.project-card')).toHaveCSS('background-color', 'rgb(32, 45, 38)')
 
   await page.getByRole('button', { name: 'Switch to light theme' }).click()
-  await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(250, 247, 244)')
+  await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(246, 245, 240)')
 })

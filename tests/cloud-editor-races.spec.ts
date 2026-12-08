@@ -69,7 +69,7 @@ test('first cloud save retains edits made in flight and uses the same project id
     useSceneStore.getState().updateRoom('new-room', { notes: 'Edited while saving' })
     ;(window as unknown as CloudTestWindow).releaseSave()
   })
-  await expect(page.locator('.editor-save-status')).toHaveText('Saved')
+  await expect(page.locator('.editor-save-status')).toHaveText(/^Saved/)
   expect(await page.evaluate(async () => {
     const storeUrl = performance.getEntriesByType('resource').map((entry) => entry.name).find((url) => new URL(url).pathname === '/src/store/useSceneStore.ts')!
     const { useSceneStore } = await import(storeUrl) as typeof import('../src/store/useSceneStore')

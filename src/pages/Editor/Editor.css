@@ -1,45 +1,16 @@
-:root {
-  --primary: #c07a45;
-  --primary-hover: #a8632e;
-  --primary-light: #fdf0e6;
-  --primary-dark: #8b5a2b;
-
-  --secondary: #3a2e24;
-  --secondary-light: #6a5645;
-  --secondary-lighter: #7d6753;
-
-  --background: #faf7f4;
-  --background-light: #ffffff;
-  --background-dark: #f5f0e8;
-  --background-darker: #e8e0d6;
-
-  --text: #3a2e24;
-  --text-secondary: #6a5645;
-  --text-muted: #7d6753;
-  --text-accent: #8b5a2b;
-  --text-success: #3f7557;
-  --text-inverse: #ffffff;
-
-  --border: #e8e0d6;
-  --border-light: #f0e8e0;
-  --border-dark: #d8cfc4;
-
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.12);
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
-
-  --transition: 0.3s ease;
+/* Keep legacy editor aliases local; shared brand tokens own both themes. */
+.editor-shell {
+  --background: var(--page-bg);
+  --background-light: var(--surface-bg);
+  --background-dark: var(--surface-soft-bg);
+  --background-darker: var(--surface-soft-bg);
+  --text: var(--page-text);
+  --border: var(--surface-border);
+  --border-light: var(--surface-border);
+  --border-dark: var(--surface-border);
   --transition-fast: 0.15s ease;
-  --transition-slow: 0.5s ease;
-
   --sidebar-width: 320px;
-  --header-height: 60px;
+  --header-height: 80px;
 }
 
 /* ── Editor Shell ────────────────────────────────────────────────────────── */
@@ -123,8 +94,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: var(--header-height);
-  padding: 0 1.5rem;
+  min-height: var(--header-height);
+  flex-shrink: 0;
+  gap: 1.5rem;
+  padding: 0.75rem 1.25rem;
   background: var(--background-light);
   border-bottom: 1px solid var(--border);
   position: sticky;
@@ -134,9 +107,57 @@
 
 .editor-header-left {
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   min-width: 0;
+}
+
+.editor-header-left > button {
+  flex-shrink: 0;
+  min-width: 44px;
+  justify-content: center;
+}
+
+.editor-back-btn {
+  border-color: transparent;
+  padding-inline: 0.25rem 0.5rem;
+}
+
+.editor-brand,
+.editor-brand .roometry-brand-mark {
+  width: 32px;
+  height: 32px;
+}
+
+.editor-view-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft-bg);
+}
+
+.editor-view-switch > * {
+  white-space: nowrap;
+}
+
+.editor-view-switch .editor-mode-toggle-btn,
+.editor-view-switch .editor-mode-toggle-btn.active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.editor-view-switch .editor-mode-toggle-btn.active {
+  order: -1;
+}
+
+.editor-view-switch .editor-mode-toggle-btn:hover:not(:disabled) {
+  background: var(--surface-bg);
+  color: var(--page-text);
 }
 
 .editor-menu-btn {
@@ -188,7 +209,7 @@
 
 .editor-header-title h1 {
   font-family: 'Cormorant Garamond', serif;
-  font-size: 1.25rem;
+  font-size: 1.625rem;
   font-weight: 500;
   color: var(--text);
   margin: 0;
@@ -198,10 +219,18 @@
 }
 
 .editor-header-mode {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-bg);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 .editor-header-meta {
@@ -215,14 +244,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-light);
-  background: var(--background);
+  padding: 0.2rem 0;
   font-size: 0.75rem;
-  letter-spacing: 0.02em;
+  line-height: 1.4;
   color: var(--text-muted);
-  white-space: nowrap;
 }
 
 .editor-save-status::before {
@@ -238,7 +263,7 @@
 }
 
 .editor-save-status.dirty {
-  color: #8a5a2a;
+  color: var(--text-secondary);
 }
 
 .editor-save-status.saving {
@@ -246,13 +271,55 @@
 }
 
 .editor-save-status.error {
-  color: #a35a5a;
+  color: var(--page-text);
+  font-weight: 700;
+}
+
+.editor-save-status.offline {
+  color: var(--text-secondary);
+  border-bottom: 1px dashed currentColor;
+}
+
+.editor-save-status.conflict {
+  color: var(--page-text);
+  font-weight: 700;
+  border-bottom: 1px dashed currentColor;
+}
+
+.editor-save-retry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--background-light);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editor-save-retry:hover {
+  background: var(--background-dark);
+  border-color: var(--text-accent);
+}
+
+.editor-save-retry:focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 2px;
 }
 
 .editor-header-right {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
+}
+
+.editor-header-controls {
+  border-left: 1px solid var(--surface-border);
+  padding-left: 0.75rem;
 }
 
 .editor-header-actions {
@@ -328,11 +395,10 @@
   color: var(--text-accent);
 }
 
-/* Active state: shows which mode (3D) is currently on */
-.editor-mode-toggle-btn.active {
-  background: var(--action-bg);
-  border-color: var(--primary);
-  color: white;
+/* The current view is highlighted separately from the destination button. */
+.editor-mode-toggle-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 .editor-help-btn {
@@ -439,16 +505,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
+  padding: 0.75rem 1rem;
   background: var(--surface-bg);
   border-bottom: 1px solid var(--border-light);
   transition: all var(--transition);
 }
 
 .editor-side-panel-header h2 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1rem;
-  font-weight: 500;
+  font-family: 'Manrope', sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
   color: var(--text);
   margin: 0;
   white-space: nowrap;
@@ -486,8 +552,26 @@
   padding: 0;
 }
 
+/* One scroll area for onboarding and tools; no duplicate studio heading. */
+.editor-side-panel .scene-controls {
+  height: auto;
+  overflow: visible;
+  padding: 0 1rem 1rem;
+  border-right: 0;
+}
+
+.editor-side-panel .controls-header {
+  display: none;
+}
+
+.editor-side-panel .controls-metrics {
+  margin-top: 1rem;
+}
+
 /* ── Canvas Area ─────────────────────────────────────────────────────────── */
 .editor-canvas-area {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -495,6 +579,30 @@
   position: relative;
   overflow: hidden;
   background: var(--background-dark);
+}
+
+.editor-canvas-guidance {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--surface-border);
+  background: var(--surface-bg);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.editor-canvas-guidance svg {
+  flex-shrink: 0;
+}
+
+.editor-canvas-workspace {
+  flex: 1;
+  min-height: 0;
+  position: relative;
 }
 
 /* ── Canvas Container ────────────────────────────────────────────────────── */
@@ -584,9 +692,33 @@
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
-@media (max-width: 1200px) {
-  :root {
+@media (min-width: 1024px) and (max-width: 1200px) {
+  .editor-shell {
     --sidebar-width: 280px;
+  }
+
+  .editor-header {
+    gap: 0.75rem;
+    padding-inline: 1rem;
+  }
+
+  .editor-header-right {
+    gap: 0.5rem;
+  }
+
+  .editor-history-btn {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .editor-history-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -607,32 +739,32 @@
 }
 
 /* ── Selection & focus ───────────────────────────────────────────────────── */
-::selection {
+.editor-shell ::selection {
   background: var(--primary-light);
   color: var(--primary-dark);
 }
 
-:focus-visible {
-  outline: 2px solid var(--primary);
+.editor-shell :focus-visible {
+  outline: 2px solid var(--text-accent);
   outline-offset: 2px;
 }
 
 /* ── Scrollbar ───────────────────────────────────────────────────────────── */
-::-webkit-scrollbar {
+.editor-shell ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-::-webkit-scrollbar-track {
+.editor-shell ::-webkit-scrollbar-track {
   background: var(--background);
 }
 
-::-webkit-scrollbar-thumb {
+.editor-shell ::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 3px;
 }
 
-::-webkit-scrollbar-thumb:hover {
+.editor-shell ::-webkit-scrollbar-thumb:hover {
   background: var(--action-bg);
 }
 
@@ -894,8 +1026,8 @@
 
 /* ── First-run getting started card ──────────────────────────────────────── */
 .editor-onboarding {
-  margin: 0 0 12px;
-  padding: 14px;
+  margin: 1rem 1rem 0;
+  padding: 1rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--primary-light);
@@ -904,7 +1036,7 @@
 
 .editor-onboarding-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.5rem;
@@ -912,7 +1044,8 @@
 
 .editor-onboarding-head h2 {
   margin: 0;
-  font-size: 0.95rem;
+  font-family: 'Manrope', sans-serif;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text);
 }
@@ -942,9 +1075,9 @@
   margin: 0 0 0.75rem;
   padding-left: 1.15rem;
   display: grid;
-  gap: 0.4rem;
-  font-size: 0.82rem;
-  line-height: 1.5;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
   color: var(--text-secondary);
 }
 
@@ -1035,6 +1168,15 @@
   gap: 0.5rem;
 }
 
+.planner-modal-actions-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.planner-modal-actions-stack button {
+  min-height: 44px;
+}
+
 .planner-modal-actions button {
   padding: 0.5rem 0.9rem;
   border-radius: var(--radius-md);
@@ -1085,7 +1227,7 @@
   overflow: hidden;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  background: #fbf8f1;
+  background: var(--surface-soft-bg);
 }
 
 .plan-export-preview svg {
@@ -1103,27 +1245,11 @@
 
 .planner-modal-card .plan-export-error {
   margin: 0.5rem 0 0;
-  color: #b3261e;
+  color: var(--page-text);
+  font-weight: 700;
 }
 
 /* ── Dark-mode overrides ─────────────────────────────────────────────────── */
-[data-theme='dark'] .editor-shell {
-  --background: #1a1f26;
-  --background-light: #22282f;
-  --background-dark: #161b21;
-  --background-darker: #111519;
-  --text: #e8ecf0;
-  --text-secondary: #9fb0c0;
-  --text-muted: #8495a6;
-  --text-accent: #d99a68;
-  --text-success: #7fd3a0;
-  --border: #2e3640;
-  --border-light: #252c35;
-  --border-dark: #3a4450;
-  --primary-light: rgba(192, 122, 69, 0.16);
-  --primary-dark: #d99a68;
-}
-
 [data-theme='dark'] .editor-header {
   background: var(--background-light);
   border-color: var(--border);
@@ -1134,24 +1260,41 @@
 }
 
 [data-theme='dark'] .editor-header-mode {
-  color: var(--text-muted);
+  color: var(--text-accent);
 }
 
 [data-theme='dark'] .editor-save-status {
-  background: var(--background);
-  border-color: var(--border);
+  background: transparent;
 }
 
 [data-theme='dark'] .editor-save-status.saved {
-  color: #7bc39a;
+  color: var(--text-success);
 }
 
 [data-theme='dark'] .editor-save-status.dirty {
-  color: #d8a06a;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .editor-save-status.error {
-  color: #f4a0a0;
+  color: var(--page-text);
+}
+
+[data-theme='dark'] .editor-save-status.offline {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .editor-save-status.conflict {
+  color: var(--page-text);
+}
+
+[data-theme='dark'] .editor-save-retry {
+  background: var(--background-light);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+[data-theme='dark'] .editor-save-retry:hover {
+  background: var(--background-dark);
 }
 
 [data-theme='dark'] .shortcut-modal-card,
@@ -1171,7 +1314,7 @@
 }
 
 [data-theme='dark'] .editor-action-btn:hover:not(:disabled) {
-  background: rgba(192, 122, 69, 0.15);
+  background: var(--primary-light);
   border-color: var(--primary);
   color: var(--text-accent);
 }
@@ -1208,7 +1351,7 @@
 }
 
 [data-theme='dark'] .editor-side-panel-toggle:hover {
-  background: rgba(192, 122, 69, 0.15);
+  background: var(--primary-light);
   border-color: var(--primary);
   color: var(--text-accent);
 }
@@ -1220,7 +1363,7 @@
 }
 
 [data-theme='dark'] .editor-menu-btn:hover {
-  background: rgba(192, 122, 69, 0.15);
+  background: var(--primary-light);
   border-color: var(--primary);
   color: var(--text-accent);
 }
@@ -1232,15 +1375,15 @@
 }
 
 [data-theme='dark'] .editor-mode-toggle-btn:hover {
-  background: rgba(192, 122, 69, 0.15);
+  background: var(--primary-light);
   border-color: var(--primary);
   color: var(--text-accent);
 }
 
 [data-theme='dark'] .editor-mode-toggle-btn.active {
-  background: var(--action-bg);
-  border-color: var(--primary);
-  color: white;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .editor-help-btn {
@@ -1250,7 +1393,7 @@
 }
 
 [data-theme='dark'] .editor-help-btn:hover {
-  background: rgba(192, 122, 69, 0.15);
+  background: var(--primary-light);
   border-color: var(--primary);
   color: var(--text-accent);
 }

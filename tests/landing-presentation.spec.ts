@@ -15,15 +15,14 @@ test('landing describes available tools without unsupported promises or endorsem
   await expect(landing.locator('blockquote')).toHaveCount(0)
 })
 
-test('hero presents an accessible, explicitly illustrative architectural plan', async ({ page }) => {
+test('hero clearly labels the interactive room as a sample, not a saved project', async ({ page }) => {
   await page.goto('/')
-  const plan = page.getByRole('img', { name: /illustrative.*floor plan/i })
-
-  await expect(plan).toBeVisible()
-  await expect(plan).toHaveAccessibleDescription(/living.*4.*6.*bedroom.*4.*3.*kitchen.*4.*3/i)
-  await expect(plan.locator('text')).toContainText(['8.0 m', '6.0 m', 'Living / dining', '4.0 × 6.0 m', 'Bedroom', '4.0 × 3.0 m', 'Kitchen', '4.0 × 3.0 m'])
-  await expect(page.locator('.hero-visual figcaption')).toContainText(/illustration.*not an app screenshot/i)
-  await expect(plan.locator('path, rect, line')).not.toHaveCount(0)
+  const preview = page.getByRole('region', { name: 'Interactive room preview' })
+  await expect(preview).toBeVisible()
+  await expect(preview.locator('canvas')).toBeVisible()
+  await expect(preview.getByRole('status')).toContainText('Interactive sample, not your saved project.')
+  await expect(preview.getByRole('group', { name: 'Wall finish' })).toBeVisible()
+  await expect(preview.getByRole('group', { name: 'Room lighting' })).toBeVisible()
 })
 
 test('existing landing entry points still reach registration and guest projects', async ({ page }) => {
@@ -97,8 +96,9 @@ for (const width of [320, 390, 768, 1440]) {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.locator('.particle')).toHaveCount(0)
-    const plan = page.getByRole('img', { name: /illustrative.*floor plan/i })
-    await expect(plan).toBeVisible()
+    const preview = page.getByRole('region', { name: 'Interactive room preview' })
+    await expect(preview).toBeVisible()
+    await expect(preview.locator('canvas')).toBeVisible()
 
     const layout = await page.evaluate(() => {
       const viewport = document.documentElement.clientWidth
@@ -109,11 +109,11 @@ for (const width of [320, 390, 768, 1440]) {
       return { clipped, overflow: document.documentElement.scrollWidth > viewport }
     })
     expect(layout).toEqual({ clipped: [], overflow: false })
-    expect(await plan.evaluate((element) => {
-      const svg = element as unknown as SVGSVGElement
-      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
-      return Math.min(...Array.from(svg.querySelectorAll('text')).map((text) => parseFloat(getComputedStyle(text).fontSize) * scale))
-    })).toBeGreaterThanOrEqual(11)
+    for (const control of await preview.getByRole('button').all()) {
+      const box = await control.boundingBox()
+      expect(box?.width).toBeGreaterThanOrEqual(44)
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+    }
 
     await page.locator('.feature-card').first().scrollIntoViewIfNeeded()
     await page.locator('.feature-card').first().hover()

@@ -371,37 +371,77 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
     [activeRoomOrigin, clampPlacementPoint, ghostPosition, placementTemplate],
   )
 
+  const commitPlacement = useCallback(
+    (position) => {
+      if (!placementTemplate || !position || isPlacementBlocked(position)) {
+        return false
+      }
+
+      if (movingFurnitureId) {
+        updateFurniture(movingFurnitureId, {
+          position,
+          rotation: [0, placementTemplate.rotationY ?? 0, 0],
+        })
+        setMovingFurnitureId(null)
+      } else {
+        addFurniture({
+          id: `furniture-${Date.now()}`,
+          type: placementTemplate.type,
+          roomId: placementTemplate.roomId,
+          position,
+          rotation: [0, placementTemplate.rotationY ?? 0, 0],
+          scale: placementTemplate.scale,
+          material: placementTemplate.material,
+          modelId: placementTemplate.modelId,
+          label: placementTemplate.label,
+        })
+      }
+      setGuideLines({ x: null, z: null })
+      return true
+    },
+    [addFurniture, isPlacementBlocked, movingFurnitureId, placementTemplate, updateFurniture],
+  )
+
   const handleFloorPointerDown = useCallback(
     (event) => {
-      if (!placementTemplate || !ghostPosition || isPlacementBlocked(ghostPosition)) {
+      if (!placementTemplate || !ghostPosition) {
         return
       }
 
       event.stopPropagation()
-      if (movingFurnitureId) {
-        updateFurniture(movingFurnitureId, {
-          position: ghostPosition,
-          rotation: [0, placementTemplate.rotationY ?? 0, 0],
-        })
-        setMovingFurnitureId(null)
-        setGuideLines({ x: null, z: null })
+      commitPlacement(ghostPosition)
+    },
+    [commitPlacement, ghostPosition, placementTemplate],
+  )
+
+  // Keyboard path: with a template chosen, Enter (or Space) drops it at the
+  // room centre, or at the ghost position when one is already on screen.
+  // Q/E still rotate it, so the whole place-rotate loop works without a mouse.
+  useEffect(() => {
+    if (!placementTemplate) {
+      return undefined
+    }
+
+    const onKeyDown = (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') {
         return
       }
 
-      addFurniture({
-        id: `furniture-${Date.now()}`,
-        type: placementTemplate.type,
-        roomId: placementTemplate.roomId,
-        position: ghostPosition,
-        rotation: [0, placementTemplate.rotationY ?? 0, 0],
-        scale: placementTemplate.scale,
-        material: placementTemplate.material,
-        modelId: placementTemplate.modelId,
-        label: placementTemplate.label,
-      })
-    },
-    [addFurniture, isPlacementBlocked, ghostPosition, movingFurnitureId, placementTemplate, updateFurniture],
-  )
+      const target = event.target
+      const tag = target?.tagName?.toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return
+      }
+
+      const next = ghostPosition ? { position: ghostPosition } : clampPlacementPoint({ x: 0, z: 0 })
+      if (next?.position && commitPlacement(next.position)) {
+        event.preventDefault()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [clampPlacementPoint, commitPlacement, ghostPosition, placementTemplate])
 
   return (
     <div
@@ -455,6 +495,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
             <Room
               key={roomItem.id}
               room={roomItem}
+              showCeiling={useFirstPerson}
               interactive={isActive}
               onFurniturePointerDown={isActive ? handleFurniturePointerDown : undefined}
               onFloorPointerMove={isActive ? handleFloorPointerMove : undefined}
@@ -547,7 +588,7 @@ export default function Canvas3D({ cameraMode, preset, onFirstPersonLockChange }
               Snap: {placementTemplate.snapToGrid ? 'On' : 'Off'}
             </div>
             <div className="placement-hud-row">
-              Keys: Q/E rotate, G toggle snap, Esc cancel
+              Keys: Enter places, Q/E rotate, G toggle snap, Esc cancel
             </div>
             {ghostBlocked && (
               <div className="placement-hud-warning">Blocked: outside the room or overlaps another item.</div>

@@ -61,7 +61,7 @@ test('saving a project keeps its model library and study settings after opening 
     state.setDesignMetrics({ currency: 'EUR', floorRate: 23, wallRate: 11 })
   })
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.locator('.editor-save-status')).toHaveText('Saved')
+  await expect(page.locator('.editor-save-status')).toHaveText(/^Saved/)
   expect(await page.evaluate(() => {
     const project = JSON.parse(localStorage.getItem('roometry_guest_rooms')!).find((entry: { id: string }) => entry.id === 'project-a')
     return project.snapshot.importedModels?.map((model: { id: string }) => model.id)
@@ -94,7 +94,7 @@ test('cache quota errors are visible while keeping edits available', async ({ pa
   })
   await expect(page.getByRole('alert').filter({ hasText: 'scene cache' })).toBeVisible()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.locator('.editor-save-status')).toHaveText('Saved')
+  await expect(page.locator('.editor-save-status')).toHaveText(/^Saved/)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('roometry_guest_rooms')!)[0].snapshot.floorPlan.rooms[0].notes)).toBe('Still editable')
 })
 

@@ -1,72 +1,24 @@
-:root {
-  --primary: #c07a45;
-  --primary-hover: #a8632e;
-  --primary-light: #fdf0e6;
-  --primary-dark: #8b5a2b;
-
-  --secondary: #3a2e24;
-  --secondary-light: #6a5645;
-  --secondary-lighter: #7d6753;
-
-  --background: #faf7f4;
-  --background-light: #ffffff;
-  --background-dark: #f5f0e8;
-  --background-darker: #e8e0d6;
-
-  --text: #3a2e24;
-  --text-secondary: #6a5645;
-  --text-muted: #7d6753;
-  --text-accent: #8b5a2b;
-  --text-success: #3f7557;
-  --text-inverse: #ffffff;
-
-  --border: #e8e0d6;
-  --border-light: #f0e8e0;
-  --border-dark: #d8cfc4;
-
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.12);
-
+/* Local legacy aliases also serve the existing import dialog. Theme colors
+   come exclusively from the shared application tokens. */
+.dashboard-shell {
+  --background: var(--page-bg);
+  --background-light: var(--surface-bg);
+  --background-dark: var(--surface-soft-bg);
+  --background-darker: var(--surface-soft-bg);
+  --text: var(--page-text);
+  --text-accent: var(--page-text);
+  --border: var(--surface-border);
+  --border-light: var(--surface-border);
+  --shadow-sm: 0 2px 8px rgba(20, 35, 26, 0.04);
+  --shadow-md: 0 4px 16px rgba(20, 35, 26, 0.06);
+  --shadow-lg: 0 8px 24px rgba(20, 35, 26, 0.08);
+  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.18);
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
-
-  --transition: 0.3s ease;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --transition: 0.2s ease;
   --transition-fast: 0.15s ease;
-  --transition-slow: 0.5s ease;
-}
-
-[data-theme='dark'] .dashboard-shell {
-  --primary-light: rgba(192, 122, 69, 0.16);
-  --primary-dark: #d99a68;
-
-  --secondary: #e8ecf0;
-  --secondary-light: #9fb0c0;
-  --secondary-lighter: #8495a6;
-
-  --background: #1a1f26;
-  --background-light: #22282f;
-  --background-dark: #161b21;
-  --background-darker: #111519;
-
-  --text: #e8ecf0;
-  --text-secondary: #9fb0c0;
-  --text-muted: #8495a6;
-  --text-accent: #d99a68;
-  --text-success: #7fd3a0;
-  --text-inverse: #161b21;
-
-  --border: #2e3640;
-  --border-light: #252c35;
-  --border-dark: #3a4450;
-
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
 [data-theme='dark'] .project-card-quick-action {
@@ -123,13 +75,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1.5rem 2rem;
-  background: var(--background-light);
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  backdrop-filter: blur(10px);
+  padding: 1rem max(2rem, calc((100vw - 1200px) / 2));
+  gap: 1.5rem;
+  background: var(--surface-bg);
+  border-bottom: 1px solid var(--surface-border);
 }
 
 .dashboard-header-left {
@@ -139,27 +88,22 @@
 }
 
 .dashboard-logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  color: var(--text);
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.25rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-}
-
-.dashboard-logo svg {
-  color: var(--text-accent);
-  width: 28px;
-  height: 28px;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--page-text);
+  text-decoration: none;
 }
 
 .dashboard-welcome {
-  font-family: 'Manrope', sans-serif;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  margin: 0.5rem 0 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.5rem, 4vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  color: var(--page-text);
 }
 
 .dashboard-header-right {
@@ -237,26 +181,81 @@
 }
 
 .dashboard-button-secondary:hover {
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   border-color: var(--primary);
   color: var(--text-accent);
 }
 
-/* Quick Actions */
-.quick-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.5rem 2rem;
-  background: var(--background);
-  border-bottom: 1px solid var(--border-light);
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+/* Welcome and import */
+.dashboard-shell > main {
+  width: min(100% - 4rem, 1200px);
+  margin: 0 auto;
+  padding: 3rem 0 4rem;
 }
 
-.quick-actions::-webkit-scrollbar {
-  display: none;
+.quick-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  padding-bottom: 2.5rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.workspace-eyebrow,
+.dashboard-header-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.workspace-intro {
+  max-width: 40rem;
+  margin: 1rem 0 1.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.workspace-storage-notice {
+  border-left: 2px solid var(--surface-border);
+  padding-left: 1rem;
+  max-width: 38rem;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.workspace-storage-notice strong {
+  color: var(--page-text);
+  font-weight: 600;
+}
+
+.workspace-storage-notice p { margin: 0.25rem 0 0; }
+
+.workspace-import-card {
+  padding: 1.75rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  background: var(--surface-bg);
+}
+
+.workspace-import-card h2 {
+  margin: 0.75rem 0 0.5rem;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 600;
+}
+
+.workspace-import-card p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  margin-bottom: 1.25rem;
 }
 
 .quick-action {
@@ -278,7 +277,7 @@
 }
 
 .quick-action:hover {
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   border-color: var(--primary);
   color: var(--text-accent);
   transform: translateY(-2px);
@@ -290,14 +289,12 @@
 }
 
 .quick-action:hover svg {
-  color: var(--primary-dark);
+  color: var(--page-text);
 }
 
 /* Dashboard Main */
 .dashboard-main {
-  padding: 2rem;
-  max-width: 1400px;
-  margin: 0 auto;
+  padding-top: 2rem;
 }
 
 .dashboard-section-header {
@@ -307,6 +304,12 @@
   margin-bottom: 1.5rem;
   flex-wrap: wrap;
   gap: 1rem;
+}
+
+.dashboard-project-count {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
 }
 
 .dashboard-section-header h2 {
@@ -341,7 +344,7 @@
 
 .dashboard-sort-btn:hover,
 .dashboard-filter-btn:hover {
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   border-color: var(--primary);
   color: var(--text-accent);
 }
@@ -371,7 +374,7 @@
 }
 
 .project-card:has(.project-card-open:focus-visible) {
-  outline: 2px solid var(--primary-dark);
+  outline: 2px solid var(--page-text);
   outline-offset: 3px;
 }
 
@@ -392,7 +395,8 @@
 .project-card-image {
   position: relative;
   height: 180px;
-  background: linear-gradient(135deg, var(--background-darker) 0%, var(--background-dark) 100%);
+  background: var(--surface-soft-bg);
+  border-bottom: 1px solid var(--surface-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -408,14 +412,14 @@
 }
 
 .project-plan-thumbnail-room {
-  fill: color-mix(in srgb, var(--room-color, #c07a45) 68%, #e9dcc9);
-  stroke: color-mix(in srgb, var(--room-color, #c07a45) 28%, #8a6544);
+  fill: color-mix(in srgb, var(--room-color, var(--primary)) 18%, var(--surface-bg));
+  stroke: var(--page-text);
   stroke-linejoin: round;
 }
 
 .project-plan-thumbnail-door {
   fill: none;
-  stroke: #9c6b3f;
+  stroke: var(--text-secondary);
   stroke-width: 0.06;
   stroke-linecap: round;
 }
@@ -427,7 +431,7 @@
   width: 80px;
   height: 80px;
   border-radius: var(--radius-md);
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   color: var(--text-accent);
   font-family: 'Cormorant Garamond', serif;
   font-size: 2rem;
@@ -505,8 +509,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-sm);
   background: var(--background);
   border: 1px solid var(--border-light);
@@ -516,7 +520,7 @@
 }
 
 .project-card-action-btn:hover {
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   border-color: var(--primary);
   color: var(--text-accent);
 }
@@ -524,7 +528,7 @@
 .project-card-action-btn-danger:hover {
   background: #fee2e2;
   border-color: #f87171;
-  color: #dc2626;
+  color: #a93232;
 }
 
 .project-card-more-btn {
@@ -534,8 +538,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-sm);
   background: transparent;
   border: 1px solid transparent;
@@ -552,12 +556,14 @@
 
 .project-card-meta {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.4rem;
   margin-bottom: 1rem;
-  font-size: 0.75rem;
-  color: var(--text-muted);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
 }
+
+.project-card-date { display: flex; align-items: center; gap: 0.4rem; }
 
 .project-card-meta svg {
   flex-shrink: 0;
@@ -587,7 +593,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4rem 2rem;
+  padding: 2.5rem 2rem;
+  border: 1px dashed var(--surface-border);
+  border-radius: 12px;
+  background: var(--surface-bg);
   text-align: center;
   grid-column: 1 / -1;
 }
@@ -596,10 +605,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100px;
-  height: 100px;
+  width: 64px;
+  height: 64px;
   border-radius: var(--radius-xl);
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   color: var(--text-accent);
   margin-bottom: 2rem;
 }
@@ -720,6 +729,7 @@
 }
 
 .modal-close {
+  flex: 0 0 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -907,19 +917,19 @@
 }
 
 .modal-button-secondary:hover {
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   border-color: var(--primary);
   color: var(--text-accent);
 }
 
 .modal-button-danger {
   background: #fee2e2;
-  color: #dc2626;
+  color: #a93232;
   border: 1px solid #f87171;
 }
 
 .modal-button-danger:hover {
-  background: #f87171;
+  background: #a93232;
   color: white;
 }
 
@@ -941,6 +951,12 @@
     width: 100%;
     flex-wrap: wrap;
     justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .dashboard-header-right .dashboard-button-primary,
+  .dashboard-header-right .dashboard-button-secondary {
+    padding-inline: 0.625rem;
   }
 
   .dashboard-search {
@@ -954,14 +970,22 @@
     text-align: center;
   }
 
-  .quick-actions {
-    padding: 1rem;
-    justify-content: center;
+  .dashboard-shell > main {
+    width: calc(100% - 2rem);
+    padding-top: 2rem;
   }
 
-  .dashboard-main {
-    padding: 1rem;
+  .quick-actions {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding-bottom: 2rem;
   }
+
+  .workspace-import-card { padding: 1.25rem; }
+
+  .dashboard-main { padding-top: 1.5rem; }
+
+  .dashboard-header-label { display: none; }
 
   .dashboard-section-header {
     flex-direction: column;
@@ -1005,35 +1029,24 @@
   }
 }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Keep page styles local rather than changing the editor or landing page. */
+.dashboard-shell :focus-visible {
+  outline: 2px solid var(--page-text);
+  outline-offset: 3px;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--background);
+.dashboard-shell button,
+.dashboard-shell input:not([type='range']),
+.dashboard-shell select {
+  min-height: 44px;
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--action-bg);
-}
-
-/* Selection */
-::selection {
-  background: var(--primary-light);
-  color: var(--primary-dark);
-}
-
-/* Focus */
-:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .dashboard-shell button:hover { transform: none; }
 }
 
 /* ── Floor Plan Import Modal ─────────────────────────────────────────────── */
@@ -1146,7 +1159,7 @@
 .fimp-dropzone:focus,
 .fimp-dropzone.dragging {
   border-color: var(--primary);
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
 }
 
 .fimp-dropzone-icon {
@@ -1156,7 +1169,7 @@
   width: 60px;
   height: 60px;
   border-radius: var(--radius-md);
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   color: var(--text-accent);
   margin-bottom: 0.25rem;
 }
@@ -1279,7 +1292,7 @@
   padding: 0.625rem 1rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--primary);
-  background: var(--primary-light);
+  background: var(--surface-soft-bg);
   color: var(--text-accent);
   font: inherit;
   font-size: 0.875rem;
@@ -1550,9 +1563,9 @@
 }
 
 .fimp-measure-btn.active {
-  border-color: #22c55e;
-  color: #16a34a;
-  background: rgba(34, 197, 94, 0.08);
+  border-color: var(--page-text);
+  color: var(--page-text);
+  background: var(--surface-soft-bg);
 }
 
 .fimp-measure-apply {
@@ -1604,7 +1617,7 @@
   left: 1rem;
   padding: 0.2rem 0.6rem;
   border-radius: var(--radius-xl);
-  background: #2f5f9e;
+  background: var(--action-bg);
   color: white;
   font-size: 0.75rem;
   font-weight: 500;

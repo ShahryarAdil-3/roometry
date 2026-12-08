@@ -32,7 +32,7 @@
 }
 
 .placement-hud-warning {
-  color: #a35a5a;
+  color: var(--page-text);
   font-weight: 500;
 }
 
@@ -102,29 +102,8 @@
   top: 0;
 }
 
-/* ── Dark-mode overrides ─────────────────────────────────────────────────── */
-[data-theme='dark'] .placement-hud,
-[data-theme='dark'] .fp-help,
-[data-theme='dark'] .fp-furniture-hint {
-  background: var(--background-light, #22282f);
-  border-color: var(--border, #2e3640);
-  color: var(--text, #e8ecf0);
-}
-
-[data-theme='dark'] .placement-hud-title {
-  color: var(--text, #e8ecf0);
-}
-
-[data-theme='dark'] .placement-hud-row {
-  color: var(--text-secondary, #8a9aaa);
-}
-
-[data-theme='dark'] .placement-hud-warning {
-  color: #f4a0a0;
-}
-
+/* Shared surface and text tokens adapt HUD chrome to either theme. */
 [data-theme='dark'] .crosshair::before,
 [data-theme='dark'] .crosshair::after {
-  background: #e8ecf0;
   opacity: 0.9;
 }
