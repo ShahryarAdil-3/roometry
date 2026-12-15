@@ -69,7 +69,7 @@ const EditorRoute = () => {
     <PageTransition>
       <Suspense
         fallback={(
-          <div className="flex min-h-screen items-center justify-center bg-[#faf7f4] text-sm text-[#6a5645]">
+          <div className="flex min-h-screen items-center justify-center bg-[#f4f1ea] text-sm text-[#56524a]">
             Loading studio...
           </div>
         )}

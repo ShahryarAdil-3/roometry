@@ -45,12 +45,12 @@ const MAX_FILE_SIZE_MB = 20
 const DEFAULT_PLAN_WIDTH_M = 12
 
 const ROOM_BORDERS = [
-  '#c07a45',
-  '#457ac0',
-  '#45c07a',
-  '#c0457a',
-  '#7a45c0',
-  '#c0a945',
+  '#33596c',
+  '#6b8e9f',
+  '#7d9a6a',
+  '#b5764f',
+  '#8a6a9e',
+  '#b39b55',
 ]
 
 const round = (value, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits

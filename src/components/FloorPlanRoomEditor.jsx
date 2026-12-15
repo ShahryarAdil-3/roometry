@@ -10,27 +10,27 @@ import { moveRoomRect, resizeRoomRect } from '@utils/floorPlanAnalyser'
 import { findInteriorPoint, isPointInPolygon } from '@utils/roomGeometry'
 
 const ROOM_FILLS = [
-  'rgba(192,122,69,0.28)',
-  'rgba(69,122,192,0.24)',
-  'rgba(69,192,122,0.24)',
-  'rgba(192,69,122,0.24)',
-  'rgba(122,69,192,0.24)',
-  'rgba(192,169,69,0.24)',
+  'rgba(51,89,108,0.24)',
+  'rgba(107,142,159,0.22)',
+  'rgba(125,154,106,0.22)',
+  'rgba(181,118,79,0.22)',
+  'rgba(138,106,158,0.22)',
+  'rgba(179,155,85,0.22)',
 ]
 
 const ROOM_STROKES = [
-  '#c07a45',
-  '#457ac0',
-  '#45c07a',
-  '#c0457a',
-  '#7a45c0',
-  '#c0a945',
+  '#33596c',
+  '#6b8e9f',
+  '#7d9a6a',
+  '#b5764f',
+  '#8a6a9e',
+  '#b39b55',
 ]
 
 const MAX_PREVIEW_HEIGHT = 360
 const HANDLE_RADIUS = 9
 
-const fontFor = (size) => `600 ${size}px Manrope, system-ui, sans-serif`
+const fontFor = (size) => `600 ${size}px Archivo, system-ui, sans-serif`
 
 const roomOutline = (room) =>
   Array.isArray(room.vertices) && room.vertices.length >= 3

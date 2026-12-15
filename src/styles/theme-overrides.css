@@ -1,167 +1,165 @@
 /*
  * theme-overrides.css
  * Dark-mode overrides for the 2D floor-planner canvas elements.
- * Light-mode defaults live in floor-map.css.
+ * Light-mode defaults live in floor-map.css; both use the shared theme tokens.
  */
 
 [data-theme='dark'] .floor-map-canvas {
   background: transparent;
-  border-color: #2e3640;
+  border-color: var(--surface-border);
 }
 
 [data-theme='dark'] .floor-map-workspace {
-  background: rgba(26, 31, 38, 0.97);
-  border-color: #3a4450;
+  background: var(--surface-bg);
+  border-color: var(--surface-border);
 }
 
 [data-theme='dark'] .floor-map-ruler-x {
-  background: #22282f;
-  border-bottom-color: #2e3640;
+  background: var(--surface-bg);
+  border-bottom-color: var(--surface-border);
 }
 
 [data-theme='dark'] .floor-map-ruler-z {
-  background: #22282f;
-  border-right-color: #2e3640;
+  background: var(--surface-bg);
+  border-right-color: var(--surface-border);
 }
 
 [data-theme='dark'] .floor-map-ruler span strong {
-  color: #8a9aaa;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .floor-map-ruler span i {
-  background: #3a4450;
+  background: var(--surface-border);
 }
 
 [data-theme='dark'] .plan-room-fill {
-  fill: color-mix(in srgb, var(--room-color, #c07a45) 22%, #1a1f26);
-  stroke: #3a4450;
+  fill: color-mix(in srgb, var(--room-color, #33596c) 22%, var(--canvas-bg));
+  stroke: var(--surface-border);
 }
 
 [data-theme='dark'] .plan-opening {
-  stroke: #1a1f26;
+  stroke: var(--canvas-bg);
 }
 
 [data-theme='dark'] .room-rect {
-  color: #c4b09a;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .room-rect:hover .room-rect-name {
-  background: rgba(26, 31, 38, 0.95);
+  background: var(--surface-bg);
 }
 
 [data-theme='dark'] .room-rect span {
-  background: rgba(26, 31, 38, 0.8);
-  color: #c4b09a;
+  background: var(--surface-bg);
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .room-rect small {
-  background: rgba(26, 31, 38, 0.7);
-  color: #8a7260;
+  background: var(--surface-soft-bg);
+  color: var(--text-muted);
 }
-
-
 
 [data-theme='dark'] .draft-rect {
   border-color: var(--primary);
-  background: rgba(192, 122, 69, 0.15);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
 [data-theme='dark'] .resize-handle {
   border-color: var(--primary);
-  background: #22282f;
+  background: var(--surface-bg);
 }
 
 [data-theme='dark'] .floor-map-header {
-  border-color: #2e3640;
-  background: #22282f;
+  border-color: var(--surface-border);
+  background: var(--surface-bg);
 }
 
 [data-theme='dark'] .floor-map-title {
-  color: #e8ecf0;
+  color: var(--page-text);
 }
 
 [data-theme='dark'] .floor-map-header p,
 [data-theme='dark'] .floor-map-view-tools span {
-  color: #8a9aaa;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .floor-map-view-tools button {
-  border-color: #2e3640;
-  background: #1a1f26;
-  color: #8a9aaa;
+  border-color: var(--surface-border);
+  background: var(--surface-bg);
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .floor-map-view-tools button:hover {
   border-color: var(--primary);
-  background: rgba(192, 122, 69, 0.15);
+  background: var(--primary-light);
   color: var(--text-accent);
 }
 
 [data-theme='dark'] .canvas-tool-btn {
-  background: #22282f !important;
-  border-color: #2e3640 !important;
-  color: #8a9aaa;
+  background: var(--surface-bg) !important;
+  border-color: var(--surface-border) !important;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .canvas-tool-btn:hover,
 [data-theme='dark'] .canvas-tool-btn.active {
   border-color: var(--primary) !important;
-  background: rgba(192, 122, 69, 0.15) !important;
+  background: var(--primary-light) !important;
   color: var(--text-accent);
 }
 
 [data-theme='dark'] .focus-action-btn {
-  background: #22282f !important;
-  border-color: #2e3640 !important;
-  color: #8a9aaa;
+  background: var(--surface-bg) !important;
+  border-color: var(--surface-border) !important;
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .focus-action-btn:hover,
 [data-theme='dark'] .focus-action-btn.active {
   border-color: var(--primary) !important;
-  background: rgba(192, 122, 69, 0.15) !important;
+  background: var(--primary-light) !important;
   color: var(--text-accent);
 }
 
 [data-theme='dark'] .planner-pill {
-  border-color: #2e3640;
-  background: #1a1f26;
-  color: #8a9aaa;
+  border-color: var(--surface-border);
+  background: var(--surface-bg);
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .floor-map-footnote {
-  color: #8a9aaa;
+  color: var(--text-muted);
 }
 
 [data-theme='dark'] .canvas-constraint-toast {
-  border-color: rgba(192, 122, 69, 0.55);
-  background: #2a2119;
-  color: #e8bd92;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  border-color: var(--primary);
+  background: var(--surface-bg);
+  color: var(--text-accent);
+  box-shadow: var(--shadow-lg);
 }
 
 [data-theme='dark'] .canvas-constraint-dismiss:hover {
-  background: rgba(192, 122, 69, 0.22);
+  background: var(--primary-light);
 }
 
 [data-theme='dark'] .floor-map-canvas-toolbar {
-  background: #22282f;
-  border-color: #2e3640;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  background: var(--surface-bg);
+  border-color: var(--surface-border);
+  box-shadow: var(--shadow-md);
 }
 
 [data-theme='dark'] .floor-map-focus-controls {
-  background: #22282f;
-  border-color: #2e3640;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  background: var(--surface-bg);
+  border-color: var(--surface-border);
+  box-shadow: var(--shadow-md);
 }
 
 [data-theme='dark'] .floor-map-workspace-label {
-  background: rgba(26, 31, 38, 0.85);
-  border-color: #3a4450;
-  color: #8a9aaa;
+  background: var(--surface-bg);
+  border-color: var(--surface-border);
+  color: var(--text-secondary);
 }
 
 [data-theme='dark'] .floor-map-grid {
-  background-image: radial-gradient(circle, #2e3640 1px, transparent 1px);
+  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
 }

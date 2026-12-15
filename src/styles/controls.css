@@ -14,15 +14,15 @@
   color: var(--page-text);
   border-right: 1px solid var(--surface-border);
   box-shadow: none;
-  animation: panel-enter 360ms ease;
+  animation: panel-enter 200ms ease;
 }
 
 .scene-controls h2 {
   margin: 0;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--page-text);
 }
 
@@ -97,8 +97,6 @@
   display: block;
   font-size: 12px;
   line-height: 1.1;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 
@@ -301,9 +299,9 @@
 
 /* ── Danger state ────────────────────────────────────────────────────────── */
 .scene-controls .danger {
-  border-color: #e4c4c4;
-  background: #fdf0ee;
-  color: #8b3a3a;
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
 }
 
 /* ── Wall row ────────────────────────────────────────────────────────────── */
@@ -395,7 +393,7 @@
 }
 
 .model-import-error {
-  color: #f2777a;
+  color: var(--error-text);
 }
 
 .imported-model-list {
@@ -465,9 +463,7 @@
   cursor: pointer;
   padding: 10px 12px;
   font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
   user-select: none;
   color: var(--text-secondary);
   background: transparent;
@@ -588,8 +584,6 @@
   color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .metrics-table tbody th {
@@ -844,9 +838,9 @@
 }
 
 [data-theme='dark'] .scene-controls .danger {
-  border-color: rgba(255, 140, 140, 0.4);
-  background: rgba(140, 50, 50, 0.3);
-  color: #f4a0a0;
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
 }
 
 [data-theme='dark'] .scene-controls::-webkit-scrollbar-thumb {
@@ -881,7 +875,7 @@
 .scene-controls .sidebar-mode-toggle button.active {
   background: var(--surface-bg);
   color: var(--text-accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 .more-tools-btn {

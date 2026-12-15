@@ -1,74 +1,84 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bitter:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 @import 'tailwindcss';
 
 :root {
   color-scheme: light;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-body);
 
-  /* Colors */
-  --page-bg: #f6f5f0;
-  --page-text: #243a32;
-  --text-secondary: #59675f;
-  --text-muted: #59675f;
-  --text-accent: #28523f;
-  --text-success: #356451;
-  --text-label: #59675f;
+  /* Type: a sturdy slab for titles, a signage grotesque for the interface,
+     and mono for measurements and dimensions. */
+  --font-display: 'Bitter', Georgia, 'Times New Roman', serif;
+  --font-body: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-  /* Primary colors */
-  --primary: #356451;
-  --primary-hover: #28523f;
-  --primary-light: #e8eee7;
-  --primary-dark: #28523f;
-  --primary-subtle: #dce8d9;
-  --action-bg: #28523f;
-  --action-hover: #1c4030;
+  /* Stone & paper neutrals (warm, hue ~38°, low saturation) with blueprint
+     slate blue as the one working accent (hue ~200°, the cool complement). */
+  --page-bg: #f4f1ea;
+  --page-text: #2a2926;
+  --text-secondary: #56524a;
+  --text-muted: #66615a;
+  --text-accent: #2e5366;
+  --text-success: #3e6b52;
+  --text-label: #56524a;
+
+  /* Accent scale: drafting ink / blueprint slate */
+  --primary: #33596c;
+  --primary-hover: #244454;
+  --primary-light: #e3eaec;
+  --primary-dark: #244454;
+  --primary-subtle: #d7e3e7;
+  --action-bg: #2f5467;
+  --action-hover: #22414f;
   --on-action: #ffffff;
 
-  /* Surface colors */
-  --surface-bg: #fffefa;
-  --surface-soft-bg: #eeeee6;
-  --surface-border: #d8ded5;
-  --surface-soft-border: #d8ded5;
-  --divider: #dfe3db;
-  --grid-dot: #cad3c7;
+  /* Surfaces: fresh paper, limestone panels, stone hairlines */
+  --surface-bg: #fcfbf8;
+  --surface-soft-bg: #eae5db;
+  --surface-border: #dad3c6;
+  --surface-soft-border: #d3ccbe;
+  --divider: #e2dcd1;
+  --grid-dot: #c9c2b5;
+  --canvas-bg: #ece8e0;
+  --overlay-bg: rgba(42, 41, 38, 0.46);
+  --focus-ring: #2f5467;
+  --error-bg: #fbede9;
+  --error-border: #d9a79b;
+  --error-text: #8a3a2e;
   --border: var(--surface-border);
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+
+  /* Corners stay modest, like paper plans and joinery */
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --transition-fast: 0.15s ease;
 
-  /* Gradients */
   --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
   --gradient-light: linear-gradient(135deg, var(--primary-light) 0%, var(--surface-bg) 100%);
-  --gradient-glass: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.6) 100%);
+  --gradient-glass: linear-gradient(135deg, rgba(252, 251, 248, 0.94) 0%, rgba(252, 251, 248, 0.72) 100%);
 
-  /* Shadows */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.12);
+  /* Shadows: warm ink, kept shallow */
+  --shadow-sm: 0 1px 2px rgba(42, 41, 38, 0.06);
+  --shadow-md: 0 3px 10px rgba(42, 41, 38, 0.07);
+  --shadow-lg: 0 10px 26px rgba(42, 41, 38, 0.09);
+  --shadow-xl: 0 18px 44px rgba(42, 41, 38, 0.12);
 
-  /* Border radius */
-  --control-radius: 8px;
-  --panel-radius: 12px;
-  --card-radius: 14px;
+  --control-radius: 6px;
+  --panel-radius: 10px;
+  --card-radius: 10px;
   --circle-radius: 50%;
 
-  /* Transitions */
   --transition: 0.15s ease;
-  --transition-normal: 0.25s ease;
-  --transition-slow: 0.35s ease;
-  --transition-spring: 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-normal: 0.22s ease;
+  --transition-slow: 0.3s ease;
+  --transition-spring: 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Spacing */
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
   --spacing-md: 1rem;
   --spacing-lg: 1.5rem;
   --spacing-xl: 2rem;
 
-  /* Typography */
   --font-xs: 0.75rem;
   --font-sm: 0.875rem;
   --font-base: 1rem;
@@ -82,34 +92,47 @@
   color-scheme: light;
 }
 
+/* Dark theme is a warm evening studio: charcoal-brown surfaces, paper text and
+   the same slate accent lifted to a reading-friendly tint. */
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --page-bg: #151e1a;
-  --page-text: #edf1e9;
-  --text-secondary: #b3c1b7;
-  --text-muted: #b3c1b7;
-  --text-accent: #b8cea2;
-  --text-success: #a3d0b2;
-  --text-label: #b3c1b7;
+  --page-bg: #22211e;
+  --page-text: #efebe3;
+  --text-secondary: #c6c0b4;
+  --text-muted: #a9a296;
+  --text-accent: #a9c7d4;
+  --text-success: #9cc4a9;
+  --text-label: #c6c0b4;
 
-  --primary-light: #2b3f31;
-  --primary-subtle: #324939;
-  --primary-dark: #b8cea2;
+  --primary: #7fa8ba;
+  --primary-hover: #9fc3d2;
+  --primary-light: #2c3a40;
+  --primary-subtle: #32444c;
+  --primary-dark: #a9c7d4;
+  --action-bg: #3e6c80;
+  --action-hover: #31576a;
+  --on-action: #ffffff;
 
-  --surface-bg: #202d26;
-  --surface-soft-bg: #19251e;
-  --surface-border: #394b3f;
-  --surface-soft-border: #394b3f;
-  --divider: #314236;
-  --grid-dot: #394b3f;
+  --surface-bg: #2c2a26;
+  --surface-soft-bg: #262420;
+  --surface-border: #46423b;
+  --surface-soft-border: #46423b;
+  --divider: #3a3731;
+  --grid-dot: #46423b;
+  --canvas-bg: #1d1c19;
+  --overlay-bg: rgba(15, 15, 14, 0.62);
+  --focus-ring: #9fc3d2;
+  --error-bg: #3a2a27;
+  --error-border: #7a4a42;
+  --error-text: #f0b4a8;
 
-  --gradient-glass: linear-gradient(135deg, rgba(34, 40, 47, 0.92) 0%, rgba(34, 40, 47, 0.62) 100%);
+  --gradient-glass: linear-gradient(135deg, rgba(44, 42, 38, 0.94) 0%, rgba(44, 42, 38, 0.72) 100%);
 
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 10px 26px rgba(0, 0, 0, 0.42);
+  --shadow-xl: 0 18px 44px rgba(0, 0, 0, 0.48);
 }
 
 * {
@@ -135,6 +158,7 @@ body {
   margin: 0;
   color: var(--page-text);
   background: var(--page-bg);
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -146,17 +170,17 @@ h4,
 h5,
 h6 {
   margin: 0;
-  font-family: 'Cormorant Garamond', serif;
-  letter-spacing: 0;
-  font-weight: 500;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  line-height: 1.16;
 }
 
-h1 { font-size: clamp(2rem, 4vw, 3rem); }
-h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); }
-h3 { font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
-h4 { font-size: 1.25rem; }
-h5 { font-size: 1.125rem; }
+h1 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); }
+h2 { font-size: clamp(1.45rem, 2.6vw, 2.05rem); }
+h3 { font-size: clamp(1.2rem, 2vw, 1.5rem); }
+h4 { font-size: 1.15rem; }
+h5 { font-size: 1.05rem; }
 h6 { font-size: 1rem; }
 
 p {
@@ -174,6 +198,7 @@ input,
 textarea,
 select {
   font: inherit;
+  font-family: var(--font-body);
 }
 
 button {
@@ -211,14 +236,14 @@ button {
   }
 
   .surface-glass {
-    border: 0.5px solid var(--surface-border);
+    border: 1px solid var(--surface-border);
     background: var(--surface-bg);
     border-radius: var(--panel-radius);
     transition: all var(--transition);
   }
 
   .surface-glass-soft {
-    border: 0.5px solid var(--surface-soft-border);
+    border: 1px solid var(--surface-soft-border);
     background: var(--surface-soft-bg);
     border-radius: var(--control-radius);
     transition: all var(--transition);
@@ -227,12 +252,6 @@ button {
   .premium-grid-bg {
     background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
     background-size: 28px 28px;
-    animation: gridMove 20s linear infinite;
-  }
-
-  @keyframes gridMove {
-    0% { transform: translate(0, 0); }
-    100% { transform: translate(28px, 28px); }
   }
 
   .top-glow {
@@ -250,28 +269,18 @@ button {
     justify-content: center;
     font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     transition: all var(--transition);
   }
 
-  .theme-toggle.glass {
-    border: 0.5px solid var(--surface-border);
-    background: var(--surface-bg);
-    color: var(--text-secondary);
-  }
-
-  .theme-toggle.glass:hover {
-    border-color: var(--primary);
-    background: var(--primary-light);
-    color: var(--primary-dark);
-  }
-
+  .theme-toggle.glass,
   .theme-toggle.editor {
-    border: 0.5px solid var(--surface-border);
+    border: 1px solid var(--surface-border);
     background: var(--surface-bg);
     color: var(--text-secondary);
   }
 
+  .theme-toggle.glass:hover,
   .theme-toggle.editor:hover {
     border-color: var(--primary);
     background: var(--primary-light);
@@ -279,7 +288,7 @@ button {
   }
 }
 
-/* Animations */
+/* Motion utilities kept for existing markup, with short, quiet timings. */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -288,7 +297,7 @@ button {
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -299,7 +308,7 @@ button {
 @keyframes fadeInDown {
   from {
     opacity: 0;
-    transform: translateY(-20px);
+    transform: translateY(-10px);
   }
   to {
     opacity: 1;
@@ -310,7 +319,7 @@ button {
 @keyframes slideInLeft {
   from {
     opacity: 0;
-    transform: translateX(-20px);
+    transform: translateX(-10px);
   }
   to {
     opacity: 1;
@@ -321,7 +330,7 @@ button {
 @keyframes slideInRight {
   from {
     opacity: 0;
-    transform: translateX(20px);
+    transform: translateX(10px);
   }
   to {
     opacity: 1;
@@ -332,7 +341,7 @@ button {
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
@@ -340,48 +349,19 @@ button {
   }
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
+.animate-fade-in { animation: fadeIn 0.24s ease forwards; }
+.animate-fade-in-up { animation: fadeInUp 0.24s ease forwards; }
+.animate-fade-in-down { animation: fadeInDown 0.24s ease forwards; }
+.animate-slide-in-left { animation: slideInLeft 0.24s ease forwards; }
+.animate-slide-in-right { animation: slideInRight 0.24s ease forwards; }
+.animate-scale-in { animation: scaleIn 0.24s ease forwards; }
 
-/* Animation utilities */
-.animate-fade-in {
-  animation: fadeIn 0.5s ease forwards;
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s ease forwards;
-}
-
-.animate-fade-in-down {
-  animation: fadeInDown 0.5s ease forwards;
-}
-
-.animate-slide-in-left {
-  animation: slideInLeft 0.5s ease forwards;
-}
-
-.animate-slide-in-right {
-  animation: slideInRight 0.5s ease forwards;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.5s ease forwards;
-}
-
-.animate-pulse {
-  animation: pulse 2s ease-in-out infinite;
-}
-
-/* Animation delays */
 .animation-delay-100 { animation-delay: 100ms; }
 .animation-delay-200 { animation-delay: 200ms; }
 .animation-delay-300 { animation-delay: 300ms; }
 .animation-delay-400 { animation-delay: 400ms; }
 .animation-delay-500 { animation-delay: 500ms; }
 
-/* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -402,15 +382,14 @@ button {
 
 /* Focus styling */
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-/* The warm brown outline loses contrast on dark surfaces; lighten it there.
-   A literal colour is used because page stylesheets redefine the theme tokens
-   at :root, which outranks the dark-theme values for elements outside a page. */
+/* Literal colour: keeps the dark-theme ring readable even when a page stylesheet
+   redefines theme tokens. */
 [data-theme='dark'] :focus-visible {
-  outline-color: #d99a68;
+  outline-color: #9fc3d2;
 }
 
 /* Programmatic focus targets (skip-link destinations) shouldn't show an outline. */
@@ -427,7 +406,7 @@ main:focus-visible {
 }
 
 .roometry-brand-mark { display: block; width: 38px; height: 38px; flex-shrink: 0; }
-.roometry-brand-name { font-family: 'Manrope', sans-serif; font-size: 23px; font-weight: 700; letter-spacing: -1.1px; }
+.roometry-brand-name { font-family: var(--font-body); font-size: 22px; font-weight: 700; letter-spacing: -0.035em; }
 .roometry-brand-dot { color: var(--text-accent); }
 
 /* Utility classes */
