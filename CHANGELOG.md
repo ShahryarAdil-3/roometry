@@ -1,5 +1,63 @@
 # Changelog
 
+## Motion system, light-first palette and theme default (2026-12-15)
+
+### Why
+- User feedback: the UI still felt basic, animations looked absent, the app read
+  too dark, and template tells remained. Diagnosis in a real browser showed
+  framer-motion was mounted and animating, but the previous "calm motion" slice
+  had stripped most motion to short opacity fades (hero, workflow, capabilities
+  and CTA had none; cards moved 8 px in 0.25 s), and `ThemeProvider` defaulted
+  to the OS dark preference, so dark-OS machines always opened the dark set.
+  Motion also went fully static whenever the OS reported reduced motion.
+
+### Added
+- `src/motion/tokens.js` — shared `EASE_OUT` curve and `revealOnScroll` helper;
+  `src/hooks/useMediaQuery.js` for the pinned-workflow breakpoint.
+- Landing scroll progress hairline driven by `useScroll` + `useSpring`.
+- Hero line masks rising into view, staggered hero copy/notes, capabilities and
+  feature-card reveals, and a two-column ruled feature grid.
+- Sticky "How it works" workflow on ≥ 901 px: the three steps pin while
+  scrolling, the active step takes full ink, the others dim, and a progress rule
+  fills across the step copy.
+- `tests/motion-system.spec.ts` — hero entrance sampling, scroll progress,
+  pinned workflow active-step/progress, card entrance and hover, dialog
+  entrance, and reduced-motion static checks for landing and dashboard.
+- `scripts/evidence/motion-shots.mjs` — captures mid-animation screenshots
+  (hero mid-entrance, pinned workflow, card stagger, dialog enter, reduced
+  motion).
+
+### Changed
+- Light-first palette: page `#f8f6f1`, surface `#ffffff`, soft surface `#f1eee6`,
+  borders `#e2ddd2` / `#d8d2c5`, blueprint-slate action `#2f5467` (hover
+  `#22414f`), text `#262521` / `#504c45` / `#635e56`, lighter shadows across
+  the board. Light is now the default regardless of OS preference; dark stays
+  opt-in and keeps its warm-charcoal tokens.
+- Dashboard cards rise 22 px in 0.5 s with a 55 ms stagger and lift −4 px on
+  hover (framer `whileHover`/`whileTap`) and −1 px on press; thumbnail scales
+  subtly. Dialogs enter with `y: 18, scale: 0.985` in 0.26 s and exit faster.
+  Empty state, loading cards and the dashboard main column follow the same
+  curve.
+- Auth pages: card rises 20 px in 0.55 s, story copy slides in −14 px, error
+  alerts rise 8 px; buttons nudge their arrow and press to 0.985.
+- Editor: header slides down 12 px in 0.35 s, side-panel content eases 12 px
+  with the shared curve, status toast rises 10 px, canvas area fades/rises
+  8 px in 0.3 s; `panel-enter` keyframes simplified to a 12 px rise in 320 ms.
+- Removed remaining AI-template cues: dead gradient/glass/animation utility
+  classes in `index.css`, the `#22c55e` status colour in the floor-plan
+  importer and room editor (now the muted success token `#3e6b52`), and fixed
+  card-grid spacing.
+- Hover-lift on cards moved from CSS `transform` to framer-motion `whileHover`,
+  so it composes with inline transforms set by the entrance animation; CSS
+  reduced-motion rules still force `transform: none`.
+
+### Verification
+- `scripts/contrast-check.mjs`: all light and dark pairs pass.
+- `npm run check`: lint, typecheck, production build pass; entry 266.6 kB gzip
+  (limit 300 kB), editor chunk 35.0 kB gzip (limit 270 kB).
+- Playwright suite: 187/187 pass, including the new motion-system spec and the
+  updated light background assertion in `tests/pages.spec.ts`.
+
 ## UI/UX redesign — warm stone studio palette and plainer copy (2026-12-15)
 
 ### Changed

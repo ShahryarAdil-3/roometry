@@ -18,12 +18,12 @@ lighting, drag-to-orbit and keyboard-accessible camera buttons. This independent
 sample never changes saved projects. Browsers without WebGL2, or with a failed
 scene download, receive a static room illustration and working navigation.
 
-The shared room logo and favicon, a warm stone-and-paper palette with a
-blueprint-slate accent (light theme, plus a warm-charcoal dark theme), Bitter
-and Archivo type, clearer account and browser-storage guidance, and grouped
-editor actions carry through the landing page, account pages, dashboard and
-editor. The editor keeps its Simple/All tools modes and includes guidance for
-the active canvas view.
+The shared room logo and favicon, a light-first warm stone-and-paper palette with
+a blueprint-slate accent (dark is opt-in through the theme toggle and uses a
+warm-charcoal "evening studio" set), Bitter and Archivo type, clearer account
+and browser-storage guidance, and grouped editor actions carry through the
+landing page, account pages, dashboard and editor. The editor keeps its
+Simple/All tools modes and includes guidance for the active canvas view.
 
 ## Stack
 
@@ -31,7 +31,8 @@ the active canvas view.
 - **three.js / React Three Fiber / drei / postprocessing** for the 3D view
 - **Zustand 5** with `persist` for the scene (localStorage, key `roometry-scene`)
 - **Firebase** Auth (email/password) and Firestore (`rooms` collection) for signed-in projects
-- **framer-motion** for page transitions, **Tailwind CSS 4** plus hand-written CSS for layout
+- **framer-motion** for the motion system (scroll reveals, a pinned workflow,
+  scroll progress, staggered cards, dialogs and page transitions), **Tailwind CSS 4** plus hand-written CSS for layout
 
 ## Getting started
 
@@ -58,6 +59,9 @@ simple/all-tools sidebar, autosave, door/window rendering and
 persistence in the 2D plan, live area/perimeter text, live design metrics, the
 SVG/PNG plan export downloads, 3D wall openings and window glazing, live 2D/3D
 canvases at a 1440 px viewport, landing reveal and hover motion,
+`tests/motion-system.spec.ts` (hero entrance, scroll progress, pinned workflow
+steps, card stagger and hover, dialog entrance, and the reduced-motion static
+paths),
 landing/auth/dashboard navigation, dashboard
 rename persistence, dark-theme backgrounds, and normal-text contrast of the
 landing, dashboard, sign-in and registration primary buttons in both themes.
@@ -271,15 +275,26 @@ src/
   fetched the first time the 3D view opens.
 - **Crash containment.** Render errors from the canvases show a recovery panel,
   and a lost WebGL context offers a retry that rebuilds the renderer.
-- **Theme coverage.** The light/dark toggle applies to every page through one
-  semantic token set in `index.css` (`--page-bg`, `--surface-bg`, `--action-bg`,
-  `--focus-ring`, error and canvas tokens), so the landing, auth, dashboard,
-  editor, dialogs, toasts and floor-plan overlays all follow the active theme.
-  `scripts/contrast-check.mjs` verifies the token pairs in both themes.
-- **Landing motion follows the OS setting.** Sections fade and rise in once per
-  page view and cards lift on hover. Both go through framer-motion's
-  `useReducedMotion`, and CSS disables the hover lift, so with reduced motion
-  requested the page renders statically with no running animations.
+- **Theme coverage.** Light is the default for every visitor; dark is opt-in
+  through the theme toggle and remembered per browser. The toggle applies to
+  every page through one semantic token set in `index.css` (`--page-bg`,
+  `--surface-bg`, `--action-bg`, `--focus-ring`, error and canvas tokens), so
+  the landing, auth, dashboard, editor, dialogs, toasts and floor-plan overlays
+  all follow the active theme. `scripts/contrast-check.mjs` verifies the token
+  pairs in both themes.
+- **Motion system.** One shared language (`src/motion/tokens.js`) drives the
+  page: a crisp ease-out curve, small distances, no bounce, and transform/opacity
+  only. The landing hero lines rise into view and supporting content fades in on
+  a short stagger; a 2 px scroll-progress rule tracks the page; sections reveal
+  once when scrolled into view; and on wide screens the three "How it works"
+  steps pin while the reader scrolls, switching ink and drawing a progress rule
+  beneath them. Dashboard cards rise in with a 55 ms stagger and lift on hover,
+  dialogs enter with a short fade/scale, auth cards and the editor header/panel
+  transition with the same curve, and buttons answer press with a 0.985 scale.
+  Every entrance goes through `useReducedMotion`/`useMediaQuery`, the scroll
+  progress bar and pinned workflow are skipped when reduced motion is requested,
+  and CSS disables hover and press transforms, so the page renders statically
+  with zero running animations under `prefers-reduced-motion: reduce`.
 - **Inclusive defaults.** Semantic text tokens keep every label, hint and
   status line at 4.5:1 or better in both themes, and no supporting text is
   smaller than 12 px. Primary controls on the landing page, auth screens,
