@@ -73,25 +73,73 @@ test('landing hero lines animate in and scroll progress tracks the page', async 
   ).__motionSamples.maxProgress)).toBeGreaterThan(0.1)
 })
 
-test('landing workflow stays pinned and advances its active step while scrolling', async ({ page }) => {
+test('landing story stays pinned and crossfades its sheets while scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/')
-  const track = page.locator('.workflow-track')
+  const track = page.locator('.story-track')
   await expect(track).toHaveAttribute('data-pinned', 'true')
 
   const box = await track.boundingBox()
   expect(box).not.toBeNull()
   const trackTop = box!.y + await page.evaluate(() => window.scrollY)
+  const span = box!.height - await page.evaluate(() => window.innerHeight)
+  expect(span).toBeGreaterThan(600)
 
-  await page.evaluate((y) => window.scrollTo(0, y), trackTop + box!.height * 0.5)
-  const pin = page.locator('.workflow-pin')
-  await expect(pin).toHaveAttribute('data-active-step', '2')
+  await page.evaluate((y) => window.scrollTo(0, y), trackTop + span * 0.5)
+  const pin = page.locator('.story-pin')
+  await expect(pin).toHaveAttribute('data-active-step', '1')
   await expect.poll(async () => Math.round((await pin.boundingBox())?.y ?? 99)).toBe(0)
-  await expect(page.locator('.workflow-step').nth(2)).toHaveAttribute('data-active', 'true')
-  await expect.poll(async () => page.locator('.workflow-progress-fill').evaluate((el) => {
+  await expect(page.locator('.story-step').nth(1)).toHaveAttribute('data-active', 'true')
+  await expect.poll(async () => page.locator('.story-progress-fill').evaluate((el) => {
     const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform)
     return matrix.a
   })).toBeGreaterThan(0.3)
+
+  const layerOpacity = (index: number) => page.locator(`.story-layer[data-step="${index}"]`).evaluate((el) => Number(getComputedStyle(el).opacity))
+  await expect.poll(() => layerOpacity(1)).toBeGreaterThan(0.95)
+  await expect.poll(() => layerOpacity(0)).toBeLessThan(0.05)
+  await expect.poll(() => layerOpacity(2)).toBeLessThan(0.05)
+
+  await page.evaluate((y) => window.scrollTo(0, y), trackTop + span * 0.9)
+  await expect(pin).toHaveAttribute('data-active-step', '2')
+  await expect(page.locator('.story-step').nth(2)).toHaveAttribute('data-active', 'true')
+  await expect.poll(() => layerOpacity(2)).toBeGreaterThan(0.95)
+  await expect.poll(() => layerOpacity(1)).toBeLessThan(0.05)
+})
+
+test('section rules draw with a scroll-driven view timeline', async ({ page }) => {
+  await page.goto('/')
+  const timeline = await page.locator('.section-rule').first().evaluate((el) => getComputedStyle(el).animationTimeline)
+  expect(timeline).toContain('view')
+})
+
+test('hero sheet tilts toward the pointer and settles back', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('/')
+  const hero = page.locator('.hero-visual')
+  await expect(hero).toBeVisible()
+  await expect(page.locator('.hero-line').first()).toHaveCSS('transform', 'none')
+
+  const box = (await hero.boundingBox())!
+  const deviation = () => hero.evaluate((el) => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform)
+    return Math.max(Math.abs(matrix.m13), Math.abs(matrix.m23), Math.abs(matrix.m31), Math.abs(matrix.m32))
+  })
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5)
+  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.2)
+  await expect.poll(deviation).toBeGreaterThan(0.02)
+
+  await page.mouse.move(4, 4)
+  await expect.poll(deviation, { timeout: 4000 }).toBeLessThan(0.002)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await expect(hero).toBeVisible()
+  const stillBox = (await hero.boundingBox())!
+  await page.mouse.move(stillBox.x + stillBox.width * 0.5, stillBox.y + stillBox.height * 0.5)
+  await page.mouse.move(stillBox.x + stillBox.width * 0.85, stillBox.y + stillBox.height * 0.2)
+  await page.waitForTimeout(150)
+  await expect(hero).toHaveCSS('transform', 'none')
 })
 
 test('dashboard cards stagger in and respond to hover', async ({ page }) => {
@@ -163,8 +211,9 @@ test('reduced motion keeps landing and dashboard still', async ({ browser }) => 
   await page.goto('/')
   await expect(page.locator('.hero-title')).toBeVisible()
   await expect(page.locator('.scroll-progress')).toHaveCount(0)
-  await expect(page.locator('.workflow-track')).toHaveAttribute('data-pinned', 'false')
-  await expect(page.locator('.workflow-progress')).toHaveCount(0)
+  await expect(page.locator('.story-track')).toHaveAttribute('data-pinned', 'false')
+  await expect(page.locator('.story-progress')).toHaveCount(0)
+  await expect(page.locator('.story-layer')).toHaveCount(0)
   await expect(page.locator('.hero-line').first()).toHaveCSS('transform', 'none')
   expect(await page.evaluate(() => (
     document.querySelector('.landing-shell')?.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running').length ?? 0

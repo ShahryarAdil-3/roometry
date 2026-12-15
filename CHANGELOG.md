@@ -1,5 +1,70 @@
 # Changelog
 
+## Landing rebuild, interactive scroll story and slate-ink dark palette (2026-12-15)
+
+### Why
+- User direction: the previous landing copy and structure were no longer sacred.
+  They asked for a modern, studio-grade interactive landing page built with
+  Framer Motion and scroll interactions, without template tells, while keeping
+  every claim true to the app. They also reported that the warm-charcoal dark
+  theme read brown and too dark.
+- Research into current high-craft landing patterns (motion.dev scroll docs and
+  the MIT-licensed motion repository, three.js examples, scroll-driven CSS
+  animation guides, Lenis/GSAP demos and studio portfolio indexes) gave a short
+  list that fits a CAD/interior tool inside the existing bundle: pointer-reactive
+  hero, sticky scrollytelling, scroll-driven progress, scroll-linked hairline
+  rules and drafting-sheet figures. No third-party code, assets or copy were
+  taken.
+
+### Added
+- Rebuilt `src/pages/Landing/Landing.jsx` and `Landing.css` around a new
+  composition and copy: "Plan in 2D. Furnish it. See it in 3D." hero with masked
+  line entrances, the real interactive 3D sample room and a closing CTA.
+- Interactive hero: `RoomScene.jsx` gained `PointerDrift`, which eases the room
+  toward the pointer; the hero sheet tilts in perspective with `rotateX/rotateY`
+  springs and settles back when the pointer leaves. Both are disabled under
+  reduced motion.
+- Pinned scroll story (`story-track` / `story-pin`): Import the floor plan,
+  Correct the rooms and Step into 3D as three hand-drawn drafting-sheet SVG
+  sheets (importer controls, review rows with merge/remove chips, isometric 3D
+  wireframe) that crossfade in place with an active chapter list and progress
+  rule. Narrow screens and reduced motion stack the three sheets vertically.
+- `StoryLayer` paints scroll-linked opacity and translate directly onto its node
+  from the motion values: binding `opacity` through `style` made Framer Motion
+  12.38 replace it with a native view-timeline WAAPI animation that overrode the
+  computed value.
+- Toolkit grid with six numbered capabilities (A-01 to A-06) and inline SVG
+  figures; `.section-rule` hairlines draw with CSS `animation-timeline: view()`
+  where supported.
+- `tests/motion-system.spec.ts`: pinned story crossfade and progress, view
+  timeline rules, hero pointer tilt and settle, plus updated reduced-motion
+  assertions for the unpinned story.
+- `scripts/evidence/motion-shots.mjs` rewritten to capture light and dark hero,
+  full page, story steps 02/03, toolkit, CTA, mobile hero and full page, hero
+  mid-entrance, reduced-motion full page, and dashboard stagger/dialog frames.
+
+### Changed
+- Dark theme swapped from warm charcoal to a neutral cool slate-ink set in
+  `src/index.css`: page `#1a1f26`, surface `#222933` / `#1e242d`, borders
+  `#3a4553`, text `#e9edf2` / `#c4cdd8` / `#a6b2c0`, accent `#8fb5ca`, action
+  `#37627a` (hover `#2e5469`), canvas `#141920`, focus ring `#9fc3d2`. The
+  light palette is unchanged.
+- `tests/landing-presentation.spec.ts` now checks the new story and toolkit
+  structure; `tests/pages.spec.ts` dark background literals follow the slate-ink
+  tokens.
+- Every landing claim stays within verified app behaviour: guest projects in
+  this browser vs sign-in cloud save, six built-in furniture types, bundled
+  sample, GLB uploads, undo/redo for the session, and SVG/PNG 2D export.
+
+### Verification
+- `scripts/contrast-check.mjs`: all light and dark pairs pass.
+- `npm run check`: lint, typecheck and production build pass; entry 267.8 kB gzip
+  (limit 300 kB), editor chunk 35.0 kB gzip (limit 270 kB).
+- Playwright suite: 189 tests. The full run finished 188 passed with one timeout
+  in `tests/crash-recovery.spec.ts` where the page reloaded mid-dialog; the spec
+  passed 8/8 on reruns (2 isolated, 6 across three repeats). All landing,
+  interactive-preview, UI-guideline, theme and motion-system tests passed.
+
 ## Motion system, light-first palette and theme default (2026-12-15)
 
 ### Why

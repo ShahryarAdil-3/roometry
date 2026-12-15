@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useRef, useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, RotateCcw, Sun, Moon, Move } from 'lucide-react'
 
 const RoomScene = lazy(() => import('./RoomScene'))
@@ -46,6 +47,7 @@ function supportsWebGL() {
 }
 
 export default function RoomPreview() {
+  const reduceMotion = useReducedMotion()
   const [available, setAvailable] = useState(supportsWebGL)
   const [finish, setFinish] = useState(finishes[0])
   const [evening, setEvening] = useState(false)
@@ -76,7 +78,7 @@ export default function RoomPreview() {
       <div className="room-preview-stage">
         {available ? <PreviewBoundary onUnavailable={() => setAvailable(false)}>
           <Suspense fallback={<RoomIllustration />}>
-            <RoomScene wallColor={finish.color} evening={evening} controlsRef={controlsRef} onRotate={() => setRotated(true)} />
+            <RoomScene wallColor={finish.color} evening={evening} controlsRef={controlsRef} onRotate={() => setRotated(true)} interactive={!reduceMotion} />
           </Suspense>
         </PreviewBoundary> : <RoomIllustration unavailable />}
         {available && <span className="preview-drag-hint"><Move size={14} aria-hidden="true" /> Drag to look around</span>}

@@ -1,6 +1,7 @@
-// Captures the motion system mid-animation: hero lines mid-rise, the pinned
-// workflow at its second step, dashboard cards mid-stagger, a dialog entering,
-// and the reduced-motion landing for comparison.
+// Captures the landing rebuild and the motion system: light and dark landing
+// captures, the hero mid-entrance, the pinned story at its second and third
+// sheets, dashboard cards mid-stagger, a dialog entering, and the
+// reduced-motion landing for comparison.
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 
@@ -32,46 +33,82 @@ const projects = Array.from({ length: 6 }, (_, index) => ({
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--force-color-profile=srgb'] })
 const errors = []
 
-const newPage = async ({ reducedMotion = 'no-preference', seed = false } = {}) => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion, deviceScaleFactor: 1 })
-  await context.addInitScript(({ seed, projects }) => {
-    localStorage.setItem('roometry-theme', 'light')
+const newPage = async ({ reducedMotion = 'no-preference', seed = false, theme = 'light', viewport = { width: 1440, height: 1000 } } = {}) => {
+  const context = await browser.newContext({ viewport, reducedMotion, deviceScaleFactor: 1 })
+  await context.addInitScript(({ seed, projects, theme }) => {
+    localStorage.setItem('roometry-theme', theme)
     if (seed) {
       localStorage.setItem('roometry_guest_mode', 'true')
       localStorage.setItem('roometry_guest_rooms', JSON.stringify(projects))
     }
-  }, { seed, projects })
+  }, { seed, projects, theme })
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
   return { context, page }
 }
 
-// 1. Landing hero mid-entrance
-{
-  const { context, page } = await newPage()
+const settle = async (page) => {
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(900)
+}
+
+const scrollToStory = async (page, fraction) => {
+  const track = await page.locator('.story-track').evaluate((el) => {
+    const rect = el.getBoundingClientRect()
+    return { top: rect.top + window.scrollY, height: rect.height, viewport: window.innerHeight }
+  })
+  await page.evaluate((y) => window.scrollTo(0, y), track.top + (track.height - track.viewport) * fraction)
+  await page.waitForTimeout(350)
+}
+
+// 1. Landing hero mid-entrance (light and dark)
+for (const theme of ['light', 'dark']) {
+  const { context, page } = await newPage({ theme })
   await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.hero-line')
   await page.waitForTimeout(140)
-  await page.screenshot({ path: `${OUT}/landing-hero-mid-entrance.png` })
+  await page.screenshot({ path: `${OUT}/landing-${theme}-hero-mid-entrance.png` })
   await context.close()
 }
 
-// 2. Pinned workflow mid-scroll (step 02 active)
-{
-  const { context, page } = await newPage()
+// 2. Settled landing captures per theme: hero, pinned story steps, toolkit, full page
+for (const theme of ['light', 'dark']) {
+  const { context, page } = await newPage({ theme })
   await page.goto(`${APP}/`, { waitUntil: 'networkidle' })
-  await page.evaluate(() => document.fonts.ready)
-  const track = await page.locator('.workflow-track').evaluate((el) => ({
-    top: el.getBoundingClientRect().top + window.scrollY,
-    height: el.getBoundingClientRect().height,
-  }))
-  await page.evaluate((y) => window.scrollTo(0, y), track.top + track.height * 0.5)
-  await page.waitForTimeout(750)
-  await page.screenshot({ path: `${OUT}/landing-workflow-pinned.png` })
+  await settle(page)
+  await page.screenshot({ path: `${OUT}/landing-${theme}-hero.png` })
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: `${OUT}/landing-${theme}-full.png`, fullPage: true })
+
+  await scrollToStory(page, 0.5)
+  await page.screenshot({ path: `${OUT}/landing-${theme}-story-step-02.png` })
+
+  await scrollToStory(page, 0.9)
+  await page.screenshot({ path: `${OUT}/landing-${theme}-story-step-03.png` })
+
+  await page.locator('.toolkit-section').scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 240))
+  await page.waitForTimeout(700)
+  await page.screenshot({ path: `${OUT}/landing-${theme}-toolkit.png` })
+
+  await page.locator('.final-cta').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(700)
+  await page.screenshot({ path: `${OUT}/landing-${theme}-cta.png` })
   await context.close()
 }
 
-// 3. Dashboard cards mid-stagger
+// 3. Narrow-screen landing hero (light and dark)
+for (const theme of ['light', 'dark']) {
+  const { context, page } = await newPage({ theme, viewport: { width: 390, height: 844 } })
+  await page.goto(`${APP}/`, { waitUntil: 'networkidle' })
+  await settle(page)
+  await page.screenshot({ path: `${OUT}/landing-${theme}-mobile-hero.png` })
+  await page.screenshot({ path: `${OUT}/landing-${theme}-mobile-full.png`, fullPage: true })
+  await context.close()
+}
+
+// 4. Dashboard cards mid-stagger
 {
   const { context, page } = await newPage({ seed: true })
   await page.goto(`${APP}/dashboard`, { waitUntil: 'domcontentloaded' })
@@ -81,7 +118,7 @@ const newPage = async ({ reducedMotion = 'no-preference', seed = false } = {}) =
   await context.close()
 }
 
-// 4. Create-project dialog entering
+// 5. Create-project dialog entering
 {
   const { context, page } = await newPage({ seed: true })
   await page.goto(`${APP}/dashboard`, { waitUntil: 'networkidle' })
@@ -91,13 +128,13 @@ const newPage = async ({ reducedMotion = 'no-preference', seed = false } = {}) =
   await context.close()
 }
 
-// 5. Reduced-motion landing (static)
-{
-  const { context, page } = await newPage({ reducedMotion: 'reduce' })
+// 6. Reduced-motion landing (static, stacked story)
+for (const theme of ['light', 'dark']) {
+  const { context, page } = await newPage({ reducedMotion: 'reduce', theme })
   await page.goto(`${APP}/`, { waitUntil: 'networkidle' })
-  await page.evaluate(() => document.fonts.ready)
-  await page.waitForTimeout(400)
-  await page.screenshot({ path: `${OUT}/landing-reduced-motion.png` })
+  await settle(page)
+  await page.screenshot({ path: `${OUT}/landing-${theme}-reduced-motion.png` })
+  await page.screenshot({ path: `${OUT}/landing-${theme}-reduced-motion-full.png`, fullPage: true })
   await context.close()
 }
 

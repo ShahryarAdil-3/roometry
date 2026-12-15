@@ -13,6 +13,8 @@ test('landing describes available tools without unsupported promises or endorsem
   await expect(landing).toContainText(/undo.*redo.*session/i)
   await expect(landing).toContainText(/2D plans.*SVG.*PNG/i)
   await expect(landing.locator('blockquote')).toHaveCount(0)
+  await expect(landing.locator('.story-step')).toHaveCount(3)
+  await expect(landing.locator('.feature-card')).toHaveCount(6)
 })
 
 test('hero clearly labels the interactive room as a sample, not a saved project', async ({ page }) => {
@@ -102,7 +104,7 @@ for (const width of [320, 390, 768, 1440]) {
 
     const layout = await page.evaluate(() => {
       const viewport = document.documentElement.clientWidth
-      const clipped = Array.from(document.querySelectorAll('.landing-shell a, .landing-shell button, .preview-card, .feature-card, .workflow-step, .hero-visual')).filter((element) => {
+      const clipped = Array.from(document.querySelectorAll('.landing-shell a, .landing-shell button, .room-preview, .feature-card, .story-step, .story-visual, .hero-visual')).filter((element) => {
         const bounds = element.getBoundingClientRect()
         return bounds.width > 0 && (bounds.left < -1 || bounds.right > viewport + 1)
       }).map((element) => element.className)

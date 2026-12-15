@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { useEffect, useRef } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, RoundedBox } from '@react-three/drei'
 
 function Block({ at, size, color, radius = 0.025, ...props }) {
@@ -99,7 +99,52 @@ function ViewControls({ controlsRef, onRotate }) {
   return <OrbitControls ref={controlsRef} onStart={onRotate} makeDefault enablePan={false} enableZoom={false} enableDamping={false} target={[0, 0.35, 0]} minPolarAngle={0.55} maxPolarAngle={1.25} minAzimuthAngle={-0.35} maxAzimuthAngle={1.4} />
 }
 
-export default function RoomScene({ wallColor, evening, controlsRef, onRotate }) {
+// Lets the whole room lean a few degrees toward the mouse so the hero feels
+// alive without fighting the orbit camera. Runs only while settling because the
+// canvas renders on demand.
+function PointerDrift({ enabled, children }) {
+  const groupRef = useRef(null)
+  const target = useRef({ x: 0, y: 0 })
+  const gl = useThree((state) => state.gl)
+  const invalidate = useThree((state) => state.invalidate)
+
+  useEffect(() => {
+    if (!enabled) return undefined
+    const el = gl.domElement
+    const move = (event) => {
+      if (event.pointerType !== 'mouse') return
+      const rect = el.getBoundingClientRect()
+      target.current.x = ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1
+      target.current.y = ((event.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1
+      invalidate()
+    }
+    const rest = () => {
+      target.current.x = 0
+      target.current.y = 0
+      invalidate()
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerleave', rest)
+    return () => {
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerleave', rest)
+    }
+  }, [enabled, gl, invalidate])
+
+  useFrame(() => {
+    const group = groupRef.current
+    if (!group || !enabled) return
+    const goalY = target.current.x * 0.07
+    const goalX = -target.current.y * 0.03
+    group.rotation.y += (goalY - group.rotation.y) * 0.12
+    group.rotation.x += (goalX - group.rotation.x) * 0.12
+    if (Math.abs(goalY - group.rotation.y) > 0.0006 || Math.abs(goalX - group.rotation.x) > 0.0006) invalidate()
+  })
+
+  return <group ref={groupRef}>{children}</group>
+}
+
+export default function RoomScene({ wallColor, evening, controlsRef, onRotate, interactive = false }) {
   return (
     <Canvas
       shadows="percentage"
@@ -112,7 +157,9 @@ export default function RoomScene({ wallColor, evening, controlsRef, onRotate })
       <ambientLight intensity={evening ? 0.75 : 1.5} color={evening ? '#ffe0ba' : '#ffffff'} />
       <hemisphereLight args={['#f5eee2', '#8c997d', 1.2]} />
       <directionalLight position={[-3, 7, 5]} intensity={evening ? 1.7 : 3} color={evening ? '#ffc787' : '#fff6df'} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={5} shadow-camera-bottom={-5} shadow-normalBias={0.03} />
-      <LivingRoom wallColor={wallColor} evening={evening} />
+      <PointerDrift enabled={interactive}>
+        <LivingRoom wallColor={wallColor} evening={evening} />
+      </PointerDrift>
       <ViewControls controlsRef={controlsRef} onRotate={onRotate} />
     </Canvas>
   )
