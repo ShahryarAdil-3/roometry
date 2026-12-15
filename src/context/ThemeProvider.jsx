@@ -3,9 +3,10 @@ import ThemeContext from './ThemeContext'
 
 const THEME_STORAGE_KEY = 'roometry-theme'
 
+// Light is the default for everyone; dark is opt-in through the toggle.
 const getInitialTheme = () => {
   if (typeof window === 'undefined') {
-    return 'dark'
+    return 'light'
   }
 
   const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
@@ -13,8 +14,7 @@ const getInitialTheme = () => {
     return saved
   }
 
-  // Fall back to the OS preference when the user has never chosen a theme.
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  return 'light'
 }
 
 export default function ThemeProvider({ children }) {

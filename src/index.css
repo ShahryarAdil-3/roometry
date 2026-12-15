@@ -11,34 +11,35 @@
   --font-body: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-  /* Stone & paper neutrals (warm, hue ~38°, low saturation) with blueprint
-     slate blue as the one working accent (hue ~200°, the cool complement). */
-  --page-bg: #f4f1ea;
-  --page-text: #2a2926;
-  --text-secondary: #56524a;
-  --text-muted: #66615a;
+  /* Light-first stone & paper neutrals: an airy warm white page, pure paper
+     surfaces and limestone hairlines, with blueprint slate blue as the one
+     working accent (the cool complement). */
+  --page-bg: #f8f6f1;
+  --page-text: #262521;
+  --text-secondary: #504c45;
+  --text-muted: #635e56;
   --text-accent: #2e5366;
   --text-success: #3e6b52;
-  --text-label: #56524a;
+  --text-label: #504c45;
 
   /* Accent scale: drafting ink / blueprint slate */
   --primary: #33596c;
   --primary-hover: #244454;
-  --primary-light: #e3eaec;
+  --primary-light: #e9f0f2;
   --primary-dark: #244454;
-  --primary-subtle: #d7e3e7;
+  --primary-subtle: #dbe6ea;
   --action-bg: #2f5467;
   --action-hover: #22414f;
   --on-action: #ffffff;
 
-  /* Surfaces: fresh paper, limestone panels, stone hairlines */
-  --surface-bg: #fcfbf8;
-  --surface-soft-bg: #eae5db;
-  --surface-border: #dad3c6;
-  --surface-soft-border: #d3ccbe;
-  --divider: #e2dcd1;
-  --grid-dot: #c9c2b5;
-  --canvas-bg: #ece8e0;
+  /* Surfaces: paper white, pale limestone panels, faint stone hairlines */
+  --surface-bg: #ffffff;
+  --surface-soft-bg: #f1eee6;
+  --surface-border: #e2ddd2;
+  --surface-soft-border: #d8d2c5;
+  --divider: #eae5dc;
+  --grid-dot: #d3cdc0;
+  --canvas-bg: #f3f0ea;
   --overlay-bg: rgba(42, 41, 38, 0.46);
   --focus-ring: #2f5467;
   --error-bg: #fbede9;
@@ -53,15 +54,11 @@
   --radius-xl: 14px;
   --transition-fast: 0.15s ease;
 
-  --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  --gradient-light: linear-gradient(135deg, var(--primary-light) 0%, var(--surface-bg) 100%);
-  --gradient-glass: linear-gradient(135deg, rgba(252, 251, 248, 0.94) 0%, rgba(252, 251, 248, 0.72) 100%);
-
-  /* Shadows: warm ink, kept shallow */
-  --shadow-sm: 0 1px 2px rgba(42, 41, 38, 0.06);
-  --shadow-md: 0 3px 10px rgba(42, 41, 38, 0.07);
-  --shadow-lg: 0 10px 26px rgba(42, 41, 38, 0.09);
-  --shadow-xl: 0 18px 44px rgba(42, 41, 38, 0.12);
+  /* Shadows: warm ink, kept shallow so surfaces stay light */
+  --shadow-sm: 0 1px 2px rgba(42, 41, 38, 0.05);
+  --shadow-md: 0 2px 8px rgba(42, 41, 38, 0.05);
+  --shadow-lg: 0 8px 24px rgba(42, 41, 38, 0.07);
+  --shadow-xl: 0 14px 38px rgba(42, 41, 38, 0.09);
 
   --control-radius: 6px;
   --panel-radius: 10px;
@@ -72,6 +69,9 @@
   --transition-normal: 0.22s ease;
   --transition-slow: 0.3s ease;
   --transition-spring: 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Motion: architectural ease-out, no overshoot. Shared by CSS and Framer Motion. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
@@ -126,8 +126,6 @@
   --error-bg: #3a2a27;
   --error-border: #7a4a42;
   --error-text: #f0b4a8;
-
-  --gradient-glass: linear-gradient(135deg, rgba(44, 42, 38, 0.94) 0%, rgba(44, 42, 38, 0.72) 100%);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.38);
@@ -235,29 +233,6 @@ button {
     background: var(--page-bg);
   }
 
-  .surface-glass {
-    border: 1px solid var(--surface-border);
-    background: var(--surface-bg);
-    border-radius: var(--panel-radius);
-    transition: all var(--transition);
-  }
-
-  .surface-glass-soft {
-    border: 1px solid var(--surface-soft-border);
-    background: var(--surface-soft-bg);
-    border-radius: var(--control-radius);
-    transition: all var(--transition);
-  }
-
-  .premium-grid-bg {
-    background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
-    background-size: 28px 28px;
-  }
-
-  .top-glow {
-    background: transparent;
-  }
-
   .theme-toggle {
     display: inline-flex;
     align-items: center;
@@ -288,80 +263,8 @@ button {
   }
 }
 
-/* Motion utilities kept for existing markup, with short, quiet timings. */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeInDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.animate-fade-in { animation: fadeIn 0.24s ease forwards; }
-.animate-fade-in-up { animation: fadeInUp 0.24s ease forwards; }
-.animate-fade-in-down { animation: fadeInDown 0.24s ease forwards; }
-.animate-slide-in-left { animation: slideInLeft 0.24s ease forwards; }
-.animate-slide-in-right { animation: slideInRight 0.24s ease forwards; }
-.animate-scale-in { animation: scaleIn 0.24s ease forwards; }
-
-.animation-delay-100 { animation-delay: 100ms; }
-.animation-delay-200 { animation-delay: 200ms; }
-.animation-delay-300 { animation-delay: 300ms; }
-.animation-delay-400 { animation-delay: 400ms; }
-.animation-delay-500 { animation-delay: 500ms; }
-
+/* Page-level motion lives in Framer Motion (see src/motion/tokens.js) and
+   hand-written CSS keyframes beside the components that need them. */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

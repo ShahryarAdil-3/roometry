@@ -97,5 +97,5 @@ test('dark theme applies to the dashboard', async ({ page }) => {
   await expect(page.locator('.project-card')).toHaveCSS('background-color', 'rgb(44, 42, 38)')
 
   await page.getByRole('button', { name: 'Switch to light theme' }).click()
-  await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(244, 241, 234)')
+  await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(248, 246, 241)')
 })

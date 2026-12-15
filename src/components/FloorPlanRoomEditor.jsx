@@ -168,8 +168,8 @@ export default function FloorPlanRoomEditor({
         x: point.x * scale,
         z: point.z * scale,
       }))
-      ctx.strokeStyle = '#22c55e'
-      ctx.fillStyle = '#22c55e'
+      ctx.strokeStyle = '#3e6b52'
+      ctx.fillStyle = '#3e6b52'
       ctx.lineWidth = 2
       if (points.length === 2) {
         ctx.beginPath()

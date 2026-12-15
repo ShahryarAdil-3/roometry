@@ -440,7 +440,7 @@ function DetectionStep({
       )}
       {analysis && !analysing && rooms.length > 0 && (
         <p className="fimp-detected-count">
-          <CheckCircle size={14} style={{ display: 'inline', marginRight: 5, color: '#22c55e' }} />
+          <CheckCircle size={14} style={{ display: 'inline', marginRight: 5, color: 'var(--text-success)' }} />
           {rooms.length} room{rooms.length !== 1 ? 's' : ''} detected
           · plan {analysis.widthPx / pixelsPerMetre > 0 ? (analysis.widthPx / pixelsPerMetre).toFixed(1) : '—'} ×{' '}
           {(analysis.heightPx / pixelsPerMetre).toFixed(1)} m
