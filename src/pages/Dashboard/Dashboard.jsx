@@ -699,7 +699,8 @@ function Dashboard() {
       accountSessionRef.current = session
       setLoading(true)
       setRooms([])
-      setIsCreateModalOpen(false)
+      setRoomToDelete(null)
+      setRoomToEdit(null)
       setIsDeleteModalOpen(false)
       setIsEditModalOpen(false)
       setIsImportModalOpen(false)

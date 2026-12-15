@@ -51,6 +51,12 @@
   so it composes with inline transforms set by the entrance animation; CSS
   reduced-motion rules still force `transform: none`.
 
+### Fixed
+- Dashboard initial load no longer closes an open Create Project dialog and
+  clears stale delete/edit targets only, so clicking "New Project" before the
+  async guest/account load resolves keeps the dialog open (previously the load
+  effect reset every modal, closing the dialog mid-entry).
+
 ### Verification
 - `scripts/contrast-check.mjs`: all light and dark pairs pass.
 - `npm run check`: lint, typecheck, production build pass; entry 266.6 kB gzip
