@@ -70,8 +70,8 @@ export default function RoomPreview() {
   return (
     <section className={`room-preview ${evening ? 'room-preview-evening' : ''}`} aria-label="Interactive room preview">
       <div className="room-preview-heading">
-        <span className="preview-live"><span aria-hidden="true" /> Your first little possibility</span>
-        <span className="preview-dimension">Living room · 5 × 4 m</span>
+        <span className="preview-title">Sample room</span>
+        <span className="preview-dimension">5 × 4 m</span>
       </div>
       <div className="room-preview-stage">
         {available ? <PreviewBoundary onUnavailable={() => setAvailable(false)}>
@@ -90,7 +90,7 @@ export default function RoomPreview() {
       </div>
       <fieldset disabled={!available} className="preview-design-controls" aria-label="Room appearance">
         <div className="preview-finishes" role="group" aria-label="Wall finish">
-          <span className="preview-control-label">Make it yours</span>
+          <span className="preview-control-label">Wall finish</span>
           <div className="preview-swatches">
             {finishes.map((option) => (
               <button key={option.name} type="button" aria-label={`${option.name} walls`} aria-pressed={finish.name === option.name} title={`${option.name} walls`} onClick={() => setFinish(option)}>
