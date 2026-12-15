@@ -32,6 +32,7 @@ import useDialogFocus from '@/hooks/useDialogFocus'
 import FloorPlanImportModal from '@components/FloorPlanImportModal'
 import ProjectPlanThumbnail from '@components/ProjectPlanThumbnail'
 import { DEFAULT_ROOM_TYPE, isRoomType } from '@/config/roomTypes'
+import { EASE_OUT } from '../../motion/tokens'
 import './Dashboard.css'
 
 const getCreatedTime = (room) => {
@@ -88,10 +89,12 @@ const ProjectCard = ({
 
   return (
     <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 22 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index, 5) * 0.03, duration: 0.25 }}
-      exit={reduceMotion ? undefined : { opacity: 0 }}
+      transition={{ delay: Math.min(index, 7) * 0.055, duration: 0.5, ease: EASE_OUT }}
+      whileHover={reduceMotion ? undefined : { y: -4 }}
+      whileTap={reduceMotion ? undefined : { y: -1 }}
+      exit={reduceMotion ? undefined : { opacity: 0, transition: { duration: 0.18 } }}
       className="project-card"
     >
       <div className="project-card-image">
@@ -186,9 +189,9 @@ const EmptyState = ({ onCreate }) => {
   const reduceMotion = useReducedMotion()
   return (
     <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      transition={{ duration: 0.4, ease: EASE_OUT }}
       className="empty-state"
     >
       <div className="empty-state-icon">
@@ -258,10 +261,10 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate, error }) => {
           onClick={handleClose}
         >
           <motion.div
-            initial={reduceMotion ? false : { y: 12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={reduceMotion ? undefined : { y: 12, opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            initial={reduceMotion ? false : { y: 18, opacity: 0, scale: 0.985 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={reduceMotion ? undefined : { y: 10, opacity: 0, transition: { duration: 0.14 } }}
+            transition={{ duration: 0.26, ease: EASE_OUT }}
             className="modal-content"
             ref={dialogRef}
             role="dialog"
@@ -416,10 +419,10 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName, error }) => 
           onClick={handleClose}
         >
           <motion.div
-            initial={reduceMotion ? false : { y: 12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={reduceMotion ? undefined : { y: 12, opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            initial={reduceMotion ? false : { y: 18, opacity: 0, scale: 0.985 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={reduceMotion ? undefined : { y: 10, opacity: 0, transition: { duration: 0.14 } }}
+            transition={{ duration: 0.26, ease: EASE_OUT }}
             className="modal-content modal-content-sm"
             ref={dialogRef}
             role="dialog"
@@ -502,10 +505,10 @@ const EditProjectModal = ({ isOpen, onClose, onSave, project, error }) => {
           onClick={handleClose}
         >
           <motion.div
-            initial={reduceMotion ? false : { y: 12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={reduceMotion ? undefined : { y: 12, opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            initial={reduceMotion ? false : { y: 18, opacity: 0, scale: 0.985 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={reduceMotion ? undefined : { y: 10, opacity: 0, transition: { duration: 0.14 } }}
+            transition={{ duration: 0.26, ease: EASE_OUT }}
             className="modal-content"
             ref={dialogRef}
             role="dialog"
@@ -623,9 +626,9 @@ const ProjectsGrid = ({ rooms, onEdit, onDelete, onOpen, onCreateNew, loading })
           <motion.div
             key={i}
             className="loading-card"
-            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.03, duration: 0.25 }}
+            transition={{ delay: i * 0.04, duration: 0.4, ease: EASE_OUT }}
           />
         ))}
       </motion.div>
@@ -1005,9 +1008,9 @@ function Dashboard() {
       {/* Projects Section */}
       <motion.div
         className="dashboard-main"
-        initial={reduceMotion ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: EASE_OUT }}
       >
         <div className="dashboard-section-header">
           <h2>Your Projects</h2>

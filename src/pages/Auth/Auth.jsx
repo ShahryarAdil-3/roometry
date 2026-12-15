@@ -7,6 +7,7 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'fire
 import { auth, firebaseConfigError } from '@appFirebase/firebase'
 import ThemeToggle from '@components/ThemeToggle'
 import Brand from '@components/Brand'
+import { EASE_OUT } from '../../motion/tokens'
 import './Auth.css'
 
 const AuthField = ({ icon: Icon, label, type = 'text', showToggle, showPassword, onTogglePassword, ...props }) => {
@@ -46,13 +47,22 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
       className="auth-page"
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: 0.28, ease: EASE_OUT }}
     >
       <aside className="auth-story-panel">
         <Link to="/" className="auth-brand">
           <Brand />
         </Link>
-        <div className="auth-story-copy">
+        <motion.div
+          className="auth-story-copy"
+          {...(reduceMotion
+            ? {}
+            : {
+                initial: { opacity: 0, x: -14 },
+                animate: { opacity: 1, x: 0 },
+                transition: { duration: 0.55, delay: 0.08, ease: EASE_OUT },
+              })}
+        >
           <p className="auth-story-title">
             Draw the room once. Walk it in 3D.
           </p>
@@ -61,7 +71,7 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
             <li>Place furniture in 2D and see the same layout in 3D.</li>
             <li>Signed-in projects are saved to your account and open on your other devices.</li>
           </ul>
-        </div>
+        </motion.div>
         <p className="auth-story-footer">Roometry — a browser floor planner for homes, studies and small offices.</p>
       </aside>
 
@@ -75,9 +85,9 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
 
         <motion.div
           className="auth-card"
-          initial={reduceMotion ? false : { y: 8, opacity: 0 }}
+          initial={reduceMotion ? false : { y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.03, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ delay: 0.04, duration: 0.55, ease: EASE_OUT }}
         >
           <h1>{title}</h1>
           <p className="auth-card-subtitle">{subtitle}</p>
@@ -157,9 +167,10 @@ export const Login = () => {
           {error ? (
             <motion.div
               key="error"
-              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -4, transition: { duration: 0.14 } }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
               className="auth-error"
               role="alert"
             >
@@ -270,9 +281,10 @@ export const Register = () => {
           {error ? (
             <motion.div
               key="error"
-              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -4, transition: { duration: 0.14 } }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
               className="auth-error"
               role="alert"
             >

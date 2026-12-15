@@ -151,10 +151,14 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  transition: background 160ms ease, border-color 160ms ease;
+  transition: background 160ms ease, border-color 160ms ease, transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
 }
+.auth-submit-button svg { transition: transform 200ms var(--ease-out); }
+.auth-submit-button:hover:not(:disabled) svg { transform: translateX(3px); }
+.auth-submit-button:active:not(:disabled),
+.auth-guest-button:active:not(:disabled) { transform: scale(0.985); }
 .auth-submit-button { border: 1px solid var(--action-bg); background: var(--action-bg); color: var(--on-action); }
-.auth-submit-button:hover { border-color: var(--action-hover); background: var(--action-hover); }
+.auth-submit-button:hover:not(:disabled) { border-color: var(--action-hover); background: var(--action-hover); box-shadow: var(--shadow-sm); }
 .auth-submit-button:disabled { cursor: not-allowed; opacity: 0.7; }
 .auth-guest-button { border: 1px solid var(--surface-border); background: var(--surface-soft-bg); color: var(--page-text); }
 .auth-guest-button:hover { border-color: var(--primary); color: var(--text-accent); }
@@ -186,4 +190,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .auth-page * { animation: none !important; transition: none !important; }
+  .auth-submit-button:active:not(:disabled),
+  .auth-guest-button:active:not(:disabled) { transform: none; }
 }

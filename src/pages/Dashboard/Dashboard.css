@@ -266,7 +266,7 @@
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: all var(--transition-fast);
+  transition: transform 200ms var(--ease-out), background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 200ms var(--ease-out);
 }
 
 .quick-action:hover {
@@ -275,6 +275,10 @@
   color: var(--text-accent);
   transform: translateY(-2px);
   box-shadow: var(--shadow-sm);
+}
+
+.quick-action:active {
+  transform: translateY(0) scale(0.985);
 }
 
 .quick-action svg {
@@ -356,7 +360,7 @@
   background: var(--background-light);
   border: 1px solid var(--border-light);
   overflow: hidden;
-  transition: all var(--transition);
+  transition: box-shadow 240ms var(--ease-out), border-color 200ms ease;
   cursor: pointer;
   user-select: none;
 }
@@ -402,6 +406,11 @@
   width: calc(100% - 36px);
   height: calc(100% - 36px);
   filter: drop-shadow(0 6px 12px rgba(42, 41, 38, 0.10));
+  transition: transform 360ms var(--ease-out);
+}
+
+.project-card:hover .project-plan-thumbnail {
+  transform: scale(1.03);
 }
 
 .project-plan-thumbnail-room {
@@ -910,6 +919,13 @@
   border-color: var(--error-text);
 }
 
+.modal-button-primary:active,
+.modal-button-secondary:active,
+.modal-button-danger:active,
+.empty-state-button:active {
+  transform: scale(0.985);
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .dashboard-header {
@@ -1023,7 +1039,11 @@
     animation: none !important;
     transition: none !important;
   }
-  .dashboard-shell button:hover { transform: none; }
+  .dashboard-shell button:hover,
+  .dashboard-shell button:active { transform: none; }
+  .project-card:hover,
+  .project-card:active,
+  .project-card:hover .project-plan-thumbnail { transform: none; }
 }
 
 /* ── Floor Plan Import Modal ─────────────────────────────────────────────── */

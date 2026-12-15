@@ -33,6 +33,7 @@ import { formatSavedAgo } from '@utils/saveStatus'
 import { clearDraft, readDraft, saveDraft } from '@utils/draftRecovery'
 import RecoveryPrompt from '@components/RecoveryPrompt'
 import SaveConflictPrompt from '@components/SaveConflictPrompt'
+import { EASE_OUT } from '../../motion/tokens'
 import '../../styles/editor-ui.css'
 import './Editor.css'
 
@@ -64,10 +65,10 @@ const StatusBar = ({ message, type = 'info', onClose }) => {
     <AnimatePresence>
       {message && (
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          exit={{ opacity: 0, y: 4, transition: { duration: 0.14 } }}
+          transition={{ duration: 0.24, ease: EASE_OUT }}
           className="editor-status-bar"
           style={{ borderColor: colors[type] }}
           role="status"
@@ -85,7 +86,7 @@ const StatusBar = ({ message, type = 'info', onClose }) => {
 
 // ── Animated side panel ───────────────────────────────────────────────────
 const SidePanel = ({ children, isOpen, onToggle, title, reduceMotion = false }) => {
-  const transition = (duration, delay = 0) => ({ duration: reduceMotion ? 0 : duration, delay: reduceMotion ? 0 : delay })
+  const transition = (duration, delay = 0) => ({ duration: reduceMotion ? 0 : duration, delay: reduceMotion ? 0 : delay, ease: EASE_OUT })
   return (
     <div className={`editor-side-panel ${isOpen ? 'open' : 'closed'}`}>
       <div className="editor-side-panel-header">
@@ -118,8 +119,8 @@ const SidePanel = ({ children, isOpen, onToggle, title, reduceMotion = false }) 
         id="editor-scene-controls"
         inert={!isOpen}
         initial={false}
-        animate={{ opacity: isOpen ? 1 : 0, y: isOpen ? 0 : 10 }}
-        transition={transition(0.2, isOpen ? 0.1 : 0)}
+        animate={{ opacity: isOpen ? 1 : 0, y: isOpen ? 0 : 12 }}
+        transition={transition(0.28, isOpen ? 0.08 : 0)}
       >
         {children}
       </motion.div>
@@ -151,9 +152,9 @@ const EditorHeader = ({
   const duration = (value) => (reduceMotion ? 0 : value)
   return (
     <motion.header
-      initial={enter({ opacity: 0 })}
-      animate={{ opacity: 1 }}
-      transition={{ duration: duration(0.2) }}
+      initial={enter({ opacity: 0, y: -12 })}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: duration(0.35), ease: EASE_OUT }}
       className="editor-header"
     >
       <div className="editor-header-left">
@@ -1137,9 +1138,9 @@ function Editor() {
         {/* Canvas — now fills the full remaining width */}
         <motion.div
           className="editor-canvas-area"
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: reduceMotion ? 0 : 0.2 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3, ease: EASE_OUT }}
         >
           <div className="editor-canvas-guidance">
             {is3DMode ? <Eye size={16} aria-hidden="true" /> : <LayoutGrid size={16} aria-hidden="true" />}
