@@ -46,24 +46,23 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
       className="auth-page"
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.45 }}
+      transition={{ duration: 0.2 }}
     >
       <aside className="auth-story-panel">
-        <Link to="/" className="auth-brand auth-brand-light">
+        <Link to="/" className="auth-brand">
           <Brand />
         </Link>
         <div className="auth-story-copy">
-          <p className="auth-eyebrow">From plan to presence</p>
           <p className="auth-story-title">
-            Draw the room once. Walk it the same afternoon.
+            Draw the room once. Walk it in 3D.
           </p>
           <ul>
-            <li>Snapped walls, real metres, no sketch guesswork.</li>
-            <li>Furniture stays on the same coordinates in 3D.</li>
-            <li>Projects save to your account across devices.</li>
+            <li>Draw rooms to scale, or import a floor plan image.</li>
+            <li>Place furniture in 2D and see the same layout in 3D.</li>
+            <li>Signed-in projects are saved to your account and open on your other devices.</li>
           </ul>
         </div>
-        <p className="auth-story-footer">A studio for floor plans, not a moodboard.</p>
+        <p className="auth-story-footer">Roometry — a browser floor planner for homes, studies and small offices.</p>
       </aside>
 
       <main className="auth-main" id="main-content" tabIndex={-1}>
@@ -76,13 +75,10 @@ const AuthShell = ({ title, subtitle, children, isRegister }) => {
 
         <motion.div
           className="auth-card"
-          initial={reduceMotion ? false : { y: 24, opacity: 0 }}
+          initial={reduceMotion ? false : { y: 8, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.08, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ delay: 0.03, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         >
-          <p className="auth-card-eyebrow">
-            {isRegister ? 'Your next chapter' : 'Welcome back'}
-          </p>
           <h1>{title}</h1>
           <p className="auth-card-subtitle">{subtitle}</p>
 
@@ -155,7 +151,7 @@ export const Login = () => {
   }
 
   return (
-    <AuthShell title="Return to the plan." subtitle="Sign in and continue shaping your spaces.">
+    <AuthShell title="Sign in to Roometry." subtitle="Open the projects saved to your account.">
       <form onSubmit={handleLogin} className="space-y-3" noValidate>
         <AnimatePresence>
           {error ? (
@@ -206,15 +202,15 @@ export const Login = () => {
           <ArrowRight size={16} />
         </button>
 
-        <div className="auth-divider relative py-1 text-center text-xs uppercase tracking-[0.2em]">
-          <span className="auth-divider-label relative z-10 px-2">or</span>
+        <div className="auth-divider">
           <div className="auth-divider-line" />
+          <span className="auth-divider-label">or</span>
         </div>
 
         <button
           type="button"
           onClick={handleGuestMode}
-          className="auth-guest-button inline-flex h-12 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors"
+          className="auth-guest-button"
         >
           Continue as guest
         </button>
@@ -266,7 +262,7 @@ export const Register = () => {
   return (
     <AuthShell
       title="Create your account."
-      subtitle="Register to save projects across devices."
+      subtitle="Create an account to save your projects to the cloud."
       isRegister
     >
       <form onSubmit={handleRegister} className="space-y-3" noValidate>
@@ -320,15 +316,15 @@ export const Register = () => {
           <ArrowRight size={16} />
         </button>
 
-        <div className="auth-divider relative py-1 text-center text-xs uppercase tracking-[0.2em]">
-          <span className="auth-divider-label relative z-10 px-2">or</span>
+        <div className="auth-divider">
           <div className="auth-divider-line" />
+          <span className="auth-divider-label">or</span>
         </div>
 
         <button
           type="button"
           onClick={handleGuestMode}
-          className="auth-guest-button inline-flex h-12 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors"
+          className="auth-guest-button"
         >
           Continue as guest
         </button>
