@@ -1,5 +1,45 @@
 # Changelog
 
+## UI/UX redesign — warm stone studio palette and plainer copy (2026-12-15)
+
+### Changed
+- Replaced the dark, high-contrast forest-and-copper styling with a light,
+  warm "drawing set" direction: stone and paper neutrals (page `#f4f1ea`,
+  surface `#fcfbf8`) and one working accent, blueprint slate (`#2f5467`).
+  The dark theme is a warm charcoal "evening studio" (`#22211e` / `#2c2a26`) with
+  lighter tonal variants rather than inverted colours. Focus ring `#2f5467`
+  (light) / `#9fc3d2` (dark); muted green success and clay error tokens.
+- Swapped Cormorant Garamond + Manrope for Bitter (slab display), Archivo
+  (body and UI) and IBM Plex Mono (dimensions and badges).
+- Removed the remaining AI-template tells: coloured italic accent words,
+  all-caps tracked eyebrows, pill badges and decorative status dots, glass blur
+  on modal overlays, springy scale/lift header animations, pulsing loaders and
+  gradient washes. Motion is now opacity/short translate at 0.18–0.3 s and
+  still follows `prefers-reduced-motion`.
+- Rebuilt the landing page around real content: plain headline and copy,
+  three line-drawing workflow steps, a ruled feature grid (no icon cards) and
+  a two-action closing call to action that matches what the product does.
+- Rewrote auth, dashboard and editor copy in plain language and aligned state
+  and action names; every functional selector, route and behaviour is unchanged.
+- Tokenised all page, editor, floor-plan overlay and dialog colours so both
+  themes follow one semantic token set; updated floor-plan room colours and
+  loader marks to the new palette.
+
+### Added
+- `scripts/contrast-check.mjs` verifies WCAG AA text, button and focus-ring
+  contrast for both token sets.
+- `scripts/evidence/redesign-shots.mjs` captures landing, login, dashboard and
+  editor (2D/3D) screenshots in light and dark themes.
+
+### Verification
+- `scripts/contrast-check.mjs`: all light and dark pairs pass (lowest body
+  pair 4.64:1; action buttons 8.12:1 light, 5.74:1 dark; focus rings 7.2:1+).
+- Lint, TypeScript, production build and bundle budgets pass (entry 262.4 kB
+  gzip / 300 kB limit, editor 35.0 kB gzip / 270 kB limit).
+- Playwright suite: 182/182 pass; `tests/pages.spec.ts` and
+  `tests/ui-guidelines.spec.ts` updated for the new theme literals and
+  `tests/editor.spec.ts` for the new sign-in heading.
+
 ## UI/UX redesign — interactive room workspace (2026-12-08)
 
 ### Changed

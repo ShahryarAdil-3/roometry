@@ -18,10 +18,12 @@ lighting, drag-to-orbit and keyboard-accessible camera buttons. This independent
 sample never changes saved projects. Browsers without WebGL2, or with a failed
 scene download, receive a static room illustration and working navigation.
 
-The shared room logo and favicon, forest-and-sage light/dark palette, clearer
-account and browser-storage guidance, and grouped editor actions carry through
-the landing page, account pages, dashboard and editor. The editor retains its
-Simple/All tools modes and includes guidance for the active canvas view.
+The shared room logo and favicon, a warm stone-and-paper palette with a
+blueprint-slate accent (light theme, plus a warm-charcoal dark theme), Bitter
+and Archivo type, clearer account and browser-storage guidance, and grouped
+editor actions carry through the landing page, account pages, dashboard and
+editor. The editor keeps its Simple/All tools modes and includes guidance for
+the active canvas view.
 
 ## Stack
 
@@ -269,10 +271,11 @@ src/
   fetched the first time the 3D view opens.
 - **Crash containment.** Render errors from the canvases show a recovery panel,
   and a lost WebGL context offers a retry that rebuilds the renderer.
-- **Theme coverage.** The light/dark toggle applies to every page: the token
-  set in `index.css` gains a dark variant, and the dashboard, landing and auth
-  pages scope their own dark tokens and surfaces. The editor keeps its own
-  scoped palette.
+- **Theme coverage.** The light/dark toggle applies to every page through one
+  semantic token set in `index.css` (`--page-bg`, `--surface-bg`, `--action-bg`,
+  `--focus-ring`, error and canvas tokens), so the landing, auth, dashboard,
+  editor, dialogs, toasts and floor-plan overlays all follow the active theme.
+  `scripts/contrast-check.mjs` verifies the token pairs in both themes.
 - **Landing motion follows the OS setting.** Sections fade and rise in once per
   page view and cards lift on hover. Both go through framer-motion's
   `useReducedMotion`, and CSS disables the hover lift, so with reduced motion

@@ -18,7 +18,7 @@ async function readDownloadBytes(download: Download) {
 test('redirects unauthenticated editor visits to login', async ({ page }) => {
   await page.goto('/app/protected-project')
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByRole('heading', { name: 'Return to the plan.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sign in to Roometry.' })).toBeVisible()
 })
 
 test('shows the desktop-width notice instead of a crushed editor', async ({ page }) => {

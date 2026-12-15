@@ -483,8 +483,8 @@ test.describe('keyboard and motion', () => {
     })
     expect(ring.style).not.toBe('none')
     expect(ring.width).toBeGreaterThanOrEqual(2)
-    // The lighter dark-theme accent (#d99a68) instead of the brown light-theme ring.
-    expect(ring.color).toBe('rgb(217, 154, 104)')
+    // The lighter dark-theme focus ring (#9fc3d2) instead of the slate light-theme ring.
+    expect(ring.color).toBe('rgb(159, 195, 210)')
   })
 
   test.describe('with reduced motion', () => {
