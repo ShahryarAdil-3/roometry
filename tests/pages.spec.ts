@@ -93,8 +93,8 @@ test('dark theme applies to the dashboard', async ({ page }) => {
   await seedGuestProject(page)
   await page.goto('/dashboard')
 
-  await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(34, 33, 30)')
-  await expect(page.locator('.project-card')).toHaveCSS('background-color', 'rgb(44, 42, 38)')
+  await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(26, 31, 38)')
+  await expect(page.locator('.project-card')).toHaveCSS('background-color', 'rgb(34, 41, 51)')
 
   await page.getByRole('button', { name: 'Switch to light theme' }).click()
   await expect(page.locator('.dashboard-shell')).toHaveCSS('background-color', 'rgb(248, 246, 241)')

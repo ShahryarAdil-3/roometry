@@ -92,40 +92,41 @@
   color-scheme: light;
 }
 
-/* Dark theme is a warm evening studio: charcoal-brown surfaces, paper text and
-   the same slate accent lifted to a reading-friendly tint. */
+/* Dark theme is a slate-ink drafting table: cool blue-grey surfaces that stay
+   neutral under warm room lighting, with the same slate accent lifted to a
+   reading-friendly tint. */
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --page-bg: #22211e;
-  --page-text: #efebe3;
-  --text-secondary: #c6c0b4;
-  --text-muted: #a9a296;
-  --text-accent: #a9c7d4;
-  --text-success: #9cc4a9;
-  --text-label: #c6c0b4;
+  --page-bg: #1a1f26;
+  --page-text: #e9edf2;
+  --text-secondary: #c4cdd8;
+  --text-muted: #a6b2c0;
+  --text-accent: #a8cbde;
+  --text-success: #9ac9b0;
+  --text-label: #c4cdd8;
 
-  --primary: #7fa8ba;
-  --primary-hover: #9fc3d2;
-  --primary-light: #2c3a40;
-  --primary-subtle: #32444c;
-  --primary-dark: #a9c7d4;
-  --action-bg: #3e6c80;
-  --action-hover: #31576a;
+  --primary: #8fb5ca;
+  --primary-hover: #a9cbde;
+  --primary-light: #253342;
+  --primary-subtle: #2e4052;
+  --primary-dark: #a9cbde;
+  --action-bg: #37627a;
+  --action-hover: #2e5469;
   --on-action: #ffffff;
 
-  --surface-bg: #2c2a26;
-  --surface-soft-bg: #262420;
-  --surface-border: #46423b;
-  --surface-soft-border: #46423b;
-  --divider: #3a3731;
-  --grid-dot: #46423b;
-  --canvas-bg: #1d1c19;
-  --overlay-bg: rgba(15, 15, 14, 0.62);
+  --surface-bg: #222933;
+  --surface-soft-bg: #1e242d;
+  --surface-border: #3a4553;
+  --surface-soft-border: #3a4553;
+  --divider: #2d3642;
+  --grid-dot: #3a4553;
+  --canvas-bg: #141920;
+  --overlay-bg: rgba(10, 14, 20, 0.66);
   --focus-ring: #9fc3d2;
-  --error-bg: #3a2a27;
-  --error-border: #7a4a42;
-  --error-text: #f0b4a8;
+  --error-bg: #34262c;
+  --error-border: #7a4d58;
+  --error-text: #f2b8c0;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.38);
