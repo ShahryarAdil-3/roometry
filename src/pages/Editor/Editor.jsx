@@ -64,10 +64,10 @@ const StatusBar = ({ message, type = 'info', onClose }) => {
     <AnimatePresence>
       {message && (
         <motion.div
-          initial={{ x: 60, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: 60, opacity: 0 }}
-          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           className="editor-status-bar"
           style={{ borderColor: colors[type] }}
           role="status"
@@ -148,21 +148,18 @@ const EditorHeader = ({
   reduceMotion = false,
 }) => {
   const enter = (value) => (reduceMotion ? false : value)
-  const hover = (value) => (reduceMotion ? undefined : value)
   const duration = (value) => (reduceMotion ? 0 : value)
   return (
     <motion.header
-      initial={enter({ y: -100, opacity: 0 })}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: duration(0.5), ease: [0.22, 1, 0.36, 1] }}
+      initial={enter({ opacity: 0 })}
+      animate={{ opacity: 1 }}
+      transition={{ duration: duration(0.2) }}
       className="editor-header"
     >
       <div className="editor-header-left">
         <motion.button
           type="button"
           className="editor-menu-btn editor-back-btn"
-          whileHover={hover({ scale: 1.05 })}
-          whileTap={hover({ scale: 0.95 })}
           onClick={onBack}
           disabled={backDisabled}
           aria-label="Back to dashboard"
@@ -174,8 +171,6 @@ const EditorHeader = ({
 
         <motion.button
           className="editor-menu-btn"
-          whileHover={hover({ scale: 1.05 })}
-          whileTap={hover({ scale: 0.95 })}
           onClick={onToggleSidebar}
           aria-label="Scene controls menu"
           aria-expanded={isSidebarOpen}
@@ -185,20 +180,8 @@ const EditorHeader = ({
         </motion.button>
 
         <div className="editor-header-title">
-          <motion.h1
-            title={projectName}
-            initial={enter({ opacity: 0, x: -10 })}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: duration(0.1) }}
-          >
-            {projectName}
-          </motion.h1>
-          <motion.div
-            className="editor-header-meta"
-            initial={enter({ opacity: 0, x: -10 })}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: duration(0.2) }}
-          >
+          <h1 title={projectName}>{projectName}</h1>
+          <div className="editor-header-meta">
             <span
               className={`editor-save-status ${saveStatus.tone}`}
               role="status"
@@ -216,7 +199,7 @@ const EditorHeader = ({
                 Retry save
               </button>
             )}
-          </motion.div>
+          </div>
         </div>
       </div>
 
@@ -228,8 +211,6 @@ const EditorHeader = ({
           </span>
           <motion.button
             className={is3DMode ? 'editor-mode-toggle-btn active' : 'editor-mode-toggle-btn'}
-            whileHover={hover({ scale: 1.02 })}
-            whileTap={hover({ scale: 0.98 })}
             onClick={onToggleMode}
             disabled={loading}
             aria-label={is3DMode ? 'Switch to 2D planner' : 'Switch to 3D view'}
@@ -238,16 +219,9 @@ const EditorHeader = ({
             <span>{is3DMode ? '2D plan' : '3D view'}</span>
           </motion.button>
         </div>
-        <motion.div
-          className="editor-header-actions"
-          initial={enter({ opacity: 0, x: 10 })}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: duration(0.3) }}
-        >
+        <div className="editor-header-actions">
           <motion.button
             className="editor-action-btn editor-history-btn"
-            whileHover={hover({ scale: 1.05 })}
-            whileTap={hover({ scale: 0.95 })}
             onClick={onUndo}
             disabled={!canUndo}
             title="Undo (Ctrl/Cmd+Z)"
@@ -258,8 +232,6 @@ const EditorHeader = ({
 
           <motion.button
             className="editor-action-btn editor-history-btn"
-            whileHover={hover({ scale: 1.05 })}
-            whileTap={hover({ scale: 0.95 })}
             onClick={onRedo}
             disabled={!canRedo}
             title="Redo (Ctrl/Cmd+Shift+Z)"
@@ -270,8 +242,6 @@ const EditorHeader = ({
 
           <motion.button
             className="editor-action-btn editor-action-btn-primary"
-            whileHover={hover({ scale: 1.05 })}
-            whileTap={hover({ scale: 0.95 })}
             onClick={onSave}
             disabled={loading || saveStatus.tone === 'saving'}
             title="Save project (Ctrl/Cmd+S)"
@@ -279,27 +249,20 @@ const EditorHeader = ({
             <Save size={16} />
             <span>Save</span>
           </motion.button>
-        </motion.div>
+        </div>
 
-        <motion.div
-          className="editor-header-controls"
-          initial={enter({ opacity: 0, x: 10 })}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: duration(0.4) }}
-        >
+        <div className="editor-header-controls">
           <ThemeToggle />
           <motion.button
             className="editor-help-btn"
             ref={helpButtonRef}
-            whileHover={hover({ scale: 1.05 })}
-            whileTap={hover({ scale: 0.95 })}
             onClick={onHelp}
             aria-label="Help"
             title="Help (?)"
           >
             <HelpCircle size={18} />
           </motion.button>
-        </motion.div>
+        </div>
       </div>
     </motion.header>
   )
@@ -309,43 +272,23 @@ const EditorHeader = ({
 const CanvasContainer = ({ children, isLoading, is3DMode }) => {
   if (isLoading) {
     return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="editor-canvas-loading"
-      >
-        <motion.div
-          className="editor-loading-spinner"
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
-        >
+      <div className="editor-canvas-loading">
+        <div className="editor-loading-spinner">
           <div className="editor-loading-spinner-inner" />
-        </motion.div>
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          Loading {is3DMode ? '3D' : '2D'} environment…
-        </motion.p>
-      </motion.div>
+        </div>
+        <p>Loading {is3DMode ? '3D' : '2D'} environment…</p>
+      </div>
     )
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="editor-canvas-container"
-      style={{ height: '100%' }}
-    >
+    <div className="editor-canvas-container" style={{ height: '100%' }}>
       <div style={{ width: '100%', height: '100%' }}>
         <Suspense fallback={null}>
           {children}
         </Suspense>
       </div>
-    </motion.div>
+    </div>
   )
 }
 
@@ -1194,9 +1137,9 @@ function Editor() {
         {/* Canvas — now fills the full remaining width */}
         <motion.div
           className="editor-canvas-area"
-          initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.2 }}
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: reduceMotion ? 0 : 0.2 }}
         >
           <div className="editor-canvas-guidance">
             {is3DMode ? <Eye size={16} aria-hidden="true" /> : <LayoutGrid size={16} aria-hidden="true" />}

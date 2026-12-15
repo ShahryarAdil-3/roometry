@@ -88,10 +88,10 @@ const ProjectCard = ({
 
   return (
     <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05, duration: 0.5 }}
-      exit={reduceMotion ? undefined : { opacity: 0, y: -20, scale: 0.95 }}
+      transition={{ delay: Math.min(index, 5) * 0.03, duration: 0.25 }}
+      exit={reduceMotion ? undefined : { opacity: 0 }}
       className="project-card"
     >
       <div className="project-card-image">
@@ -186,33 +186,23 @@ const EmptyState = ({ onCreate }) => {
   const reduceMotion = useReducedMotion()
   return (
     <motion.div
-      initial={reduceMotion ? false : { opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
       className="empty-state"
     >
-      <motion.div
-        className="empty-state-icon"
-        initial={reduceMotion ? false : { rotate: -20, opacity: 0 }}
-        animate={{ rotate: 0, opacity: 1 }}
-        transition={{ delay: 0.2, duration: 0.5, type: 'spring', stiffness: 200 }}
-      >
-        <LayoutGrid size={48} />
-      </motion.div>
-      <h3 className="empty-state-title">Your first room starts here.</h3>
+      <div className="empty-state-icon">
+        <LayoutGrid size={40} aria-hidden="true" />
+      </div>
+      <h3 className="empty-state-title">No projects yet</h3>
       <p className="empty-state-description">
-        Create a room with your own dimensions, then explore layouts and furniture in 2D and 3D. Your projects will appear here.
+        Create a room with your own dimensions, then plan layouts and furniture in 2D and 3D. Your projects will appear here.
       </p>
-      <motion.button
-        className="empty-state-button"
-        initial={reduceMotion ? false : { y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.4, duration: 0.5 }}
-        onClick={onCreate}
-      >
+      <button className="empty-state-button" onClick={onCreate}>
         <Plus size={18} />
         Create New Project
-      </motion.button>    </motion.div>
+      </button>
+    </motion.div>
   )
 }
 
@@ -268,10 +258,10 @@ const CreateProjectModal = ({ isOpen, onClose, onCreate, error }) => {
           onClick={handleClose}
         >
           <motion.div
-            initial={reduceMotion ? false : { y: 50, opacity: 0, scale: 0.95 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={reduceMotion ? undefined : { y: 50, opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.3 }}
+            initial={reduceMotion ? false : { y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={reduceMotion ? undefined : { y: 12, opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className="modal-content"
             ref={dialogRef}
             role="dialog"
@@ -426,10 +416,10 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, itemName, error }) => 
           onClick={handleClose}
         >
           <motion.div
-            initial={reduceMotion ? false : { y: 50, opacity: 0, scale: 0.95 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={reduceMotion ? undefined : { y: 50, opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.3 }}
+            initial={reduceMotion ? false : { y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={reduceMotion ? undefined : { y: 12, opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className="modal-content modal-content-sm"
             ref={dialogRef}
             role="dialog"
@@ -512,10 +502,10 @@ const EditProjectModal = ({ isOpen, onClose, onSave, project, error }) => {
           onClick={handleClose}
         >
           <motion.div
-            initial={reduceMotion ? false : { y: 50, opacity: 0, scale: 0.95 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={reduceMotion ? undefined : { y: 50, opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.3 }}
+            initial={reduceMotion ? false : { y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={reduceMotion ? undefined : { y: 12, opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className="modal-content"
             ref={dialogRef}
             role="dialog"
@@ -592,13 +582,12 @@ const DashboardHeader = ({ onLogout, onCreate, isGuest }) => (
 const QuickActions = ({ onAction, isGuest, profileLabel }) => (
   <section className="quick-actions" aria-labelledby="workspace-title">
     <div className="workspace-welcome">
-      <p className="workspace-eyebrow">A little space for your next idea</p>
       <h1 id="workspace-title" className="dashboard-welcome">
         {isGuest ? 'Guest workspace' : 'Your design workspace'}
       </h1>
       <p className="workspace-intro">
-        {isGuest ? 'Make room for a new perspective.' : `Welcome back${profileLabel ? `, ${profileLabel}` : ''}.`}
-        {' '}Start with a room, or pick up a project below.
+        {isGuest ? '' : `Welcome back${profileLabel ? `, ${profileLabel}` : ''}. `}
+        Start with a room, or pick up a project below.
       </p>
       <div className="workspace-storage-notice">
         <strong>{isGuest ? 'Saved in this browser' : 'Connected to your account'}</strong>
@@ -634,9 +623,9 @@ const ProjectsGrid = ({ rooms, onEdit, onDelete, onOpen, onCreateNew, loading })
           <motion.div
             key={i}
             className="loading-card"
-            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05, duration: 0.5 }}
+            transition={{ delay: i * 0.03, duration: 0.25 }}
           />
         ))}
       </motion.div>
@@ -767,13 +756,13 @@ function Dashboard() {
       roomCount: 1,
       snapshot: {
         walls: { north: {}, south: {}, east: {}, west: {} },
-        floor: { color: '#f5f5f5' },
-        ceiling: { color: '#ffffff' },
+        floor: { color: '#ece6da' },
+        ceiling: { color: '#fbf9f4' },
         furniture: [],
         cameraMode: 'orbit',
         dimensions: { width: roomWidth, depth: roomDepth },
         furnitureCount: 0,
-        colors: { primary: '#c07a45' }
+        colors: { primary: '#33596c' }
       },
       floorPlan: {
         rooms: [{
@@ -943,13 +932,13 @@ function Dashboard() {
       importedFromImage: true,
       snapshot: {
         walls: { north: {}, south: {}, east: {}, west: {} },
-        floor: { color: '#f5f5f5' },
-        ceiling: { color: '#ffffff' },
+        floor: { color: '#ece6da' },
+        ceiling: { color: '#fbf9f4' },
         furniture: [],
         cameraMode: 'orbit',
         dimensions: { width: canvasWidth, depth: canvasDepth },
         furnitureCount: 0,
-        colors: { primary: '#c07a45' },
+        colors: { primary: '#33596c' },
       },
       floorPlan: {
         rooms: floorPlanRooms,
@@ -1016,18 +1005,12 @@ function Dashboard() {
       {/* Projects Section */}
       <motion.div
         className="dashboard-main"
-        initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.5 }}
+        initial={reduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2 }}
       >
         <div className="dashboard-section-header">
-          <motion.h2
-            initial={reduceMotion ? false : { opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-          >
-            Your Projects
-          </motion.h2>
+          <h2>Your Projects</h2>
           <p className="dashboard-project-count" role="status">
             {loading ? 'Loading projects…' : `${rooms.length} ${rooms.length === 1 ? 'project' : 'projects'} · newest first`}
           </p>

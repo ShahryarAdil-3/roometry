@@ -19,7 +19,7 @@
   min-height: 0;
   background: var(--background);
   color: var(--text);
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-body);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -58,9 +58,10 @@
   }
 
   .editor-narrow-notice h1 {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: var(--font-display);
     font-size: 1.75rem;
-    font-weight: 500;
+    font-weight: 600;
+    letter-spacing: -0.015em;
     color: var(--text);
   }
 
@@ -208,9 +209,11 @@
 }
 
 .editor-header-title h1 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.625rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.16;
   color: var(--text);
   margin: 0;
   white-space: nowrap;
@@ -248,14 +251,6 @@
   font-size: 0.75rem;
   line-height: 1.4;
   color: var(--text-muted);
-}
-
-.editor-save-status::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .editor-save-status.saved {
@@ -357,14 +352,14 @@
 
 .editor-action-btn-primary {
   background: var(--action-bg);
-  border-color: var(--primary);
-  color: white;
+  border-color: var(--action-bg);
+  color: var(--on-action);
 }
 
 .editor-action-btn-primary:hover:not(:disabled) {
   background: var(--action-hover);
-  border-color: var(--primary-hover);
-  color: white;
+  border-color: var(--action-hover);
+  color: var(--on-action);
 }
 
 .editor-header-controls {
@@ -512,7 +507,7 @@
 }
 
 .editor-side-panel-header h2 {
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.9375rem;
   font-weight: 700;
   color: var(--text);
@@ -777,8 +772,7 @@
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: rgba(15, 18, 22, 0.55);
-  backdrop-filter: blur(2px);
+  background: var(--overlay-bg);
 }
 
 .shortcut-modal-card,
@@ -788,11 +782,11 @@
   width: min(560px, 100%);
   max-height: min(82vh, 720px);
   overflow: hidden;
-  border-radius: var(--radius-lg);
+  border-radius: var(--panel-radius);
   border: 1px solid var(--border);
   background: var(--background-light);
   color: var(--text);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-xl);
 }
 
 .shortcut-modal-header {
@@ -813,9 +807,10 @@
 
 .shortcut-modal-title h2 {
   margin: 0;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.35rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--text);
 }
 
@@ -854,11 +849,9 @@
 
 .shortcut-modal-group-title {
   margin: 0 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .shortcut-modal-list {
@@ -928,9 +921,9 @@
   padding: 0.45rem 1.1rem;
   min-height: 44px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--primary);
+  border: 1px solid var(--action-bg);
   background: var(--action-bg);
-  color: white;
+  color: var(--on-action);
   font: inherit;
   font-size: 0.875rem;
   cursor: pointer;
@@ -1044,7 +1037,7 @@
 
 .editor-onboarding-head h2 {
   margin: 0;
-  font-family: 'Manrope', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text);
@@ -1114,14 +1107,14 @@
 }
 
 .editor-onboarding-actions .editor-onboarding-help {
-  border-color: var(--primary);
+  border-color: var(--action-bg);
   background: var(--action-bg);
-  color: white;
+  color: var(--on-action);
 }
 
 .editor-onboarding-actions .editor-onboarding-help:hover {
   background: var(--action-hover);
-  color: white;
+  color: var(--on-action);
 }
 
 /* ── Planner dialogs (delete / constraint) ───────────────────────────────── */
@@ -1133,25 +1126,25 @@
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: rgba(15, 18, 22, 0.55);
-  backdrop-filter: blur(2px);
+  background: var(--overlay-bg);
 }
 
 .planner-modal-card {
   width: min(400px, 100%);
   padding: 1.25rem;
-  border-radius: var(--radius-lg);
+  border-radius: var(--panel-radius);
   border: 1px solid var(--border);
   background: var(--background-light);
   color: var(--text);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-xl);
 }
 
 .planner-modal-card h3 {
   margin: 0 0 0.5rem;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.25rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--text);
 }
 
@@ -1196,14 +1189,14 @@
 
 .planner-modal-actions button:last-child {
   background: var(--action-bg);
-  border-color: var(--primary);
-  color: white;
+  border-color: var(--action-bg);
+  color: var(--on-action);
 }
 
 .planner-modal-actions button:last-child:hover {
   background: var(--action-hover);
-  border-color: var(--primary-hover);
-  color: white;
+  border-color: var(--action-hover);
+  color: var(--on-action);
 }
 
 .planner-modal-actions button:disabled {
@@ -1321,8 +1314,8 @@
 
 [data-theme='dark'] .editor-action-btn-primary {
   background: var(--action-bg);
-  border-color: var(--primary);
-  color: white;
+  border-color: var(--action-bg);
+  color: var(--on-action);
 }
 
 [data-theme='dark'] .editor-action-btn-primary:hover:not(:disabled) {
