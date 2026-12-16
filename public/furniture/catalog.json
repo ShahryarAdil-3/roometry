@@ -1,0 +1,399 @@
+[
+  {
+    "id": "gothic-bed",
+    "name": "Gothic Bed",
+    "type": "bed",
+    "category": "Beds",
+    "url": "/furniture/gothic-bed.glb",
+    "thumbnail": "/furniture/thumbs/gothic-bed.jpg",
+    "scale": [
+      1.49,
+      1.53,
+      2.04
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/GothicBed_01",
+    "author": "Kirill Sannikov",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "barn-lamp",
+    "name": "Anisotropy Barn Lamp",
+    "type": "wallLamp",
+    "category": "Lighting",
+    "url": "/furniture/barn-lamp.glb",
+    "thumbnail": "/furniture/thumbs/barn-lamp.jpg",
+    "scale": [
+      0.2,
+      0.27,
+      0.24
+    ],
+    "yaw": 0,
+    "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AnisotropyBarnLamp",
+    "author": "Wayfair, LLC / Eric Chadwick",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "light": {
+      "kind": "sconce",
+      "mount": "wall",
+      "bulb": [
+        0.0,
+        0.0,
+        0.26
+      ],
+      "intensity": 35,
+      "temperature": 2700
+    }
+  },
+  {
+    "id": "desk-lamp",
+    "name": "Desk Lamp Arm",
+    "type": "tableLamp",
+    "category": "Lighting",
+    "url": "/furniture/desk-lamp.glb",
+    "thumbnail": "/furniture/thumbs/desk-lamp.jpg",
+    "scale": [
+      0.2,
+      0.89,
+      0.61
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+    "author": "Yann Kervran, Kuutti Siitonen",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "light": {
+      "kind": "table",
+      "mount": "surface",
+      "bulb": [
+        0.0,
+        0.12,
+        0.28
+      ],
+      "intensity": 45,
+      "temperature": 3000
+    }
+  },
+  {
+    "id": "wall-sconce",
+    "name": "Industrial Wall Sconce",
+    "type": "wallLamp",
+    "category": "Lighting",
+    "url": "/furniture/wall-sconce.glb",
+    "thumbnail": "/furniture/thumbs/wall-sconce.jpg",
+    "scale": [
+      0.15,
+      0.34,
+      0.25
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/industrial_wall_sconce",
+    "author": "Ulan Cabanilla",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "light": {
+      "kind": "sconce",
+      "mount": "wall",
+      "bulb": [
+        0.0,
+        0.0,
+        0.26
+      ],
+      "intensity": 35,
+      "temperature": 2700
+    }
+  },
+  {
+    "id": "floor-lamp",
+    "name": "Linen Floor Lamp",
+    "type": "floorLamp",
+    "category": "Lighting",
+    "url": "/furniture/floor-lamp.glb",
+    "thumbnail": "/furniture/thumbs/floor-lamp.jpg",
+    "scale": [
+      0.38,
+      1.66,
+      0.38
+    ],
+    "yaw": 0,
+    "source": "https://roometry.local/original/floor-lamp",
+    "author": "Roometry (original procedural geometry)",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "light": {
+      "kind": "floor",
+      "mount": "floor",
+      "bulb": [
+        0.0,
+        0.39,
+        0.0
+      ],
+      "intensity": 65,
+      "temperature": 2800
+    }
+  },
+  {
+    "id": "ceiling-pendant",
+    "name": "Modern Ceiling Pendant",
+    "type": "ceilingLamp",
+    "category": "Lighting",
+    "url": "/furniture/ceiling-pendant.glb",
+    "thumbnail": "/furniture/thumbs/ceiling-pendant.jpg",
+    "scale": [
+      0.43,
+      0.95,
+      0.43
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+    "author": "James Ray Cock",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "light": {
+      "kind": "pendant",
+      "mount": "ceiling",
+      "bulb": [
+        0.0,
+        -0.3,
+        0.0
+      ],
+      "intensity": 80,
+      "temperature": 2700
+    }
+  },
+  {
+    "id": "dining-chair",
+    "name": "Dining Chair 02",
+    "type": "chair",
+    "category": "Seating",
+    "url": "/furniture/dining-chair.glb",
+    "thumbnail": "/furniture/thumbs/dining-chair.jpg",
+    "scale": [
+      0.43,
+      0.97,
+      0.58
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/dining_chair_02",
+    "author": "James Ray Cock",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "velvet-sofa",
+    "name": "Glam Velvet Sofa",
+    "type": "sofa",
+    "category": "Seating",
+    "url": "/furniture/velvet-sofa.glb",
+    "thumbnail": "/furniture/thumbs/velvet-sofa.jpg",
+    "scale": [
+      2.19,
+      0.79,
+      1.02
+    ],
+    "yaw": 0,
+    "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/GlamVelvetSofa",
+    "author": "Wayfair, LLC",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+    "id": "lounge-chair",
+    "name": "Mid Century Lounge Chair",
+    "type": "chair",
+    "category": "Seating",
+    "url": "/furniture/lounge-chair.glb",
+    "thumbnail": "/furniture/thumbs/lounge-chair.jpg",
+    "scale": [
+      1.01,
+      1.17,
+      1.19
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "author": "Kuutti Siitonen",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "arm-chair",
+    "name": "Modern Arm Chair",
+    "type": "chair",
+    "category": "Seating",
+    "url": "/furniture/arm-chair.glb",
+    "thumbnail": "/furniture/thumbs/arm-chair.jpg",
+    "scale": [
+      0.82,
+      1.02,
+      0.99
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/modern_arm_chair_01",
+    "author": "Vibrant Nordic",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "sheen-chair",
+    "name": "Sheen Chair",
+    "type": "chair",
+    "category": "Seating",
+    "url": "/furniture/sheen-chair.glb",
+    "thumbnail": "/furniture/thumbs/sheen-chair.jpg",
+    "scale": [
+      0.83,
+      0.69,
+      0.57
+    ],
+    "yaw": 0,
+    "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SheenChair",
+    "author": "Wayfair, LLC",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "sofa",
+    "name": "Sofa 02",
+    "type": "sofa",
+    "category": "Seating",
+    "url": "/furniture/sofa.glb",
+    "thumbnail": "/furniture/thumbs/sofa.jpg",
+    "scale": [
+      1.81,
+      0.71,
+      0.82
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/sofa_02",
+    "author": "Kirill Sannikov",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "sofa-large",
+    "name": "Sofa 03",
+    "type": "sofa",
+    "category": "Seating",
+    "url": "/furniture/sofa-large.glb",
+    "thumbnail": "/furniture/thumbs/sofa-large.jpg",
+    "scale": [
+      2.73,
+      1.12,
+      0.93
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/sofa_03",
+    "author": "Fran Calvente",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "sideboard",
+    "name": "Modern Wooden Sideboard",
+    "type": "cabinet",
+    "category": "Storage",
+    "url": "/furniture/sideboard.glb",
+    "thumbnail": "/furniture/thumbs/sideboard.jpg",
+    "scale": [
+      2.44,
+      0.68,
+      0.52
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/modern_wooden_cabinet",
+    "author": "Patrik Pangerl",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "bookshelf",
+    "name": "Worn Wooden Bookshelf",
+    "type": "bookshelf",
+    "category": "Storage",
+    "url": "/furniture/bookshelf.glb",
+    "thumbnail": "/furniture/thumbs/bookshelf.jpg",
+    "scale": [
+      1.37,
+      2.06,
+      0.58
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+    "author": "Ulan Cabanilla",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "office-desk",
+    "name": "Metal Office Desk",
+    "type": "desk",
+    "category": "Tables",
+    "url": "/furniture/office-desk.glb",
+    "thumbnail": "/furniture/thumbs/office-desk.jpg",
+    "scale": [
+      2.0,
+      0.79,
+      0.95
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/metal_office_desk",
+    "author": "Ulan Cabanilla",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "coffee-table",
+    "name": "Modern Coffee Table",
+    "type": "table",
+    "category": "Tables",
+    "url": "/furniture/coffee-table.glb",
+    "thumbnail": "/furniture/thumbs/coffee-table.jpg",
+    "scale": [
+      0.6,
+      0.39,
+      1.2
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/modern_coffee_table_01",
+    "author": "Amin",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "round-table",
+    "name": "Round Wooden Table",
+    "type": "table",
+    "category": "Tables",
+    "url": "/furniture/round-table.glb",
+    "thumbnail": "/furniture/thumbs/round-table.jpg",
+    "scale": [
+      0.8,
+      0.75,
+      0.8
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/round_wooden_table_02",
+    "author": "Ulan Cabanilla",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "side-table",
+    "name": "Side Table 01",
+    "type": "table",
+    "category": "Tables",
+    "url": "/furniture/side-table.glb",
+    "thumbnail": "/furniture/thumbs/side-table.jpg",
+    "scale": [
+      0.55,
+      0.55,
+      0.45
+    ],
+    "yaw": 0,
+    "source": "https://polyhaven.com/a/side_table_01",
+    "author": "James Ray Cock",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+]

@@ -162,7 +162,8 @@ export default function SceneControls({ onHide }) {
     if (
       furniturePlacement?.type === template.type &&
       furniturePlacement.roomId === selectedRoom.id &&
-      (furniturePlacement.modelId ?? '') === (template.modelId ?? '')
+      (furniturePlacement.modelId ?? '') === (template.modelId ?? '') &&
+      (furniturePlacement.catalogId ?? '') === (template.catalogId ?? '')
     ) {
       setFurniturePlacement(null)
       return
@@ -172,12 +173,14 @@ export default function SceneControls({ onHide }) {
       type: template.type,
       roomId: selectedRoom.id,
       scale: template.scale,
-      rotationY: 0,
+      rotationY: template.rotationY ?? template.yaw ?? 0,
       snapToGrid: true,
       material: {
         color: template.color,
       },
       modelId: template.modelId,
+      catalogId: template.catalogId,
+      ...(template.light ? { light: { ...template.light } } : {}),
       label: template.label,
     })
   }
@@ -367,6 +370,7 @@ export default function SceneControls({ onHide }) {
             roomFurniture={roomFurniture}
             updateSelectedFurniture={updateSelectedFurniture}
             handlePlaceFurniture={handlePlaceFurniture}
+            updateFurniture={updateFurniture}
             recentFurniture={recentFurniture}
             sampleFurnitureTemplates={sampleFurnitureTemplates}
             removeFurniture={removeFurniture}

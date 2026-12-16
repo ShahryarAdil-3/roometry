@@ -1,0 +1,340 @@
+{
+  "generatedAt": "2026-12-17",
+  "note": "All bundled furniture is local; no runtime requests to providers. CC-BY-4.0 assets require attribution and are listed here.",
+  "assets": [
+    {
+      "id": "gothic-bed",
+      "name": "Gothic Bed",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/GothicBed_01",
+      "author": "Kirill Sannikov",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        1.49,
+        1.53,
+        2.04
+      ],
+      "file": "gothic-bed.glb",
+      "bytes": 788100,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "desk-lamp",
+      "name": "Desk Lamp Arm",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+      "author": "Yann Kervran, Kuutti Siitonen",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        0.2,
+        0.89,
+        0.61
+      ],
+      "file": "desk-lamp.glb",
+      "bytes": 882040,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "dining-chair",
+      "name": "Dining Chair 02",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/dining_chair_02",
+      "author": "James Ray Cock",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        0.43,
+        0.97,
+        0.58
+      ],
+      "file": "dining-chair.glb",
+      "bytes": 636452,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "wall-sconce",
+      "name": "Industrial Wall Sconce",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/industrial_wall_sconce",
+      "author": "Ulan Cabanilla",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        0.15,
+        0.34,
+        0.25
+      ],
+      "file": "wall-sconce.glb",
+      "bytes": 418264,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "office-desk",
+      "name": "Metal Office Desk",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/metal_office_desk",
+      "author": "Ulan Cabanilla",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        2.0,
+        0.79,
+        0.95
+      ],
+      "file": "office-desk.glb",
+      "bytes": 332492,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "lounge-chair",
+      "name": "Mid Century Lounge Chair",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+      "author": "Kuutti Siitonen",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        1.01,
+        1.17,
+        1.19
+      ],
+      "file": "lounge-chair.glb",
+      "bytes": 279636,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "arm-chair",
+      "name": "Modern Arm Chair",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/modern_arm_chair_01",
+      "author": "Vibrant Nordic",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        0.82,
+        1.02,
+        0.99
+      ],
+      "file": "arm-chair.glb",
+      "bytes": 397608,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "ceiling-pendant",
+      "name": "Modern Ceiling Pendant",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "author": "James Ray Cock",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        0.43,
+        0.95,
+        0.43
+      ],
+      "file": "ceiling-pendant.glb",
+      "bytes": 221852,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "coffee-table",
+      "name": "Modern Coffee Table",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/modern_coffee_table_01",
+      "author": "Amin",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        0.6,
+        0.39,
+        1.2
+      ],
+      "file": "coffee-table.glb",
+      "bytes": 221524,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "sideboard",
+      "name": "Modern Wooden Sideboard",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/modern_wooden_cabinet",
+      "author": "Patrik Pangerl",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        2.44,
+        0.68,
+        0.52
+      ],
+      "file": "sideboard.glb",
+      "bytes": 1263364,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "round-table",
+      "name": "Round Wooden Table",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/round_wooden_table_02",
+      "author": "Ulan Cabanilla",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        0.8,
+        0.75,
+        0.8
+      ],
+      "file": "round-table.glb",
+      "bytes": 252048,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "side-table",
+      "name": "Side Table 01",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/side_table_01",
+      "author": "James Ray Cock",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        0.55,
+        0.55,
+        0.45
+      ],
+      "file": "side-table.glb",
+      "bytes": 211656,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "sofa",
+      "name": "Sofa 02",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/sofa_02",
+      "author": "Kirill Sannikov",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        1.81,
+        0.71,
+        0.82
+      ],
+      "file": "sofa.glb",
+      "bytes": 168468,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "sofa-large",
+      "name": "Sofa 03",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/sofa_03",
+      "author": "Fran Calvente",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        2.73,
+        1.12,
+        0.93
+      ],
+      "file": "sofa-large.glb",
+      "bytes": 369120,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "bookshelf",
+      "name": "Worn Wooden Bookshelf",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+      "author": "Ulan Cabanilla",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": "https://polyhaven.com/license",
+      "dimensionsMeters": [
+        1.37,
+        2.06,
+        0.58
+      ],
+      "file": "bookshelf.glb",
+      "bytes": 414620,
+      "processing": "glTF JSON + BIN packed into one GLB; source JPEG maps resized to max 512px quality 78."
+    },
+    {
+      "id": "sheen-chair",
+      "name": "Sheen Chair",
+      "provider": "Khronos glTF Sample Assets",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SheenChair",
+      "author": "Wayfair, LLC",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "dimensionsMeters": [
+        0.83,
+        0.69,
+        0.57
+      ],
+      "file": "sheen-chair.glb",
+      "bytes": 4125648
+    },
+    {
+      "id": "velvet-sofa",
+      "name": "Glam Velvet Sofa",
+      "provider": "Khronos glTF Sample Assets",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/GlamVelvetSofa",
+      "author": "Wayfair, LLC",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "dimensionsMeters": [
+        2.19,
+        0.79,
+        1.02
+      ],
+      "file": "velvet-sofa.glb",
+      "bytes": 3149844
+    },
+    {
+      "id": "barn-lamp",
+      "name": "Anisotropy Barn Lamp",
+      "provider": "Khronos glTF Sample Assets",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AnisotropyBarnLamp",
+      "author": "Wayfair, LLC / Eric Chadwick",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "dimensionsMeters": [
+        0.2,
+        0.27,
+        0.24
+      ],
+      "file": "barn-lamp.glb",
+      "bytes": 7833440
+    },
+    {
+      "id": "floor-lamp",
+      "name": "Linen Floor Lamp",
+      "provider": "Roometry original",
+      "source": "original procedural geometry generated for Roometry",
+      "author": "Roometry",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "dimensionsMeters": [
+        0.38,
+        1.66,
+        0.38
+      ],
+      "file": "floor-lamp.glb",
+      "bytes": 11196
+    }
+  ]
+}

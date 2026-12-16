@@ -5,6 +5,7 @@ import DesignMetricsSection from '../DesignMetricsSection'
 import { ControlIcon } from '@components/ui/ControlIcons'
 import NumberField from '@components/ui/NumberField'
 import { useSceneStore } from '@store/useSceneStore'
+import { useAssetCatalog } from '@hooks/useAssetCatalog'
 import {
   MAX_MODEL_MB,
   SAMPLE_MODEL_ID,
@@ -15,23 +16,42 @@ import {
   readFileAsDataUrl,
   validateModelFile,
 } from '@utils/glbModels'
-import { isSupportedTextureUrl } from '@utils/textureUrl'
+import { materialPatch } from '@utils/materialLibrary'
 import { floorTextures, wallTextures } from '@utils/textures'
 import { describeSun, formatClock, getSunPosition } from '@utils/sunPosition'
+import AssetPicker from './AssetPicker'
+import LightingControls from './LightingControls'
 
-// A preset is "current" only when both its texture URL and its base colour
-// match, because several presets share a texture and differ by tint.
 const matchPresetName = (presets, material) =>
   Object.entries(presets).find(
-    ([, preset]) =>
-      preset.textureUrl === material.textureUrl && preset.color === material.color,
+    ([, preset]) => preset.materialId && preset.materialId === material.materialId,
   )?.[0] ?? ''
 
 const presetMaterialPatch = (preset) => ({
-  color: preset.color,
+  ...(preset.materialId
+    ? materialPatch({ id: preset.materialId, roughness: preset.roughness, metalness: preset.metalness })
+    : { materialId: undefined, textureUrl: undefined, textureScale: 1, textureRotation: 0 }),
+  color: preset.color ?? '#ffffff',
   roughness: preset.roughness,
   metalness: preset.metalness,
-  textureUrl: preset.textureUrl ?? undefined,
+})
+
+const catalogTemplate = (entry) => ({
+  type: entry.type,
+  label: entry.name,
+  catalogId: entry.id,
+  scale: entry.scale,
+  yaw: Number.isFinite(entry.yaw) ? entry.yaw : 0,
+  color: '#9aa7b4',
+  ...(entry.light
+    ? {
+        light: {
+          enabled: true,
+          intensity: Number.isFinite(entry.light.intensity) ? entry.light.intensity : 40,
+          temperature: Number.isFinite(entry.light.temperature) ? entry.light.temperature : 2700,
+        },
+      }
+    : {}),
 })
 
 function SunlightSection() {
@@ -121,52 +141,17 @@ function SunlightSection() {
   )
 }
 
-const TextureUrlInput = ({ value, onCommit, placeholder, className }) => {
-  const [draft, setDraft] = useState(value ?? '')
-  const [error, setError] = useState('')
+const TARGET_OPTIONS = [
+  ['floor', 'Floor'],
+  ['ceiling', 'Ceiling'],
+  ['walls', 'All walls'],
+  ['north', 'North wall'],
+  ['south', 'South wall'],
+  ['east', 'East wall'],
+  ['west', 'West wall'],
+]
 
-  const commit = () => {
-    const nextValue = draft.trim()
-    if (nextValue && !isSupportedTextureUrl(nextValue)) {
-      setError('Use a full http(s) URL, a data URL, or a /path.')
-      return
-    }
-
-    setError('')
-    onCommit(nextValue || undefined)
-  }
-
-  return (
-    <div className={className}>
-      <input
-        type="text"
-        placeholder={placeholder}
-        value={draft}
-        onChange={(event) => {
-          setDraft(event.target.value)
-          if (error) setError('')
-        }}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            event.currentTarget.blur()
-          }
-          if (event.key === 'Escape') {
-            setDraft(value ?? '')
-            setError('')
-            event.currentTarget.blur()
-          }
-        }}
-      />
-      {error && <span className="subtle-note" role="alert">{error}</span>}
-    </div>
-  )
-}
-
-export default function SceneControlsPanel({
-  cameraMode,
-  setCameraMode,
+function MaterialsSection({
   floor,
   ceiling,
   walls,
@@ -174,23 +159,47 @@ export default function SceneControlsPanel({
   setCeilingMaterial,
   setWall,
   wallOrder,
-  furniturePlacement,
-  setFurniturePlacement,
-  selectedRoom,
-  selectedFurniture,
-  selectedFurnitureId,
-  setSelectedFurnitureId,
-  roomFurniture,
-  updateSelectedFurniture,
-  handlePlaceFurniture,
-  recentFurniture,
-  sampleFurnitureTemplates,
-  removeFurniture,
-  resetScene,
-  firstPerson,
-  setFirstPersonSettings,
-  floorPlan,
 }) {
+  const [surfaceTarget, setSurfaceTarget] = useState('floor')
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const { items, loading, error, retry } = useAssetCatalog('materials', pickerOpen)
+
+  const currentMaterial =
+    surfaceTarget === 'floor'
+      ? floor
+      : surfaceTarget === 'ceiling'
+        ? ceiling
+        : surfaceTarget === 'walls'
+          ? walls[wallOrder[0]]
+          : walls[surfaceTarget]
+
+  const applyToTargets = (patch) => {
+    if (surfaceTarget === 'floor') {
+      setFloorMaterial(patch)
+    } else if (surfaceTarget === 'ceiling') {
+      setCeilingMaterial(patch)
+    } else if (surfaceTarget === 'walls') {
+      for (const wallKey of wallOrder) setWall(wallKey, patch)
+    } else {
+      setWall(surfaceTarget, patch)
+    }
+  }
+
+  const applyMaterial = (entry) => {
+    applyToTargets(materialPatch(entry))
+    setPickerOpen(false)
+  }
+
+  const clearMaterial = () => {
+    applyToTargets({ materialId: undefined, textureUrl: undefined })
+  }
+
+  const updateTextureSetting = (key, rawValue) => {
+    const parsed = Number(rawValue)
+    if (!Number.isFinite(parsed)) return
+    applyToTargets({ [key]: parsed })
+  }
+
   const floorPresetName = matchPresetName(floorTextures, floor)
   const ceilingPresetName = matchPresetName(wallTextures, ceiling)
   const firstWallPreset = matchPresetName(wallTextures, walls[wallOrder[0]])
@@ -218,6 +227,249 @@ export default function SceneControlsPanel({
     }
   }
 
+  return (
+    <ControlSection title="Materials" icon="materials" hint="Apply bundled PBR materials per surface.">
+      <div className="labeled-control">
+        <label htmlFor="material-surface-target">Surface target</label>
+        <select
+          id="material-surface-target"
+          value={surfaceTarget}
+          onChange={(event) => {
+            setSurfaceTarget(event.target.value)
+            setPickerOpen(false)
+          }}
+        >
+          {TARGET_OPTIONS.map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="material-picker-actions">
+        <button
+          type="button"
+          className="room-chip"
+          aria-expanded={pickerOpen}
+          onClick={() => setPickerOpen((value) => !value)}
+        >
+          Choose material
+        </button>
+        <button type="button" className="room-chip" onClick={clearMaterial}>
+          Clear material
+        </button>
+      </div>
+
+      {currentMaterial.materialId && (
+        <p className="subtle-note">Active material: {currentMaterial.materialId}</p>
+      )}
+
+      {pickerOpen && (
+        <AssetPicker
+          items={items}
+          loading={loading}
+          error={error}
+          onRetry={retry}
+          noun="material"
+          searchLabel="Search materials"
+          categoryLabel="Material category"
+          actionLabel="Apply"
+          onChoose={applyMaterial}
+        />
+      )}
+
+      <div className="transform-grid">
+        <label>
+          Texture scale
+          <input
+            type="number"
+            min="0.05"
+            max="20"
+            step="0.1"
+            value={currentMaterial.textureScale ?? 1}
+            onChange={(event) => updateTextureSetting('textureScale', event.target.value)}
+          />
+        </label>
+        <label>
+          Texture rotation
+          <input
+            type="number"
+            min="-360"
+            max="360"
+            step="15"
+            value={currentMaterial.textureRotation ?? 0}
+            onChange={(event) => updateTextureSetting('textureRotation', event.target.value)}
+          />
+        </label>
+      </div>
+
+      <label>
+        Floor Color
+        <input
+          type="color"
+          value={floor.color}
+          onChange={(e) => setFloorMaterial({ color: e.target.value })}
+        />
+      </label>
+
+      <div className="labeled-control">
+        <label htmlFor="floor-preset-select">Floor Preset</label>
+        <select
+          id="floor-preset-select"
+          value={floorPresetName}
+          onChange={(e) => applyFloorPreset(e.target.value)}
+        >
+          <option value="">Custom / none</option>
+          {Object.keys(floorTextures).map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </div>
+
+      <label>
+        Floor Roughness ({floor.roughness.toFixed(2)})
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value={floor.roughness}
+          onChange={(e) => setFloorMaterial({ roughness: Number(e.target.value) })}
+        />
+      </label>
+
+      <label>
+        Floor Metalness ({floor.metalness.toFixed(2)})
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value={floor.metalness}
+          onChange={(e) => setFloorMaterial({ metalness: Number(e.target.value) })}
+        />
+      </label>
+
+      <label>
+        Ceiling Color
+        <input
+          type="color"
+          value={ceiling.color}
+          onChange={(e) => setCeilingMaterial({ color: e.target.value })}
+        />
+      </label>
+
+      <label>
+        Ceiling Roughness ({ceiling.roughness.toFixed(2)})
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value={ceiling.roughness}
+          onChange={(e) => setCeilingMaterial({ roughness: Number(e.target.value) })}
+        />
+      </label>
+
+      <label>
+        Ceiling Metalness ({ceiling.metalness.toFixed(2)})
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value={ceiling.metalness}
+          onChange={(e) => setCeilingMaterial({ metalness: Number(e.target.value) })}
+        />
+      </label>
+
+      <div className="labeled-control">
+        <label htmlFor="ceiling-preset-select">Ceiling Preset</label>
+        <select
+          id="ceiling-preset-select"
+          value={ceilingPresetName}
+          onChange={(e) => applyCeilingPreset(e.target.value)}
+        >
+          <option value="">Custom / none</option>
+          {Object.keys(wallTextures).map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="control-group no-margin">
+        <p className="subtle-note">Walls</p>
+        <div className="labeled-control">
+          <label htmlFor="wall-preset-select">Wall Preset (all walls)</label>
+          <select
+            id="wall-preset-select"
+            value={wallPresetName}
+            onChange={(e) => applyWallPreset(e.target.value)}
+          >
+            <option value="">Custom / mixed</option>
+            {Object.keys(wallTextures).map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+        </div>
+        {wallOrder.map((wallKey) => (
+          <div key={wallKey} className="wall-row">
+            <span>{wallKey}</span>
+            <input
+              type="color"
+              value={walls[wallKey].color}
+              onChange={(e) => setWall(wallKey, { color: e.target.value })}
+            />
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={walls[wallKey].visible}
+                onChange={(e) => setWall(wallKey, { visible: e.target.checked })}
+              />
+              Show
+            </label>
+            <label>
+              Roughness
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={walls[wallKey].roughness}
+                onChange={(e) => setWall(wallKey, { roughness: Number(e.target.value) })}
+              />
+            </label>
+            <label>
+              Metalness
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={walls[wallKey].metalness}
+                onChange={(e) => setWall(wallKey, { metalness: Number(e.target.value) })}
+              />
+            </label>
+          </div>
+        ))}
+      </div>
+    </ControlSection>
+  )
+}
+
+function FurnitureCatalogBody({
+  furniturePlacement,
+  setFurniturePlacement,
+  selectedRoom,
+  selectedFurniture,
+  selectedFurnitureId,
+  setSelectedFurnitureId,
+  roomFurniture,
+  updateSelectedFurniture,
+  handlePlaceFurniture,
+  recentFurniture,
+  sampleFurnitureTemplates,
+  removeFurniture,
+}) {
   const importedModels = useSceneStore((state) => state.importedModels)
   const addImportedModel = useSceneStore((state) => state.addImportedModel)
   const removeImportedModel = useSceneStore((state) => state.removeImportedModel)
@@ -225,6 +477,7 @@ export default function SceneControlsPanel({
   const [modelBusy, setModelBusy] = useState(false)
   const [modelMessage, setModelMessage] = useState('')
   const [modelMessageIsError, setModelMessageIsError] = useState(false)
+  const { items: catalog, loading, error, retry } = useAssetCatalog('furniture', true)
 
   const reportModel = (message, isError = false) => {
     setModelMessage(message)
@@ -234,9 +487,9 @@ export default function SceneControlsPanel({
   const handleModelFile = async (event) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    const error = validateModelFile(file)
-    if (error) {
-      reportModel(error, true)
+    const validationError = validateModelFile(file)
+    if (validationError) {
+      reportModel(validationError, true)
       return
     }
 
@@ -291,6 +544,323 @@ export default function SceneControlsPanel({
     })
   }
 
+  const samePlacement = (placement, template) =>
+    placement &&
+    placement.type === template.type &&
+    placement.roomId === selectedRoom?.id &&
+    (placement.modelId ?? '') === (template.modelId ?? '') &&
+    (placement.catalogId ?? '') === (template.catalogId ?? '')
+
+  const legacyTemplate = (template) => {
+    const entry = catalog.find((item) => item.type === template.type)
+    return entry ? catalogTemplate(entry) : template
+  }
+
+  return (
+    <>
+      <AssetPicker
+        items={catalog}
+        loading={loading}
+        error={error}
+        onRetry={retry}
+        noun="furniture"
+        searchLabel="Search furniture"
+        categoryLabel="Furniture category"
+        actionLabel="Place"
+        emptyLabel="No matching furniture"
+        onChoose={(entry) => handlePlaceFurniture(catalogTemplate(entry))}
+      />
+
+      <div className="control-group no-margin">
+        <p className="subtle-note">Imported 3D models (.glb, max {MAX_MODEL_MB} MB)</p>
+        <div className="model-import-row">
+          <input
+            ref={modelInputRef}
+            type="file"
+            accept=".glb,model/gltf-binary"
+            className="visually-hidden"
+            onChange={handleModelFile}
+            aria-label="Upload a .glb furniture model"
+          />
+          <button
+            type="button"
+            className="room-chip"
+            onClick={() => modelInputRef.current?.click()}
+            disabled={modelBusy}
+          >
+            Upload .glb
+          </button>
+          <button
+            type="button"
+            className="room-chip"
+            onClick={handleLoadSample}
+            disabled={modelBusy}
+          >
+            Load sample
+          </button>
+        </div>
+        {modelMessage && (
+          <p
+            className={`subtle-note${modelMessageIsError ? ' model-import-error' : ''}`}
+            role={modelMessageIsError ? 'alert' : 'status'}
+          >
+            {modelMessage}
+          </p>
+        )}
+        {importedModels.length > 0 && (
+          <ul className="imported-model-list">
+            {importedModels.map((model) => (
+              <li key={model.id}>
+                <span className="imported-model-name" title={model.name}>
+                  {model.name}
+                </span>
+                <span className="imported-model-actions">
+                  <button
+                    type="button"
+                    onClick={() => placeImportedModel(model)}
+                    disabled={!selectedRoom}
+                  >
+                    Place
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeImportedModel(model.id)}
+                    aria-label={`Remove ${model.name}`}
+                  >
+                    Remove
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {recentFurniture.length > 0 && (
+        <div className="control-group no-margin">
+          <p className="subtle-note">Recent</p>
+          <div className="room-chip-grid">
+            {recentFurniture.map((template) => (
+              <button
+                key={`recent-${template.catalogId ?? template.modelId ?? template.type}`}
+                type="button"
+                className={`room-chip ${samePlacement(furniturePlacement, template) ? 'active' : ''}`}
+                onClick={() => handlePlaceFurniture(template)}
+                disabled={!selectedRoom}
+              >
+                {template.label ?? template.type}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="room-chip-grid">
+        {sampleFurnitureTemplates.map((template) => {
+          const resolved = legacyTemplate(template)
+          return (
+            <button
+              key={template.type}
+              type="button"
+              className={`room-chip ${samePlacement(furniturePlacement, resolved) ? 'active' : ''}`}
+              onClick={() => handlePlaceFurniture(resolved)}
+              disabled={!selectedRoom}
+            >
+              Place {template.type}
+            </button>
+          )
+        })}
+      </div>
+
+      {furniturePlacement && (
+        <div className="control-group no-margin">
+          <p className="subtle-note">
+            Placement active: click in 3D to drop {furniturePlacement.type}.{' '}
+            <button type="button" className="text-link" onClick={() => setFurniturePlacement(null)}>
+              Cancel
+            </button>
+          </p>
+          <p className="subtle-note">Tips: Q/E rotate, G toggle snap, Esc cancel placement.</p>
+
+          <label>
+            Rotation ({(furniturePlacement.rotationY ?? 0).toFixed(2)} rad)
+            <input
+              type="range"
+              min={-Math.PI}
+              max={Math.PI}
+              step={0.05}
+              value={furniturePlacement.rotationY ?? 0}
+              onChange={(e) =>
+                setFurniturePlacement({
+                  ...furniturePlacement,
+                  rotationY: Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={furniturePlacement.snapToGrid}
+              onChange={(e) =>
+                setFurniturePlacement({
+                  ...furniturePlacement,
+                  snapToGrid: e.target.checked,
+                })
+              }
+            />
+            <span className="icon-label">
+              <ControlIcon name="workspace" size={14} />
+              Snap placement to grid
+            </span>
+          </label>
+        </div>
+      )}
+
+      <label>
+        Selected
+        <select
+          value={selectedFurnitureId}
+          onChange={(e) => setSelectedFurnitureId(e.target.value)}
+        >
+          <option value="">None</option>
+          {roomFurniture.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label ?? item.type} ({item.id.slice(-4)})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {selectedFurniture && (
+        <div className="transform-grid">
+          <label>
+            X
+            <NumberField
+              step={0.1}
+              value={selectedFurniture.position[0]}
+              onCommit={(value) =>
+                updateSelectedFurniture('position', [
+                  value,
+                  selectedFurniture.position[1],
+                  selectedFurniture.position[2],
+                ])
+              }
+            />
+          </label>
+          <label>
+            Y
+            <NumberField
+              step={0.1}
+              value={selectedFurniture.position[1]}
+              onCommit={(value) =>
+                updateSelectedFurniture('position', [
+                  selectedFurniture.position[0],
+                  value,
+                  selectedFurniture.position[2],
+                ])
+              }
+            />
+          </label>
+          <label>
+            Z
+            <NumberField
+              step={0.1}
+              value={selectedFurniture.position[2]}
+              onCommit={(value) =>
+                updateSelectedFurniture('position', [
+                  selectedFurniture.position[0],
+                  selectedFurniture.position[1],
+                  value,
+                ])
+              }
+            />
+          </label>
+          <label>
+            Rot Y
+            <NumberField
+              step={0.1}
+              value={selectedFurniture.rotation[1]}
+              onCommit={(value) =>
+                updateSelectedFurniture('rotation', [
+                  selectedFurniture.rotation[0],
+                  value,
+                  selectedFurniture.rotation[2],
+                ])
+              }
+            />
+          </label>
+          <label>
+            Scale
+            <NumberField
+              min={0.1}
+              step={0.1}
+              value={selectedFurniture.scale[0]}
+              onCommit={(value) => {
+                updateSelectedFurniture('scale', [value, value, value])
+              }}
+            />
+          </label>
+        </div>
+      )}
+
+      <ul className="furniture-list compact-list">
+        {roomFurniture.map((item) => (
+          <li key={item.id}>
+            <span>{item.label ?? item.type}</span>
+            <button type="button" onClick={() => removeFurniture(item.id)}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function FurnitureCatalogSection(props) {
+  return (
+    <ControlSection
+      title="Furniture"
+      icon="furniture"
+      lazy
+      hint="Choose what to place in the currently selected room."
+    >
+      <FurnitureCatalogBody {...props} />
+    </ControlSection>
+  )
+}
+
+export default function SceneControlsPanel({
+  cameraMode,
+  setCameraMode,
+  floor,
+  ceiling,
+  walls,
+  setFloorMaterial,
+  setCeilingMaterial,
+  setWall,
+  wallOrder,
+  furniture,
+  furniturePlacement,
+  setFurniturePlacement,
+  selectedRoom,
+  selectedFurniture,
+  selectedFurnitureId,
+  setSelectedFurnitureId,
+  roomFurniture,
+  updateSelectedFurniture,
+  updateFurniture,
+  handlePlaceFurniture,
+  recentFurniture,
+  sampleFurnitureTemplates,
+  removeFurniture,
+  resetScene,
+  firstPerson,
+  setFirstPersonSettings,
+  floorPlan,
+}) {
   return (
     <>
       <ControlSection
@@ -398,410 +968,39 @@ export default function SceneControlsPanel({
 
       <SunlightSection />
 
+      <LightingControls
+        defaultOpen={floorPlan.uiMode === 'visualize'}
+        furniture={furniture}
+        roomFurniture={roomFurniture}
+        updateFurniture={updateFurniture}
+      />
+
       <DesignMetricsSection />
 
-      <ControlSection title="Materials" icon="materials" hint="Quickly recolor room surfaces.">
-        <label>
-          Floor Color
-          <input
-            type="color"
-            value={floor.color}
-            onChange={(e) => setFloorMaterial({ color: e.target.value })}
-          />
-        </label>
+      <MaterialsSection
+        floor={floor}
+        ceiling={ceiling}
+        walls={walls}
+        setFloorMaterial={setFloorMaterial}
+        setCeilingMaterial={setCeilingMaterial}
+        setWall={setWall}
+        wallOrder={wallOrder}
+      />
 
-        <label>
-          Floor Preset
-          <select value={floorPresetName} onChange={(e) => applyFloorPreset(e.target.value)}>
-            <option value="">Custom / none</option>
-            {Object.keys(floorTextures).map((name) => (
-              <option key={name} value={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          Floor Roughness ({floor.roughness.toFixed(2)})
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={floor.roughness}
-            onChange={(e) => setFloorMaterial({ roughness: Number(e.target.value) })}
-          />
-        </label>
-
-        <label>
-          Floor Metalness ({floor.metalness.toFixed(2)})
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={floor.metalness}
-            onChange={(e) => setFloorMaterial({ metalness: Number(e.target.value) })}
-          />
-        </label>
-
-        <label>
-          Floor Texture URL
-          <TextureUrlInput
-            key={floor.textureUrl ?? 'empty'}
-            placeholder="https://... or /textures/floor.jpg"
-            value={floor.textureUrl}
-            onCommit={(textureUrl) => setFloorMaterial({ textureUrl })}
-          />
-        </label>
-
-        <label>
-          Ceiling Color
-          <input
-            type="color"
-            value={ceiling.color}
-            onChange={(e) => setCeilingMaterial({ color: e.target.value })}
-          />
-        </label>
-
-        <label>
-          Ceiling Roughness ({ceiling.roughness.toFixed(2)})
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={ceiling.roughness}
-            onChange={(e) => setCeilingMaterial({ roughness: Number(e.target.value) })}
-          />
-        </label>
-
-        <label>
-          Ceiling Metalness ({ceiling.metalness.toFixed(2)})
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={ceiling.metalness}
-            onChange={(e) => setCeilingMaterial({ metalness: Number(e.target.value) })}
-          />
-        </label>
-
-        <label>
-          Ceiling Preset
-          <select value={ceilingPresetName} onChange={(e) => applyCeilingPreset(e.target.value)}>
-            <option value="">Custom / none</option>
-            {Object.keys(wallTextures).map((name) => (
-              <option key={name} value={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-
-        <div className="control-group no-margin">
-          <p className="subtle-note">Walls</p>
-          <label>
-            Wall Preset (all walls)
-            <select value={wallPresetName} onChange={(e) => applyWallPreset(e.target.value)}>
-              <option value="">Custom / mixed</option>
-              {Object.keys(wallTextures).map((name) => (
-                <option key={name} value={name}>{name}</option>
-              ))}
-            </select>
-          </label>
-          {wallOrder.map((wallKey) => (
-            <div key={wallKey} className="wall-row">
-              <span>{wallKey}</span>
-              <input
-                type="color"
-                value={walls[wallKey].color}
-                onChange={(e) => setWall(wallKey, { color: e.target.value })}
-              />
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  checked={walls[wallKey].visible}
-                  onChange={(e) => setWall(wallKey, { visible: e.target.checked })}
-                />
-                Show
-              </label>
-              <TextureUrlInput
-                key={walls[wallKey].textureUrl ?? 'empty'}
-                className="wall-texture"
-                placeholder="Texture URL"
-                value={walls[wallKey].textureUrl}
-                onCommit={(textureUrl) => setWall(wallKey, { textureUrl })}
-              />
-              <label>
-                Roughness
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={walls[wallKey].roughness}
-                  onChange={(e) => setWall(wallKey, { roughness: Number(e.target.value) })}
-                />
-              </label>
-              <label>
-                Metalness
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={walls[wallKey].metalness}
-                  onChange={(e) => setWall(wallKey, { metalness: Number(e.target.value) })}
-                />
-              </label>
-            </div>
-          ))}
-        </div>
-      </ControlSection>
-
-      <ControlSection title="Furniture" icon="furniture">
-        <p className="subtle-note">Choose what to place in the currently selected room.</p>
-
-        <div className="control-group no-margin">
-          <p className="subtle-note">Imported 3D models (.glb, max {MAX_MODEL_MB} MB)</p>
-          <div className="model-import-row">
-            <input
-              ref={modelInputRef}
-              type="file"
-              accept=".glb,model/gltf-binary"
-              className="visually-hidden"
-              onChange={handleModelFile}
-              aria-label="Upload a .glb furniture model"
-            />
-            <button
-              type="button"
-              className="room-chip"
-              onClick={() => modelInputRef.current?.click()}
-              disabled={modelBusy}
-            >
-              Upload .glb
-            </button>
-            <button
-              type="button"
-              className="room-chip"
-              onClick={handleLoadSample}
-              disabled={modelBusy}
-            >
-              Load sample
-            </button>
-          </div>
-          {modelMessage && (
-            <p
-              className={`subtle-note${modelMessageIsError ? ' model-import-error' : ''}`}
-              role={modelMessageIsError ? 'alert' : 'status'}
-            >
-              {modelMessage}
-            </p>
-          )}
-          {importedModels.length > 0 && (
-            <ul className="imported-model-list">
-              {importedModels.map((model) => (
-                <li key={model.id}>
-                  <span className="imported-model-name" title={model.name}>
-                    {model.name}
-                  </span>
-                  <span className="imported-model-actions">
-                    <button
-                      type="button"
-                      onClick={() => placeImportedModel(model)}
-                      disabled={!selectedRoom}
-                    >
-                      Place
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeImportedModel(model.id)}
-                      aria-label={`Remove ${model.name}`}
-                    >
-                      Remove
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {recentFurniture.length > 0 && (
-          <div className="control-group no-margin">
-            <p className="subtle-note">Recent</p>
-            <div className="room-chip-grid">
-              {recentFurniture.map((template) => (
-                <button
-                  key={`recent-${template.type}`}
-                  type="button"
-                  className={`room-chip ${furniturePlacement?.type === template.type ? 'active' : ''}`}
-                  onClick={() => handlePlaceFurniture(template)}
-                  disabled={!selectedRoom}
-                >
-                  {template.label ?? template.type}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="room-chip-grid">
-          {sampleFurnitureTemplates.map((template) => (
-            <button
-              key={template.type}
-              type="button"
-              className={`room-chip ${furniturePlacement?.type === template.type ? 'active' : ''}`}
-              onClick={() => handlePlaceFurniture(template)}
-              disabled={!selectedRoom}
-            >
-              Place {template.type}
-            </button>
-          ))}
-        </div>
-
-        {furniturePlacement && (
-          <div className="control-group no-margin">
-            <p className="subtle-note">
-              Placement active: click in 3D to drop {furniturePlacement.type}.{' '}
-              <button type="button" className="text-link" onClick={() => setFurniturePlacement(null)}>
-                Cancel
-              </button>
-            </p>
-            <p className="subtle-note">Tips: Q/E rotate, G toggle snap, Esc cancel placement.</p>
-
-            <label>
-              Rotation ({(furniturePlacement.rotationY ?? 0).toFixed(2)} rad)
-              <input
-                type="range"
-                min={-Math.PI}
-                max={Math.PI}
-                step="0.05"
-                value={furniturePlacement.rotationY ?? 0}
-                onChange={(e) =>
-                  setFurniturePlacement({
-                    ...furniturePlacement,
-                    rotationY: Number(e.target.value),
-                  })
-                }
-              />
-            </label>
-
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={furniturePlacement.snapToGrid}
-                onChange={(e) =>
-                  setFurniturePlacement({
-                    ...furniturePlacement,
-                    snapToGrid: e.target.checked,
-                  })
-                }
-              />
-              <span className="icon-label">
-                <ControlIcon name="workspace" size={14} />
-                Snap placement to grid
-              </span>
-            </label>
-          </div>
-        )}
-
-        <label>
-          Selected
-          <select
-            value={selectedFurnitureId}
-            onChange={(e) => setSelectedFurnitureId(e.target.value)}
-          >
-            <option value="">None</option>
-            {roomFurniture.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label ?? item.type} ({item.id.slice(-4)})
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {selectedFurniture && (
-          <div className="transform-grid">
-            <label>
-              X
-              <NumberField
-                step={0.1}
-                value={selectedFurniture.position[0]}
-                onCommit={(value) =>
-                  updateSelectedFurniture('position', [
-                    value,
-                    selectedFurniture.position[1],
-                    selectedFurniture.position[2],
-                  ])
-                }
-              />
-            </label>
-            <label>
-              Y
-              <NumberField
-                step={0.1}
-                value={selectedFurniture.position[1]}
-                onCommit={(value) =>
-                  updateSelectedFurniture('position', [
-                    selectedFurniture.position[0],
-                    value,
-                    selectedFurniture.position[2],
-                  ])
-                }
-              />
-            </label>
-            <label>
-              Z
-              <NumberField
-                step={0.1}
-                value={selectedFurniture.position[2]}
-                onCommit={(value) =>
-                  updateSelectedFurniture('position', [
-                    selectedFurniture.position[0],
-                    selectedFurniture.position[1],
-                    value,
-                  ])
-                }
-              />
-            </label>
-            <label>
-              Rot Y
-              <NumberField
-                step={0.1}
-                value={selectedFurniture.rotation[1]}
-                onCommit={(value) =>
-                  updateSelectedFurniture('rotation', [
-                    selectedFurniture.rotation[0],
-                    value,
-                    selectedFurniture.rotation[2],
-                  ])
-                }
-              />
-            </label>
-            <label>
-              Scale
-              <NumberField
-                min={0.1}
-                step={0.1}
-                value={selectedFurniture.scale[0]}
-                onCommit={(value) => {
-                  updateSelectedFurniture('scale', [value, value, value])
-                }}
-              />
-            </label>
-          </div>
-        )}
-
-        <ul className="furniture-list compact-list">
-          {roomFurniture.map((item) => (
-            <li key={item.id}>
-              <span>{item.label ?? item.type}</span>
-              <button type="button" onClick={() => removeFurniture(item.id)}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      </ControlSection>
+      <FurnitureCatalogSection
+        furniturePlacement={furniturePlacement}
+        setFurniturePlacement={setFurniturePlacement}
+        selectedRoom={selectedRoom}
+        selectedFurniture={selectedFurniture}
+        selectedFurnitureId={selectedFurnitureId}
+        setSelectedFurnitureId={setSelectedFurnitureId}
+        roomFurniture={roomFurniture}
+        updateSelectedFurniture={updateSelectedFurniture}
+        handlePlaceFurniture={handlePlaceFurniture}
+        recentFurniture={recentFurniture}
+        sampleFurnitureTemplates={sampleFurnitureTemplates}
+        removeFurniture={removeFurniture}
+      />
 
       <button type="button" className="danger" onClick={resetScene}>
         <span className="icon-label">

@@ -29,8 +29,18 @@ export default function useRecentFurniture() {
 
   const addRecentFurniture = (template) => {
     setRecentFurniture((current) => {
-      const next = [template, ...current.filter((item) => item.type !== template.type)]
-      return next.slice(0, 6)
+      const identity = template.catalogId != null
+        ? `catalog:${template.catalogId}`
+        : template.modelId != null
+          ? `model:${template.modelId}`
+          : `type:${template.type}`
+      const same = (item) => (item.catalogId != null
+        ? `catalog:${item.catalogId}`
+        : item.modelId != null
+          ? `model:${item.modelId}`
+          : `type:${item.type}`) === identity
+      const next = [template, ...current.filter((item) => !same(item))]
+      return next.slice(0, 8)
     })
   }
 

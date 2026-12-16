@@ -1,9 +1,15 @@
 // Collapsible controls section.
+import { useState } from 'react'
 import { ControlIcon } from '@components/ui/ControlIcons'
 
-export default function ControlSection({ title, icon, defaultOpen = false, hint, children }) {
+export default function ControlSection({ title, icon, defaultOpen = false, hint, lazy = false, children }) {
+  const [open, setOpen] = useState(defaultOpen)
   return (
-    <details className="control-section" open={defaultOpen}>
+    <details
+      className="control-section"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>
         <span className="icon-label">
           <span className="icon-badge">
@@ -14,7 +20,7 @@ export default function ControlSection({ title, icon, defaultOpen = false, hint,
       </summary>
       <div className="control-section-body">
         {hint ? <p className="control-hint">{hint}</p> : null}
-        {children}
+        {(!lazy || open) ? children : null}
       </div>
     </details>
   )
