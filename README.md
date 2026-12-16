@@ -87,12 +87,22 @@ baseline, not a green checkpoint. `CHROME_PATH` can select an installed Chromium
 The check rejects audits that redirect to a different origin, path or query, so a
 fast login/error page cannot pass as the requested landing page.
 
-The 2026-12-16 final local production check improved from mobile **59 → 96** and
-desktop **93 → 88** (three-run medians). The deployed baseline was mobile **47**,
-desktop **88**. Mobile initial script transfer fell from 642.9 to 128.1 KiB and
-TBT from 1619 to 82 ms. Desktop still initializes the visible 3D sample and pays
-for geometry/render setup; its after-control TBT is 279 ms. The mobile preview
+The 2026-12-16 final local production control improved from mobile **59 → 97**
+and desktop **93 → 88** (three-run medians; the earlier full control was 96/88).
+Local mobile script transfer fell from 642.9 to 128.1 KiB and TBT from 1619 to
+79 ms. Desktop still initializes the visible 3D sample and pays for
+geometry/render setup; its final after-control TBT is 288 ms. The mobile preview
 loads when scrolled fully into view, not after an audit-specific timer.
+
+After implementation commit `8b8a375` reached the public URL, the same deployed
+audits improved from mobile **47 → 98** and desktop **88 → 90**. Mobile LCP fell
+from 5451 to 2290 ms, TBT from 1411 to 78 ms, Speed Index from 4468 to 2147 ms,
+and script transfer from 522.1 to 132.3 KiB; CLS stayed zero. Desktop after:
+LCP 670 ms, TBT 265 ms, CLS zero, Speed Index 674 ms and scripts 374.7 KiB.
+Remaining mobile opportunities are about 60 KiB unused JS and 150 ms
+render-blocking CSS; desktop still pays for visible 3D startup. Live audit fetch
+times span 18:23:54–18:24:42 UTC; raw evidence is in
+`screenshots/performance/after-deployed-2026-12-16T18-23-51-112Z/`.
 
 Measurements used Lighthouse 13.8.0, Headless Chrome 159, Node 26.7.0, an Intel
 i5-1245U (12 logical CPUs), and 15.7 GiB RAM. Mobile used the default simulated

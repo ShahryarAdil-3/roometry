@@ -45,28 +45,48 @@
 ### Measurements
 Three cold runs per mode, mobile first, then desktop; medians. Lighthouse 13.8.0,
 Headless Chrome 159, Node 26.7.0, Intel i5-1245U / 12 logical CPUs / 15.7 GiB RAM.
-Mobile default simulation: 4x CPU, 150 ms RTT, 1638.4 Kbps, 412x823. Desktop uses
-the desktop preset. Builds/tests were not run concurrently with audits.
+Mobile default simulation: 4x CPU, 150 ms RTT, 1638.4 Kbps, 412x823. Desktop preset:
+1x CPU, 40 ms RTT, 10240 Kbps, 1350x940. Builds/tests were not run concurrently
+with audits.
 
 | Production target | Performance | LCP ms | TBT ms | CLS | Speed Index ms | Script transfer KiB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Local before, mobile | 59 | 3013 | 1619 | 0.000695 | 4153 | 642.9 |
-| Local after, mobile | 96 | 2561 | 82 | 0 | 1529 | 128.1 |
+| Local after, mobile | 97 | 2561 | 79 | 0 | 884 | 128.1 |
 | Local before, desktop | 93 | 861 | 178 | 0.000234 | 1148 | 507.9 |
-| Local after, desktop | 88 | 828 | 279 | 0 | 289 | 364.6 |
+| Local after, desktop | 88 | 825 | 288 | 0 | 359 | 364.6 |
 | Deployed before, mobile | 47 | 5451 | 1411 | 0 | 4468 | 522.1 |
+| Deployed after, mobile | 98 | 2290 | 78 | 0 | 2147 | 132.3 |
 | Deployed before, desktop | 88 | 1231 | 222 | 0.000234 | 1399 | 522.1 |
+| Deployed after, desktop | 90 | 670 | 265 | 0 | 674 | 374.7 |
 
 - Evidence directories under ignored `screenshots/performance/`:
   `before-local-2026-12-16T17-19-12-617Z`,
   `before-deployed-2026-12-16T17-23-30-884Z`,
-  `check-2026-12-16T18-16-18-090Z` (final full production check).
-  Final local score samples: mobile 96/97/96; desktop 85/88/90.
+  `check-2026-12-16T18-16-18-090Z` (earlier full production control, 96/88),
+  `after-deployed-2026-12-16T18-23-51-112Z` (public deployment after),
+  `docs-check-2026-12-16T18-29-49-361Z` (final full production checkpoint).
+  Final local score samples: mobile 97/97/97; desktop 88/87/88. Live score
+  samples: mobile 97/98/98; desktop 90/87/90. Live audit fetch times span
+  18:23:54–18:24:42 UTC; final local fetch times span 18:29:52–18:30:38 UTC.
+  Only README/changelog changed after the implementation checkpoint; no source
+  or test changes followed the 200-test pass.
+- Implementation commit `8b8a375` was pushed normally on `main`. The existing
+  Vercel auto-deploy reached the public alias before the after audits; HTML
+  contains the two font preloads and entry `/assets/index-D4Aa2fQI.js`.
+- Live after decoded JavaScript: 407145 bytes mobile, 1308238 bytes desktop.
+  Total transfer: 245710 bytes mobile, 493830 bytes desktop. These differ from
+  the compressed script-transfer column, which includes all scripts requested
+  during each audit, not only the initial entry graph.
 - Before: unused JavaScript, long tasks/script execution and render-blocking
-  font/CSS requests were the biggest opportunities. After mobile: about 58 KiB
-  unused JS and 150 ms render-blocking CSS remain. Desktop still pays for visible
-  3D geometry/renderer startup; its local score is lower than baseline, despite
-  faster visual completion. No animations were removed to manufacture a score.
+  font/CSS requests were the biggest opportunities. Local after mobile: about
+  58 KiB unused JS and 150 ms render-blocking CSS remain. Live after mobile:
+  about 60 KiB unused JS (300 ms estimated savings) and 150 ms render-blocking
+  CSS. Live desktop: about 167 KiB unused JS (120 ms estimated savings), script
+  execution and long tasks (250–300 ms). Desktop still pays for visible 3D
+  geometry/renderer startup; its local score is lower than baseline, despite
+  faster visual completion, while deployed desktop improved from 88 to 90.
+  No animations were removed to manufacture a score.
 - Lint, typecheck, production build, aggregate/chunk bundle budgets and all
   light/dark token contrast checks pass. Initial graph: 127.3 KiB gzip across
   two files (limit 150 KiB). Vite's lazy renderer >500 kB raw warning and Node's
