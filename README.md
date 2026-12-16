@@ -109,9 +109,18 @@ i5-1245U (12 logical CPUs), and 15.7 GiB RAM. Mobile used the default simulated
 4× CPU slowdown, 150 ms RTT, 1638.4 Kbps throughput and 412×823 viewport; desktop
 used Lighthouse's desktop preset. Scores vary with machine load and network.
 The incident's detailed evidence and verification notes are in `CHANGELOG.md`.
-Final verification: `npm run check` passed and all **200 Playwright tests passed
-in 7.7 minutes**. Manual visual QA/screenshots were attempted but blocked by an
-unavailable in-app browser surface; those checks are not claimed as passed.
+
+After the 2026-12-17 materials, furniture and lighting checkpoint, the same local
+production check scored mobile **96** (97/96/96; LCP 2560 ms, TBT 79 ms, CLS 0,
+Speed Index 1527 ms) and desktop **88** (89/88/87; LCP 375 ms, TBT 276 ms, CLS 0,
+Speed Index 279 ms). Initial static JavaScript stayed at 127.3 KiB gzip across
+two files, and the editor chunk measured 37.8 KiB gzip; raw evidence is in
+`screenshots/performance/check-2026-12-16T19-48-14-708Z/`. Headless visual QA
+screenshots of both pickers and the lit scene were inspected under
+`screenshots/qa-*-2026-12-17.png`; they caught and led to fixes for clipped
+thumbnail cards and overly dim physical fixture lights. The final verification
+run passed all **219 Playwright tests** in 9.5 minutes, and `npm run check`
+(lint, typecheck, build, bundle, contrast and Lighthouse) exited 0.
 
 For the browser tests, install Chromium once with `npx playwright install chromium`.
 Playwright starts Vite automatically and checks the auth redirect, desktop-width
@@ -243,6 +252,36 @@ Check the currently deployed rules first — older `rooms` documents without a
   shadows sweep across the model, and **Animate the sunlight sweep** moves the
   sun through the day. The settings (off by default) persist with the scene but
   stay outside undo history.
+- **Materials** — open **Materials** in the sidebar to search 28 bundled CC0 PBR
+  sets by name or category (wood, brick, concrete, plaster, stone, tiles,
+  wallpaper) with generated thumbnails. Pick a target (floor, ceiling, all walls
+  or one cardinal wall) and click a material; only the small catalog JSON loads
+  at first, and albedo/roughness/normal maps are requested when a surface uses
+  them. Per-surface **texture scale** (0.05–20) and **rotation** (degrees) are
+  saved with the surface. Legacy URL imports are rejected; only same-origin
+  `/materials/` and `/textures/` paths survive load/save, and **Clear material**
+  returns the surface to a plain colour.
+- **Furniture** — the searchable, category-filtered furniture picker lists 19
+  local GLB models (seating, tables, storage, beds and the four fixture kinds)
+  with thumbnails, licences and correct real-world dimensions. Choosing an item
+  enters placement mode: the ghost snaps to the room footprint (including
+  concave polygons), Q/E rotates, G toggles grid snap, Enter or click places,
+  Esc cancels. Recent choices are kept in the browser. Imported user `.glb`
+  files and the built-in sample still work alongside the catalog.
+- **Lighting mode** — open **Lighting mode** (in All tools or Visual tools) and
+  enable it to replace the studio hemisphere/ambient/directional/spot fill
+  with a dark scene lit only by placed fixtures and daylight through real wall
+  and window openings. Fixtures (floor, table, ceiling pendant, wall sconce)
+  have per-item on/off, intensity 0–200 and colour temperature 2200–6500 K;
+  up to 8 active fixtures emit direct light and the first 3 cast shadows (extra
+  fixtures still glow as bulbs). Exposure 0–3, tone mapping (ACES Filmic, AgX,
+  Neutral), daylight intensity 0–8, daylight colour and time-of-day presets
+  drive the look; the Sunlight study date/latitude controls are reused and its
+  animation also runs in lighting mode. The lighting rig is a lazy chunk
+  requested only after enabling; turning the mode off restores the studio
+  renderer and exposure. Placement understands mount types: pendants sit at
+  the ceiling, wall sconces snap to the nearest wall face facing inward, and
+  table lamps sit on the highest furniture surface below them.
 - **Design metrics** — the sidebar shows each room's floor area, wall length
   and a study cost estimate (floor rate per m² plus wall rate per metre, both
   editable along with the currency). Figures are measured from the real room
@@ -279,11 +318,19 @@ src/
   hooks/useDialogFocus.js focus trap, Escape close and focus restore for modals
   store/useSceneStore.ts  the single scene store (rooms, walls, furniture,
                           materials, UI mode) with persist + hydration merge
-  scenes/Room.tsx         the 3D room, walls, doors and furniture renderer
+  scenes/Room.tsx         the 3D room, walls, openings and furniture renderer
+  scenes/PbrMaterial.tsx  shared PBR texture/map loader with lazy image decode
+  components/canvas/3d/   CatalogModel (local GLB furniture), LightingRig
+                          (code-split fixture lights), SunLight, FurnitureModel
+  components/layout/Sidebar/scene/  material/furniture pickers, lighting controls
+  hooks/useAssetCatalog.js lazy catalog JSON fetching with retry
   firebase/               Firebase init and Firestore project helpers
   utils/                  floor-plan image analysis (sync + worker), polygon
-                          geometry, openings, project snapshots/storage,
+                          geometry, openings, local material catalogue/sanitiser,
+                          lighting fixtures/temperature maths,
                           sun-position and design-metric maths
+public/materials/         28 bundled CC0 PBR materials (catalog, licences, maps)
+public/furniture/         19 bundled GLB models (catalog, licences, thumbnails)
 ```
 
 ## Notable behaviour
@@ -321,6 +368,25 @@ src/
   arrow); PNG export rasterizes that SVG through an image and a canvas capped at
   2400 px. Furniture rotation follows the same convention as the 3D scene, so
   the sheet matches the view. No network calls or extra dependencies.
+- **Local PBR rendering.** Textures and models never come from a CDN. The
+  material catalogue stores 1K source maps downsampled to ≤512 px (albedo JPEG,
+  roughness and OpenGL-convention normal PNG, 128 px thumbnail) with full
+  licence records in `public/materials/licenses.json`; the furniture catalogue
+  has 19 GLBs (22 MB total) with provenance and attribution in
+  `public/furniture/licenses.json`. Physical UVs are measured in metres and
+  rotated before dividing by each material's tile size, so larger surfaces tile
+  rather than stretch; rectangular and concave polygon surfaces (2D and 3D) use
+  the same metre-based mapping. Images use `loading="lazy"`, and only the small
+  catalog JSON is fetched at startup or when a picker opens.
+- **Opt-in lighting renderer.** All studio lights live behind
+  `lighting.enabled === false`; when enabled, `LightingRig` (a separate lazy
+  chunk) creates at most 8 SpotLights and 3 shadow maps, warm/cool colours are
+  derived from fixture temperature, and bulbs are positioned using the model's
+  catalog mount and local bulb offset. SunLight uses the Sunlight-study solar
+  position independent of whether the study is enabled, contributes zero below
+  the horizon, and all rooms get an invisible polygon roof shadow blocker plus
+  thick BoxGeometry walls so daylight enters only through openings. Lighting
+  settings persist with the scene but are outside undo history.
 - **3D wall openings.** `buildWallPieces` splits each wall into solid panels at
   door and window edges (unions overlaps, ignores out-of-bounds offsets), so
   the 3D room shows real openings. Each panel is a box carrying the room's
@@ -426,6 +492,17 @@ src/
   openings and furniture.
 - Undo history is capped at 50 steps and cleared on reload or project switch;
   it is not shared between tabs.
+- Lighting mode is a real-time approximation, not a path tracer: sunlight is a
+  single directional shadow map blocked by an invisible roof and solid walls;
+  fixture lights are point-like shadowed spotlights aimed at the floor, with no
+  global illumination, reflections or light probes, and only the first 8 active
+  fixtures emit light (first 3 shadowed). The ceiling is hidden in orbit view and
+  the roof blocker is invisible, so lighting beauty is best seen in first-person
+  or from a low angle through windows.
+- The bundled material library downsamples source maps to 512 px and the
+  furniture catalogue totals about 22 MB; thumbnails load with the picker and
+  full textures/GLBs stay lazy, so initial editor startup is unchanged but
+  opening a project with many distinct materials/models downloads each asset once.
 - `npm run build` transpiles TypeScript but does not type-check it; run
   `npm run typecheck` separately.
 

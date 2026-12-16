@@ -1,5 +1,27 @@
 # Changelog
 
+## Local PBR materials, furniture catalog and lighting mode (2026-12-17)
+
+### What changed
+- **Local PBR material library.** Removed arbitrary URL/CDN texture imports; only local `/materials/` and `/textures/` sources are accepted. Bundled 28 CC0 material sets (7 wood, 4 brick, 4 concrete, 3 plaster, 4 stone, 4 tile, 2 wallpaper) under `public/materials/`, each with a 128 px thumbnail, 512 px albedo, roughness and OpenGL normal maps. The catalog and picker load on demand; full maps load only for materials in use. Added `materialId`, `textureScale` (0.05–20) and `textureRotation` to room surfaces, with physical metre-based UVs, per-surface repeat/rotation and polygon-room UVs in both the 2D plan and 3D scene. License records and provenance live in `public/materials/licenses.json`.
+- **Upgraded furniture catalog.** Replaced the old catalog with 19 local PBR GLB models (sofas, chairs, tables, bed, cabinets, desk, shelves and 5 fixture types), normalized to centered unit bounds with physical placement dimensions, catalog yaw metadata and shadow casting. Models, thumbnails and metadata are loaded lazily from `public/furniture/`; the new searchable picker shows category, thumbnail, name and metadata. Provenance and licenses are in `public/furniture/licenses.json` (CC0-1.0 and CC-BY-4.0; 12 sources/authors including Poly Haven, ambientCG, Khronos samples, Wayfair and independent CC0/CC-BY creators).
+- **Opt-in lighting showpiece.** Added ceiling pendant, floor lamp, table lamp and wall sconce fixtures with warm/cool temperature (2200–6500 K), 0–200 intensity and per-fixture on/off. Lighting mode removes studio fill lights, uses the extended Sunlight study for day/night sun direction and colour even when the study is disabled, lets daylight pass through real wall/window openings (invisible polygon roof blockers, shadow-casting walls, no glass shadows), and lights rooms only from placed fixtures plus daylight. Added placement mount heights (floor/ceiling/surface/wall snap), exposure and ACES/AgX/Neutral tone mapping, time-of-day controls and presets. The renderer (`LightingRig.jsx`) is dynamically imported only when lighting is enabled, caps direct fixtures at 8 and shadowed fixtures at 3, and reports readiness/budget status in the DOM.
+- **Persistence and undo.** Lighting settings, material IDs/scales/rotations, catalog IDs and fixture light settings survive save/reload, project snapshots, hydration and undo/redo; storage version remains 12.
+
+### Decisions and provenance
+- All textures and models are bundled locally with no runtime CDN dependency. Material maps are downsampled 1K sources (albedo JPEG q86, roughness and OpenGL normal 8-bit PNG, 128 px thumbnail q82); no displacement maps shipped. Furniture models retain their source licences; the floor lamp is an original procedural model. Attribution/source metadata is recorded per asset in the two `licenses.json` files.
+- Material URLs are restricted to local paths at sanitisation boundaries (`materialLibrary.js`, `textureUrl.js`) so imported projects cannot fetch remote textures.
+- Fixture UI intensity is mapped to physical candela with a gain of 2.2 after visual QA; sun and fixture shadow casters share a bounded budget to protect performance.
+- Visual QA (ignored `screenshots/qa-materials-picker-2026-12-17.png`, `qa-furniture-picker-2026-12-17.png`, `qa-lighting-evening-2026-12-17.png`, `qa-lighting-night-2026-12-17.png`) caught and fixed clipped picker cards (grid rows/button sizing), 11 px picker metadata raised to 12 px, and overly dim fixture light gain.
+
+### Tests and verification
+- Added 19 regression tests across `tests/local-materials.spec.ts`, `tests/local-materials-render.spec.ts`, `tests/local-furniture.spec.ts`, `tests/catalog-pickers.spec.ts`, `tests/lighting-mode.spec.ts` and `tests/lighting-renderer.spec.ts`. The full 219-test Playwright suite passed after the final CSS/lighting tuning in 9.5 minutes (exit 0); an intermediate rerun hit one transient `tests/editor.spec.ts` click timeout, which passed 3/3 in isolation and in the final full rerun.
+- `npm run check` passed: bundle budgets `127.3 KiB` gzip initial JavaScript across two files (limit 150 KiB), entry `124.1 kB` gzip (limit 300 kB), editor `37.8 kB` gzip (limit 270 kB); contrast audit passed; Lighthouse mobile median **96** (97/96/96; LCP 2560 ms, TBT 79 ms, CLS 0, Speed Index 1527 ms) and desktop median **88** (89/88/87; LCP 375 ms, TBT 276 ms, CLS 0, Speed Index 279 ms), above the mobile ≥80 gate. Raw evidence: `screenshots/performance/check-2026-12-16T19-48-14-708Z/` (mobile script transfer ~128.2 KiB, desktop ~363.9 KiB).
+- Commits on `main`: `e07dc55` (materials/UVs), `204a6cc` (furniture/pickers/lighting controls), `28ef7ec` (lazy lighting renderer), followed by this documentation commit.
+
+### Modern Web Guidance
+- **`optimize-image-priority`**: Picker thumbnails are small fixed 160×120 images marked `loading="lazy"` and `decoding="async"` so off-screen catalog images are not requested at all until the list is scrolled near them ("The `loading=lazy` attribute prevents images from being downloaded at all when sufficiently off-screen").
+
 ## Landing performance incident (2026-12-16)
 
 ### Root cause
