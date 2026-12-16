@@ -1,6 +1,7 @@
 // Directional sun light driven by the sunlight-study settings.
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
+import { Color } from 'three'
 import { useSceneStore } from '@store/useSceneStore'
 import { getSunPosition, sunColor, sunIntensity, sunVector } from '@utils/sunPosition'
 
@@ -8,7 +9,7 @@ import { getSunPosition, sunColor, sunIntensity, sunVector } from '@utils/sunPos
 const MINUTES_PER_SECOND = 45
 const UPDATE_INTERVAL_SECONDS = 0.15
 
-export default function SunLight({ planRadius = 8 }) {
+export default function SunLight({ planRadius = 8, active, gain = 1, tint }) {
   const sunlight = useSceneStore((state) => state.sunlight)
   const { latitude, date, timeMinutes } = sunlight
   const carryRef = useRef(0)
@@ -19,12 +20,17 @@ export default function SunLight({ planRadius = 8 }) {
   )
   const distance = Math.max(14, planRadius * 2.2)
   const position = sunVector(sun, distance)
-  const intensity = sunIntensity(sun.elevationDeg)
-  const color = sunColor(sun.elevationDeg)
+  const intensity = sun.elevationDeg > 0
+    ? sunIntensity(sun.elevationDeg) * (Number.isFinite(gain) ? Math.max(0, gain) : 1)
+    : 0
+  const color = useMemo(() => {
+    const base = sunColor(sun.elevationDeg)
+    return tint ? new Color(base).multiply(new Color(tint)) : base
+  }, [sun.elevationDeg, tint])
   const shadowRadius = Math.max(7, planRadius + 2)
 
   useFrame((_, delta) => {
-    if (!sunlight.enabled || !sunlight.animate) {
+    if (!sunlight.animate || (!sunlight.enabled && !active)) {
       carryRef.current = 0
       return
     }
