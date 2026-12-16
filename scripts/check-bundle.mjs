@@ -1,4 +1,3 @@
-// Three.js stays outside the entry bundle, shared by the lazy demo and editor scenes.
 import { gzipSync } from 'node:zlib'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -17,6 +16,32 @@ if (!existsSync(distDir)) {
 
 const files = readdirSync(distDir).filter((file) => file.endsWith('.js'))
 let failed = false
+
+try {
+  const root = resolve(distDir, '..')
+  const manifest = JSON.parse(readFileSync(join(root, '.vite/manifest.json'), 'utf8'))
+  const visited = new Set()
+  const initialFiles = new Set()
+  const collect = (key) => {
+    if (visited.has(key)) return
+    const chunk = manifest[key]
+    if (!chunk?.file) throw new Error(`Missing manifest import: ${key}`)
+    visited.add(key)
+    if (chunk.file.endsWith('.js')) initialFiles.add(chunk.file)
+    for (const dependency of chunk.imports ?? []) collect(dependency)
+  }
+  collect('index.html')
+  const bytes = [...initialFiles].reduce((sum, file) => sum + gzipSync(readFileSync(join(root, file))).length, 0)
+  const limit = 150 * KiB
+  const message = `Bundle check: initial JavaScript is ${(bytes / KiB).toFixed(1)} KiB gzip across ${initialFiles.size} files (limit 150 KiB).`
+  if (bytes > limit) {
+    console.error(message)
+    failed = true
+  } else console.log(message)
+} catch (error) {
+  console.error(`Bundle check: initial JavaScript graph could not be verified: ${error.message}`)
+  failed = true
+}
 
 for (const budget of budgets) {
   const matches = files.filter((file) => budget.match.test(file))

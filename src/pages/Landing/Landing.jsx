@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion'
+import { useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion'
+import * as motion from 'framer-motion/m'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Check, Ruler } from 'lucide-react'
 import Brand from '@components/Brand'

@@ -100,6 +100,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page.locator('.particle')).toHaveCount(0)
     const preview = page.getByRole('region', { name: 'Interactive room preview' })
     await expect(preview).toBeVisible()
+    await preview.locator('.room-preview-stage').scrollIntoViewIfNeeded()
     await expect(preview.locator('canvas')).toBeVisible()
 
     const layout = await page.evaluate(() => {
@@ -120,7 +121,7 @@ for (const width of [320, 390, 768, 1440]) {
     await page.locator('.feature-card').first().scrollIntoViewIfNeeded()
     await page.locator('.feature-card').first().hover()
     await expect(page.locator('.feature-card').first()).toHaveCSS('transform', 'none')
-    expect(await page.locator('.landing-shell').evaluate((element) =>
+    await expect.poll(() => page.locator('.landing-shell').evaluate((element) =>
       element.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running').length,
     )).toBe(0)
   })

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Suspense, lazy } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, useReducedMotion } from 'framer-motion'
+import * as motion from 'framer-motion/m'
 import {
   LayoutGrid,
   Eye,
@@ -34,7 +35,7 @@ import { clearDraft, readDraft, saveDraft } from '@utils/draftRecovery'
 import RecoveryPrompt from '@components/RecoveryPrompt'
 import SaveConflictPrompt from '@components/SaveConflictPrompt'
 import { EASE_OUT } from '../../motion/tokens'
-import '../../styles/editor-ui.css'
+import '../../App.css'
 import './Editor.css'
 
 // The 2D planner and the three.js scene are by far the heaviest parts of the

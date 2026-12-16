@@ -254,13 +254,16 @@ test.describe('contrast and typography', () => {
 
   test('auth forms stay readable in light and dark themes', async ({ page }) => {
     await page.goto('/login')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expectCleanPage(await page.evaluate(AUDIT), 'login light')
 
     await page.evaluate(() => window.localStorage.setItem('roometry-theme', 'dark'))
     await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expectCleanPage(await page.evaluate(AUDIT), 'login dark')
 
     await page.goto('/register')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expectCleanPage(await page.evaluate(AUDIT), 'register dark')
   })
 
@@ -289,6 +292,7 @@ test.describe('structure', () => {
   test('public pages keep one h1 and an ordered outline', async ({ page }) => {
     for (const path of ['/', '/login', '/register']) {
       await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       const report = await page.evaluate(AUDIT)
       expect(report.h1Count, `${path}: exactly one h1 ${JSON.stringify(report.headings)}`).toBe(1)
       expect(report.headingSkips, `${path}: heading skips`).toEqual([])

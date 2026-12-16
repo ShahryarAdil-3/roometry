@@ -66,8 +66,8 @@ test('imports a sample .glb, places it in the room and keeps it after reload', a
   expect(library).toHaveLength(1)
   expect(library[0].url).toBe('/models/sample-chair.glb')
 
-  // Reload: the model reference and library entry survive, and rendering the
-  // imported model must not throw.
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.locator('.editor-save-status')).toHaveText(/^Saved/)
   await page.reload()
   await page.getByRole('button', { name: '3D Visualize', exact: true }).click()
   await expect(page.locator('.editor-canvas-stage')).toHaveAttribute(

@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, RotateCcw, Sun, Moon, Move } from 'lucide-react'
 
@@ -48,11 +48,62 @@ function supportsWebGL() {
 
 export default function RoomPreview() {
   const reduceMotion = useReducedMotion()
-  const [available, setAvailable] = useState(supportsWebGL)
+  const [available, setAvailable] = useState(true)
+  const [ready, setReady] = useState(false)
+  const [sceneReady, setSceneReady] = useState(false)
   const [finish, setFinish] = useState(finishes[0])
   const [evening, setEvening] = useState(false)
   const [rotated, setRotated] = useState(false)
   const controlsRef = useRef(null)
+  const stageRef = useRef(null)
+
+  useEffect(() => {
+    const stage = stageRef.current
+    let idle
+    let timer
+    let scheduled = false
+    const prepare = () => {
+      setAvailable(supportsWebGL())
+      setReady(true)
+    }
+    const schedule = () => {
+      if (scheduled) return
+      scheduled = true
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(prepare, { timeout: 2000 })
+      else timer = window.setTimeout(prepare, 0)
+    }
+    let observer
+    const observe = () => {
+      if (scheduled) return
+      observer?.disconnect()
+      const visibility = stage.clientHeight <= window.innerHeight ? 1 : window.innerHeight / stage.clientHeight * 0.95
+      observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting || entry.intersectionRatio < visibility) return
+        observer.disconnect()
+        if (document.readyState === 'complete') schedule()
+        else window.addEventListener('load', schedule, { once: true })
+      }, { threshold: visibility })
+      observer.observe(stage)
+    }
+    const resize = new ResizeObserver(observe)
+    resize.observe(stage)
+    window.addEventListener('resize', observe)
+    observe()
+    return () => {
+      observer?.disconnect()
+      resize.disconnect()
+      window.removeEventListener('resize', observe)
+      window.removeEventListener('load', schedule)
+      if (idle !== undefined) window.cancelIdleCallback(idle)
+      window.clearTimeout(timer)
+    }
+  }, [])
+
+  const markUnavailable = () => {
+    const preview = stageRef.current.closest('.room-preview')
+    if (preview.contains(document.activeElement)) preview.focus()
+    setAvailable(false)
+  }
 
   const rotate = (horizontal, vertical = 0) => {
     const controls = controlsRef.current
@@ -70,19 +121,19 @@ export default function RoomPreview() {
   }
 
   return (
-    <section className={`room-preview ${evening ? 'room-preview-evening' : ''}`} aria-label="Interactive room preview">
+    <section className={`room-preview ${evening ? 'room-preview-evening' : ''}`} aria-label="Interactive room preview" tabIndex={-1}>
       <div className="room-preview-heading">
         <span className="preview-title">Sample room</span>
         <span className="preview-dimension">5 × 4 m</span>
       </div>
-      <div className="room-preview-stage">
-        {available ? <PreviewBoundary onUnavailable={() => setAvailable(false)}>
+      <div className="room-preview-stage" ref={stageRef}>
+        {available && ready ? <PreviewBoundary onUnavailable={markUnavailable}>
           <Suspense fallback={<RoomIllustration />}>
-            <RoomScene wallColor={finish.color} evening={evening} controlsRef={controlsRef} onRotate={() => setRotated(true)} interactive={!reduceMotion} />
+            <RoomScene wallColor={finish.color} evening={evening} controlsRef={controlsRef} onReady={setSceneReady} onRotate={() => setRotated(true)} interactive={!reduceMotion} />
           </Suspense>
-        </PreviewBoundary> : <RoomIllustration unavailable />}
-        {available && <span className="preview-drag-hint"><Move size={14} aria-hidden="true" /> Drag to look around</span>}
-        <fieldset disabled={!available} className="preview-camera-tools" aria-label="Room view controls">
+        </PreviewBoundary> : <RoomIllustration unavailable={!available} />}
+        {available && sceneReady && <span className="preview-drag-hint"><Move size={14} aria-hidden="true" /> Drag to look around</span>}
+        <fieldset disabled={!available || !sceneReady} className="preview-camera-tools" aria-label="Room view controls">
           <button type="button" aria-label="Rotate room left" onClick={() => rotate(-Math.PI / 8)}><ArrowLeft size={16} /></button>
           <button type="button" aria-label="Rotate room right" onClick={() => rotate(Math.PI / 8)}><ArrowRight size={16} /></button>
           <button type="button" aria-label="Tilt room view up" onClick={() => rotate(0, -0.15)}><ArrowUp size={16} /></button>
@@ -90,7 +141,7 @@ export default function RoomPreview() {
           <button type="button" aria-label="Reset room preview" onClick={reset}><RotateCcw size={16} /></button>
         </fieldset>
       </div>
-      <fieldset disabled={!available} className="preview-design-controls" aria-label="Room appearance">
+      <fieldset disabled={!available || !sceneReady} className="preview-design-controls" aria-label="Room appearance">
         <div className="preview-finishes" role="group" aria-label="Wall finish">
           <span className="preview-control-label">Wall finish</span>
           <div className="preview-swatches">

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, useReducedMotion } from 'framer-motion'
+import * as motion from 'framer-motion/m'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Brand from '@components/Brand'
 import { onAuthStateChanged, signOut } from 'firebase/auth'

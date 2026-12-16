@@ -1,5 +1,89 @@
 # Changelog
 
+## Landing performance incident (2026-12-16)
+
+### Root cause
+- The deployed landing reproduced the regression at a mobile median of 47.
+  Account/dashboard modules and Firebase initialized from the public entry;
+  the supposedly lazy procedural 3D scene mounted immediately. Baseline mobile
+  main-thread work was about 3 seconds, with large entry/renderer long tasks.
+- A remote CSS `@import` added a sequential Google Fonts request chain. Account
+  and editor-only styles also shipped on the landing's critical CSS path.
+- The landing requests no GLB or texture files: the editor's sample model was
+  not the cause and was left unchanged. The preview uses procedural geometry.
+- The first optimization pass cut script transfer but still scored 57 mobile:
+  a 75%-visible preview started 3D while partly below the fold. Waiting until the
+  room fits in view fixes that startup cost without removing the preview or
+  using audit detection, request blocking or an arbitrary delay.
+
+### Changes
+- Lazy account/dashboard/editor routes; the editor auth/guest guard lives in
+  `EditorRoute.jsx`, preserving login destinations and project route identity.
+  The public entry no longer initializes Firebase.
+- Lightweight `framer-motion/m` components under strict `LazyMotion` with
+  `domAnimation`; hero entrances, pointer tilt, pinned story crossfades, scroll
+  progress, cards, dialogs and reduced-motion behavior remain intact.
+- Preview waits for full-stage visibility (95% of a shorter viewport), page
+  load and idle time. Resize observers recalculate visibility; camera and
+  finish controls wait until the actual scene controls mount. Static illustration,
+  no-WebGL/download-error fallback, keyboard controls and reset remain.
+- Self-hosted Latin WOFF2 Archivo/Bitter/Plex fonts with OFL licenses, swap and
+  just the two critical font preloads; editor CSS travels with the editor.
+- `check:performance`: three mobile-default then three desktop-preset cold
+  production audits, median threshold 80, self-managed preview, raw JSON and
+  summary evidence. It records timing, hardware, metrics, JavaScript and
+  opportunities. Node warning output does not count as a failed server launch.
+  Redirected origin/path/query audits are rejected; real HTTP redirect regression
+  tests first reproduced false 100 scores, then passed with the target guard.
+- Manifest-based 150 KiB initial static-JS budget, shared imports counted once,
+  dynamic imports excluded, incomplete manifests rejected; old per-chunk limits
+  retained. `npm run check` now includes bundle, contrast and Lighthouse gates.
+- Regression tests cover public-service isolation, offscreen/partly visible and
+  resized mobile previews, delayed camera readiness, self-hosted fonts and the
+  aggregate static-import budget.
+
+### Measurements
+Three cold runs per mode, mobile first, then desktop; medians. Lighthouse 13.8.0,
+Headless Chrome 159, Node 26.7.0, Intel i5-1245U / 12 logical CPUs / 15.7 GiB RAM.
+Mobile default simulation: 4x CPU, 150 ms RTT, 1638.4 Kbps, 412x823. Desktop uses
+the desktop preset. Builds/tests were not run concurrently with audits.
+
+| Production target | Performance | LCP ms | TBT ms | CLS | Speed Index ms | Script transfer KiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Local before, mobile | 59 | 3013 | 1619 | 0.000695 | 4153 | 642.9 |
+| Local after, mobile | 96 | 2561 | 82 | 0 | 1529 | 128.1 |
+| Local before, desktop | 93 | 861 | 178 | 0.000234 | 1148 | 507.9 |
+| Local after, desktop | 88 | 828 | 279 | 0 | 289 | 364.6 |
+| Deployed before, mobile | 47 | 5451 | 1411 | 0 | 4468 | 522.1 |
+| Deployed before, desktop | 88 | 1231 | 222 | 0.000234 | 1399 | 522.1 |
+
+- Evidence directories under ignored `screenshots/performance/`:
+  `before-local-2026-12-16T17-19-12-617Z`,
+  `before-deployed-2026-12-16T17-23-30-884Z`,
+  `check-2026-12-16T18-16-18-090Z` (final full production check).
+  Final local score samples: mobile 96/97/96; desktop 85/88/90.
+- Before: unused JavaScript, long tasks/script execution and render-blocking
+  font/CSS requests were the biggest opportunities. After mobile: about 58 KiB
+  unused JS and 150 ms render-blocking CSS remain. Desktop still pays for visible
+  3D geometry/renderer startup; its local score is lower than baseline, despite
+  faster visual completion. No animations were removed to manufacture a score.
+- Lint, typecheck, production build, aggregate/chunk bundle budgets and all
+  light/dark token contrast checks pass. Initial graph: 127.3 KiB gzip across
+  two files (limit 150 KiB). Vite's lazy renderer >500 kB raw warning and Node's
+  module.register deprecation warning remain; neither was suppressed.
+- Final complete Playwright run: **200/200 passed in 7.7 minutes**, no retries or
+  skipped tests. The suite covers preview interaction/failure/resize/readiness,
+  motion and reduced motion, keyboard, contrast, routes, editor, model import,
+  save/conflict/recovery flows and both performance-check regression fixtures.
+- Existing tests now scroll deferred previews into view, wait for lazy account
+  headings, save the imported-model project before reload, and wait through
+  0.01 ms reduced-motion hover transitions before asserting zero animations.
+  Existing rendering, persistence, contrast and motion assertions remain.
+- Manual visual QA/screenshots were attempted but blocked by the in-app browser's
+  unavailable visible surface (`NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`). Structural
+  inspection worked; manual visual verification is not claimed. Headless browser
+  interactions and responsive checks pass in the full suite.
+
 ## Landing rebuild, interactive scroll story and slate-ink dark palette (2026-12-15)
 
 ### Why

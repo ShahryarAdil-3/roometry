@@ -94,8 +94,11 @@ function LivingRoom({ wallColor, evening }) {
   )
 }
 
-function ViewControls({ controlsRef, onRotate }) {
-  useEffect(() => { controlsRef.current.saveState() }, [controlsRef])
+function ViewControls({ controlsRef, onRotate, onReady }) {
+  useEffect(() => {
+    controlsRef.current.saveState()
+    onReady(true)
+  }, [controlsRef, onReady])
   return <OrbitControls ref={controlsRef} onStart={onRotate} makeDefault enablePan={false} enableZoom={false} enableDamping={false} target={[0, 0.35, 0]} minPolarAngle={0.55} maxPolarAngle={1.25} minAzimuthAngle={-0.35} maxAzimuthAngle={1.4} />
 }
 
@@ -144,7 +147,7 @@ function PointerDrift({ enabled, children }) {
   return <group ref={groupRef}>{children}</group>
 }
 
-export default function RoomScene({ wallColor, evening, controlsRef, onRotate, interactive = false }) {
+export default function RoomScene({ wallColor, evening, controlsRef, onReady, onRotate, interactive = false }) {
   return (
     <Canvas
       shadows="percentage"
@@ -160,7 +163,7 @@ export default function RoomScene({ wallColor, evening, controlsRef, onRotate, i
       <PointerDrift enabled={interactive}>
         <LivingRoom wallColor={wallColor} evening={evening} />
       </PointerDrift>
-      <ViewControls controlsRef={controlsRef} onRotate={onRotate} />
+      <ViewControls controlsRef={controlsRef} onRotate={onRotate} onReady={onReady} />
     </Canvas>
   )
 }

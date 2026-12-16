@@ -1,5 +1,6 @@
 import useDialogFocus from '@/hooks/useDialogFocus'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
+import * as motion from 'framer-motion/m'
 import { BookOpen, Keyboard, X } from 'lucide-react'
 
 const IS_MAC =

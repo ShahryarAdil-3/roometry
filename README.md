@@ -11,14 +11,20 @@ sign-in and dashboard are responsive down to 375 px and use touch-friendly
 44 px controls, so the app is comfortable for keyboard, touch and
 screen-reader users.
 
+**Live app:** https://roometry-app.vercel.app/
+
 ## Interactive workspace
 
 The landing page leads with a furnished 3D sample room you can drag to orbit or
 drive from keyboard-accessible camera buttons, with wall finishes and
 daylight/evening lighting; the room drifts slightly toward the pointer and the
 sample sheet tilts in perspective. This independent sample never changes saved
-projects. Browsers without WebGL2, or with a failed scene download, receive a
-static room illustration and working navigation. Below the hero, a pinned scroll
+projects. The illustration reserves the preview space while the 3D module waits
+for the room to fit in view, the page to finish loading and browser idle time.
+On mobile, scroll the sample into view to load it; wide-screen previews load
+automatically when visible. Camera and finish controls enable only after the
+scene is ready. Browsers without WebGL2, or with a failed scene download, receive
+a static room illustration and working navigation. Below the hero, a pinned scroll
 story walks one plan through import, room correction and 3D as three drafting
 sheets that crossfade with a progress rule, followed by a six-item capability
 grid and a closing call to action.
@@ -42,7 +48,7 @@ includes guidance for the active canvas view.
 
 ## Getting started
 
-Requires Node.js 20+ (developed on Node 24).
+Requires Node.js 22.19+ for the complete toolchain; latest verification used Node 26.7.0.
 
 ```bash
 npm install
@@ -52,8 +58,50 @@ npm run preview  # serve the production build locally
 npm run lint     # ESLint (JS/JSX/TS/TSX)
 npm run typecheck # TypeScript checks without emitting files
 npm test         # Playwright desktop regression tests
-npm run check    # lint + typecheck + production build + bundle budget
+npm run check:bundle # initial static-JS graph + entry/editor chunk budgets
+npm run check:contrast # light/dark token contrast
+npm run check:performance # production Lighthouse: 3 mobile, then 3 desktop runs
+npm run check    # lint + typecheck + build + bundle + contrast + performance
 ```
+
+### Repeatable performance check
+
+Build first, then run `npm run check:performance`. It starts its own production
+preview on `127.0.0.1:4173`, runs three cold Lighthouse mobile-default audits
+followed by three desktop-preset audits, and fails if either median Performance
+score is below 80. Keep port 4173 free and avoid running builds, browser tests or
+other CPU-heavy work during the measurements. Chromium must be installed.
+
+To audit a deployed URL instead:
+
+```bash
+npm run check:performance -- https://roometry-app.vercel.app/
+```
+
+JSON audits and a summary with timestamps, hardware, browser, throttling,
+Performance, LCP, TBT, CLS, Speed Index, transferred/decoded JavaScript and top
+opportunities are saved under the ignored `screenshots/performance/` directory.
+`PERF_RUNS` changes the repetition count; `PERF_LABEL` names the evidence folder.
+The default threshold stays 80; `PERF_MIN_SCORE=0` is only for recording a failing
+baseline, not a green checkpoint. `CHROME_PATH` can select an installed Chromium.
+The check rejects audits that redirect to a different origin, path or query, so a
+fast login/error page cannot pass as the requested landing page.
+
+The 2026-12-16 final local production check improved from mobile **59 → 96** and
+desktop **93 → 88** (three-run medians). The deployed baseline was mobile **47**,
+desktop **88**. Mobile initial script transfer fell from 642.9 to 128.1 KiB and
+TBT from 1619 to 82 ms. Desktop still initializes the visible 3D sample and pays
+for geometry/render setup; its after-control TBT is 279 ms. The mobile preview
+loads when scrolled fully into view, not after an audit-specific timer.
+
+Measurements used Lighthouse 13.8.0, Headless Chrome 159, Node 26.7.0, an Intel
+i5-1245U (12 logical CPUs), and 15.7 GiB RAM. Mobile used the default simulated
+4× CPU slowdown, 150 ms RTT, 1638.4 Kbps throughput and 412×823 viewport; desktop
+used Lighthouse's desktop preset. Scores vary with machine load and network.
+The incident's detailed evidence and verification notes are in `CHANGELOG.md`.
+Final verification: `npm run check` passed and all **200 Playwright tests passed
+in 7.7 minutes**. Manual visual QA/screenshots were attempted but blocked by an
+unavailable in-app browser surface; those checks are not claimed as passed.
 
 For the browser tests, install Chromium once with `npx playwright install chromium`.
 Playwright starts Vite automatically and checks the auth redirect, desktop-width
@@ -212,7 +260,8 @@ Check the currently deployed rules first — older `rooms` documents without a
 
 ```
 src/
-  App.jsx                 routes, auth guard for /app, lazy-loaded editor
+  App.jsx                 public landing, lazy account/dashboard/editor routes
+  pages/Editor/EditorRoute.jsx  lazy /app authentication and guest guard
   pages/                  Landing, Auth (Login/Register), Dashboard, Editor
   components/canvas/      Canvas2D (DOM/SVG planner), Canvas3D (R3F scene),
                           CanvasErrorBoundary, WebGL context recovery
@@ -276,9 +325,16 @@ src/
 - **Snapping is step-based.** The visible grid is 1 m, while room moves and
   resizes quantize to the configured snap step (0.1 m by default, 0.01 m when
   snapping is off). Legacy integer geometry is preserved during migration.
-- **Canvas code splitting.** The editor route and both canvases are
-  `React.lazy` imports. Only the 3D scene chunk contains three.js, and it is
-  fetched the first time the 3D view opens.
+- **Startup code splitting.** Account pages, dashboard, the editor guard/editor
+  and both editor canvases are lazy imports. The public landing does not initialize
+  Firebase or fetch account/editor routes. Its procedural sample room loads only
+  when the stage fits in view (or nearly fills a shorter viewport), after page load
+  and an idle callback; resizing recalculates visibility until startup. It requests
+  no model or texture assets. Editor-only CSS stays with the editor route.
+- **Fonts.** Archivo, Bitter and IBM Plex Mono Latin WOFF2 files are self-hosted
+  under `public/fonts`, with their SIL Open Font License files alongside them.
+  Every face uses `font-display: swap`; only the hero's Archivo/Bitter faces are
+  preloaded. No remote font stylesheet or cross-origin font connection is needed.
 - **Crash containment.** Render errors from the canvases show a recovery panel,
   and a lost WebGL context offers a retry that rebuilds the renderer.
 - **Theme coverage.** Light is the default for every visitor; dark is opt-in
@@ -290,8 +346,10 @@ src/
   and canvas tokens), so the landing, auth, dashboard, editor, dialogs, toasts
   and floor-plan overlays all follow the active theme.
   `scripts/contrast-check.mjs` verifies the token pairs in both themes.
-- **Motion system.** One shared language (`src/motion/tokens.js`) drives the
-  page: a crisp ease-out curve, small distances, no bounce, and transform/opacity
+- **Motion system.** Lightweight `framer-motion/m` components run beneath one
+  strict `LazyMotion` with `domAnimation`, rather than pulling full motion
+  components into the entry. One shared language (`src/motion/tokens.js`) drives
+  the page: a crisp ease-out curve, small distances, no bounce, and transform/opacity
   only. On the landing page the hero lines rise into view, the sample room
   drifts toward the pointer and its sheet tilts in perspective, and a 2 px
   scroll-progress rule tracks the page. On wide screens the story track pins
@@ -343,10 +401,13 @@ src/
   (typically several imported GLB models) are refused before saving with an
   explanation; guest saving of the same project still works, and nothing is
   dropped silently.
-- The editor entry bundle is about 871 kB raw / 273 kB gzip. The editor route
-  and both canvases are split out, but landing, auth and dashboard load
-  eagerly. `npm run check` fails the build if the entry chunk exceeds 300 kB
-  gzip or the editor chunk exceeds 270 kB gzip.
+- Initial static JavaScript is about 127.3 KiB gzip; the entry is about 398 kB raw
+  / 128 kB gzip. Account/dashboard/editor routes are split out. `npm run check`
+  enforces a 150 KiB aggregate initial static-JS budget from the build manifest,
+  counts shared imports once, excludes lazy imports, and fails closed for an
+  incomplete graph. Existing per-file budgets remain 300 KiB for the entry and
+  270 KiB for the editor. The lazy 3D renderer chunk still produces Vite's 500 kB
+  raw-size warning; desktop startup remains the main performance limitation.
 - Plan export is a static paper-style sheet: no grid, rulers or selection, and
   always the light palette. PNG is capped at 2400 px on the long edge; use SVG
   for print scaling.
