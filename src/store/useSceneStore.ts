@@ -19,6 +19,8 @@ import {
 } from '../utils/roomGeometry'
 import { DEFAULT_SUNLIGHT, parseDateParts } from '../utils/sunPosition'
 import { DEFAULT_DESIGN_METRICS } from '../utils/designMetrics'
+import { sanitizeMaterial, sanitizeMaterialId } from '../utils/materialLibrary'
+import { DEFAULT_LIGHTING, sanitizeFixtureLight, sanitizeLighting } from '../utils/lighting'
 
 export type { RoomType }
 
@@ -76,8 +78,28 @@ export interface FloorPlanCanvas {
 export interface MaterialState {
   color: string
   textureUrl?: string
+  /** Entry in /materials/catalog.json (separate from legacy texture URLs). */
+  materialId?: string
+  /** Multiplier on the material's physical tile size; UVs are in metres. */
+  textureScale: number
+  /** Degrees, applied in physical space before tiling. */
+  textureRotation: number
   roughness: number
   metalness: number
+}
+
+export interface FixtureLightState {
+  enabled: boolean
+  intensity: number
+  temperature: number
+}
+
+export interface LightingSettings {
+  enabled: boolean
+  exposure: number
+  toneMapping: 'aces' | 'agx' | 'neutral'
+  daylightIntensity: number
+  daylightColor: string
 }
 
 export interface WallState extends MaterialState {
@@ -95,6 +117,10 @@ export interface FurnitureItem {
   material?: Partial<MaterialState>
   /** Imported .glb model reference (see ImportedModel). */
   modelId?: string
+  /** Entry in /furniture/catalog.json (separate from uploaded modelId). */
+  catalogId?: string
+  /** Per-placement fixture controls; defaults come from the catalog light. */
+  light?: FixtureLightState
   /** Display name for imported models; falls back to `type`. */
   label?: string
 }
@@ -116,6 +142,8 @@ export interface FurniturePlacement {
   snapToGrid: boolean
   material?: Partial<MaterialState>
   modelId?: string
+  catalogId?: string
+  light?: FixtureLightState
   label?: string
 }
 
@@ -166,6 +194,7 @@ interface SceneData {
   cameraPresets: Record<CameraMode, CameraPreset>
   firstPerson: FirstPersonSettings
   sunlight: SunlightSettings
+  lighting: LightingSettings
   designMetrics: DesignMetricsSettings
   floorPlan: {
     rooms: FloorPlanRoom[]
@@ -231,6 +260,7 @@ interface SceneActions {
   setCameraMode: (mode: CameraMode) => void
   setFirstPersonSettings: (patch: Partial<FirstPersonSettings>) => void
   setSunlight: (patch: Partial<SunlightSettings>) => void
+  setLighting: (patch: Partial<LightingSettings>) => void
   setDesignMetrics: (patch: Partial<DesignMetricsSettings>) => void
   setUiMode: (mode: UiMode) => void
   setCanvasSettings: (patch: Partial<FloorPlanCanvas>) => void
@@ -329,6 +359,25 @@ const isFurnitureItem = (value: unknown): value is FurnitureItem =>
   isRecord(value) && typeof value.id === 'string' && value.id.length > 0 &&
   typeof value.type === 'string' && isVector3(value.position) &&
   isVector3(value.rotation) && isVector3(value.scale) && value.scale.every((entry) => entry > 0)
+
+const withSanitizedFurnitureMetadata = (item: FurnitureItem): FurnitureItem => {
+  const next = { ...item }
+  const catalogId = sanitizeMaterialId(item.catalogId)
+  if (catalogId) next.catalogId = catalogId
+  else delete next.catalogId
+  if (isRecord(item.light)) next.light = sanitizeFixtureLight(item.light)
+  else delete next.light
+  if (item.modelId) delete next.catalogId
+  if (item.material !== undefined) {
+    next.material = sanitizeMaterial(item.material)
+  }
+  return next
+}
+
+const sameMaterial = (a: MaterialState, b: MaterialState) =>
+  a.color === b.color && a.textureUrl === b.textureUrl && a.materialId === b.materialId &&
+  a.roughness === b.roughness && a.metalness === b.metalness &&
+  a.textureScale === b.textureScale && a.textureRotation === b.textureRotation
 
 // This small external error store intentionally bypasses persist's setState:
 // reporting a quota failure must not trigger another cache write recursively.
@@ -793,20 +842,24 @@ const isFurnitureFootprintInsideRoom = (item: FurnitureItem, room: FloorPlanRoom
 
 export const createInitialSceneData = (): SceneData => ({
   walls: {
-    north: { color: '#ece7de', roughness: 0.95, metalness: 0, visible: true },
-    south: { color: '#ece7de', roughness: 0.95, metalness: 0, visible: true },
-    east: { color: '#ece7de', roughness: 0.95, metalness: 0, visible: true },
-    west: { color: '#ece7de', roughness: 0.95, metalness: 0, visible: true },
+    north: { color: '#ece7de', roughness: 0.95, metalness: 0, textureScale: 1, textureRotation: 0, visible: true },
+    south: { color: '#ece7de', roughness: 0.95, metalness: 0, textureScale: 1, textureRotation: 0, visible: true },
+    east: { color: '#ece7de', roughness: 0.95, metalness: 0, textureScale: 1, textureRotation: 0, visible: true },
+    west: { color: '#ece7de', roughness: 0.95, metalness: 0, textureScale: 1, textureRotation: 0, visible: true },
   },
   floor: {
     color: '#8b6f52',
     roughness: 0.9,
     metalness: 0.05,
+    textureScale: 1,
+    textureRotation: 0,
   },
   ceiling: {
     color: '#f8f8f8',
     roughness: 1,
     metalness: 0,
+    textureScale: 1,
+    textureRotation: 0,
   },
   furniture: [],
   importedModels: [],
@@ -823,6 +876,7 @@ export const createInitialSceneData = (): SceneData => ({
     crouchHeight: 1.2,
   },
   sunlight: sanitizeSunlight(DEFAULT_SUNLIGHT),
+  lighting: sanitizeLighting(DEFAULT_LIGHTING),
   designMetrics: sanitizeDesignMetrics(DEFAULT_DESIGN_METRICS),
   floorPlan: {
     rooms: [],
@@ -853,11 +907,8 @@ const mergeCachedFields = <T extends object>(defaults: T, incoming: unknown): T 
   return result as T
 }
 
-const cachedMaterial = <T extends MaterialState>(defaults: T, incoming: unknown): T => {
-  const material = mergeCachedFields(defaults, incoming)
-  if (isRecord(incoming) && typeof incoming.textureUrl === 'string') material.textureUrl = incoming.textureUrl
-  return material
-}
+const cachedMaterial = <T extends MaterialState>(defaults: T, incoming: unknown): T =>
+  sanitizeMaterial(incoming, defaults) as T
 
 const sanitizeCachedScene = (incoming: unknown, version = 12): SceneData => {
   const defaults = createInitialSceneData()
@@ -866,9 +917,21 @@ const sanitizeCachedScene = (incoming: unknown, version = 12): SceneData => {
   const result = mergeCachedFields(defaults, raw)
   result.floor = cachedMaterial(defaults.floor, raw.floor)
   result.ceiling = cachedMaterial(defaults.ceiling, raw.ceiling)
-  for (const wall of WALL_KEYS) result.walls[wall] = cachedMaterial(defaults.walls[wall], isRecord(raw.walls) ? raw.walls[wall] : undefined)
+  for (const wall of WALL_KEYS) {
+    const rawWall = isRecord(raw.walls) ? raw.walls[wall] : undefined
+    const sanitizedWall = cachedMaterial(defaults.walls[wall], rawWall)
+    // sanitizeMaterial only covers material fields; wall visibility is part of
+    // the wall state and must survive hydration or every wall renders hidden.
+    result.walls[wall] = {
+      ...sanitizedWall,
+      visible: isRecord(rawWall) && typeof rawWall.visible === 'boolean'
+        ? rawWall.visible
+        : defaults.walls[wall].visible,
+    }
+  }
   result.cameraMode = ['orbit', 'top', 'firstPerson'].includes(String(raw.cameraMode)) ? raw.cameraMode as CameraMode : defaults.cameraMode
   result.sunlight = sanitizeSunlight(isRecord(raw.sunlight) ? raw.sunlight : undefined)
+  result.lighting = sanitizeLighting(isRecord(raw.lighting) ? raw.lighting : undefined)
   result.designMetrics = sanitizeDesignMetrics(isRecord(raw.designMetrics) ? raw.designMetrics : undefined)
   result.importedModels = (Array.isArray(raw.importedModels) ? raw.importedModels : [])
     .filter(isImportedModel).filter((model, index, models) => models.findIndex((entry) => entry.id === model.id) === index)
@@ -908,6 +971,8 @@ const sanitizeCachedScene = (incoming: unknown, version = 12): SceneData => {
       ...(typeof item.color === 'string' ? { color: item.color } : {}),
       ...(typeof item.label === 'string' ? { label: item.label } : {}),
       ...(item.modelId ? { modelId: item.modelId } : {}),
+      ...(sanitizeMaterialId(item.catalogId) ? { catalogId: sanitizeMaterialId(item.catalogId) } : {}),
+      ...(isRecord(item.light) ? { light: sanitizeFixtureLight(item.light) } : {}),
       ...(isRecord(item.material) ? { material: cachedMaterial(defaults.floor, item.material) } : {}),
     }))
   return result
@@ -926,14 +991,12 @@ const createInitialState = (
   setWall: (wall, patch) =>
     set((state) => {
       const currentWall = state.walls[wall]
-      const nextWall = { ...currentWall, ...patch }
-      if (
-        nextWall.color === currentWall.color &&
-        nextWall.textureUrl === currentWall.textureUrl &&
-        nextWall.roughness === currentWall.roughness &&
-        nextWall.metalness === currentWall.metalness &&
-        nextWall.visible === currentWall.visible
-      ) {
+      const candidate = { ...currentWall, ...patch }
+      const nextWall: WallState = {
+        ...sanitizeMaterial(candidate, currentWall),
+        visible: patch.visible === undefined ? currentWall.visible : Boolean(patch.visible),
+      }
+      if (sameMaterial(nextWall, currentWall) && nextWall.visible === currentWall.visible) {
         return state
       }
 
@@ -948,13 +1011,8 @@ const createInitialState = (
 
   setFloorMaterial: (patch) =>
     set((state) => {
-      const nextFloor = { ...state.floor, ...patch }
-      if (
-        nextFloor.color === state.floor.color &&
-        nextFloor.textureUrl === state.floor.textureUrl &&
-        nextFloor.roughness === state.floor.roughness &&
-        nextFloor.metalness === state.floor.metalness
-      ) {
+      const nextFloor = sanitizeMaterial({ ...state.floor, ...patch }, state.floor) as MaterialState
+      if (sameMaterial(nextFloor, state.floor)) {
         return state
       }
 
@@ -966,13 +1024,8 @@ const createInitialState = (
 
   setCeilingMaterial: (patch) =>
     set((state) => {
-      const nextCeiling = { ...state.ceiling, ...patch }
-      if (
-        nextCeiling.color === state.ceiling.color &&
-        nextCeiling.textureUrl === state.ceiling.textureUrl &&
-        nextCeiling.roughness === state.ceiling.roughness &&
-        nextCeiling.metalness === state.ceiling.metalness
-      ) {
+      const nextCeiling = sanitizeMaterial({ ...state.ceiling, ...patch }, state.ceiling) as MaterialState
+      if (sameMaterial(nextCeiling, state.ceiling)) {
         return state
       }
 
@@ -986,7 +1039,7 @@ const createInitialState = (
     set((state) => {
       if (!isFurnitureItem(item) || state.furniture.some((entry) => entry.id === item.id)) return state
       if (item.modelId && !state.importedModels.some((model) => model.id === item.modelId)) return state
-      const nextItem = { ...item, roomId: item.roomId ?? state.floorPlan.selectedRoomId ?? null }
+      const nextItem = withSanitizedFurnitureMetadata({ ...item, roomId: item.roomId ?? state.floorPlan.selectedRoomId ?? null })
       const room = state.floorPlan.rooms.find((entry) => entry.id === nextItem.roomId)
       // Insertion checks the rotated plan footprint. Legacy furniture may use
       // a different vertical anchor, so retain the existing resize height check.
@@ -1018,7 +1071,11 @@ const createInitialState = (
       }
 
       const nextFurniture = [...state.furniture]
-      nextFurniture[index] = { ...nextFurniture[index], ...patch }
+      const candidate = { ...nextFurniture[index], ...patch }
+      nextFurniture[index] = withSanitizedFurnitureMetadata(candidate)
+      if (JSON.stringify(nextFurniture[index]) === JSON.stringify(state.furniture[index])) {
+        return state
+      }
 
       return {
         furniture: nextFurniture,
@@ -1110,6 +1167,23 @@ const createInitialState = (
         next.latitude !== state.sunlight.latitude || next.date !== state.sunlight.date ||
         (!state.sunlight.animate && next.timeMinutes !== state.sunlight.timeMinutes)
       return { sunlight: next, documentRevision: state.documentRevision + (contentChanged ? 1 : 0) }
+    }),
+
+  // Lighting-mode settings persist with the project but stay outside undo,
+  // matching the sunlight study. Every accepted change marks content dirty.
+  setLighting: (patch) =>
+    set((state) => {
+      const next = sanitizeLighting({ ...state.lighting, ...patch })
+      if (
+        next.enabled === state.lighting.enabled &&
+        next.exposure === state.lighting.exposure &&
+        next.toneMapping === state.lighting.toneMapping &&
+        next.daylightIntensity === state.lighting.daylightIntensity &&
+        next.daylightColor === state.lighting.daylightColor
+      ) {
+        return state
+      }
+      return { lighting: next, documentRevision: state.documentRevision + 1 }
     }),
 
   // Estimate settings also dirty saved content without consuming undo steps.
@@ -1893,6 +1967,7 @@ export const useSceneStore = create<SceneState>()(
       cameraMode: state.cameraMode,
       firstPerson: state.firstPerson,
       sunlight: state.sunlight,
+      lighting: state.lighting,
       designMetrics: state.designMetrics,
       // Explicit pick: persist only fields the current schema defines, so
       // legacy keys can never be written back by a save triggered during

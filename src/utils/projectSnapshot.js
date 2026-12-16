@@ -7,6 +7,8 @@ import {
   useSceneStore,
 } from '../store/useSceneStore'
 import { isSimplePolygon, normalizePolygon } from './roomGeometry'
+import { sanitizeMaterial } from './materialLibrary'
+import { sanitizeFixtureLight, sanitizeLighting } from './lighting'
 
 const record = (value) => value !== null && typeof value === 'object' &&
   (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
@@ -42,9 +44,13 @@ const uniqueIds = (items, path) => {
   }
   return items
 }
-const materialSchema = { color: string, textureUrl: string, roughness: number, metalness: number }
+const materialSchema = {
+  color: string, textureUrl: string, materialId: string,
+  textureScale: number, textureRotation: number, roughness: number, metalness: number,
+}
 const material = shape(materialSchema)
 const wall = shape({ ...materialSchema, visible: boolean })
+const fixtureLight = shape({ enabled: boolean, intensity: number, temperature: number })
 const openingSchema = {
   id, wall: oneOf(['north', 'south', 'east', 'west']),
   edgeIndex: (value, path) => Number.isInteger(value) && value >= 0 ? value : invalid(path, 'a nonnegative edge index'),
@@ -79,7 +85,7 @@ const model = (value, path) => {
 const furniture = (value, path) => {
   const result = shape({
     id, type: string, roomId: nullableString, position: vector, rotation: vector, scale: vector,
-    color: string, material, modelId: id, label: string,
+    color: string, material, modelId: id, catalogId: id, light: fixtureLight, label: string,
   })(value, path)
   id(result.id, `${path}.id`)
   string(result.type, `${path}.type`)
@@ -96,6 +102,7 @@ const snapshotShape = shape({
   cameraPresets: shape({ orbit: cameraPreset, top: cameraPreset, firstPerson: cameraPreset }),
   firstPerson: shape({ moveSpeed: positive, sprintMultiplier: positive, jumpVelocity: number, lookSensitivity: positive, headBobIntensity: number, headBobFrequency: positive, crouchHeight: positive }),
   sunlight: shape({ enabled: boolean, latitude: number, date: string, timeMinutes: number, animate: boolean }),
+  lighting: shape({ enabled: boolean, exposure: number, toneMapping: oneOf(['aces', 'agx', 'neutral']), daylightIntensity: number, daylightColor: string }),
   designMetrics: shape({ currency: string, floorRate: number, wallRate: number }),
   floorPlan: shape({
     rooms: list(room), selectedRoomId: nullableString, uiMode: oneOf(['draw', 'visualize']),
@@ -134,19 +141,29 @@ const replacementData = (snapshot) => {
   const selectedRoomId = rooms.find((entry) => entry.id === plan.selectedRoomId)?.id ?? rooms[0]?.id ?? null
   const walls = {}
   const presets = {}
-  for (const key of Object.keys(defaults.walls)) walls[key] = { ...defaults.walls[key], ...incoming.walls?.[key] }
+  for (const key of Object.keys(defaults.walls)) {
+    const merged = { ...defaults.walls[key], ...incoming.walls?.[key] }
+    walls[key] = { ...sanitizeMaterial(merged, defaults.walls[key]), visible: merged.visible }
+  }
   for (const key of Object.keys(defaults.cameraPresets)) presets[key] = { ...defaults.cameraPresets[key], ...incoming.cameraPresets?.[key] }
+  const furniture = (incoming.furniture ?? []).map((item) => {
+    const next = { ...item, roomId: item.roomId === undefined ? selectedRoomId : item.roomId }
+    if (item.material) next.material = sanitizeMaterial(item.material, defaults.floor)
+    if (item.light) next.light = sanitizeFixtureLight(item.light)
+    return next
+  })
   return {
     ...defaults,
     walls,
-    floor: { ...defaults.floor, ...incoming.floor },
-    ceiling: { ...defaults.ceiling, ...incoming.ceiling },
-    furniture: (incoming.furniture ?? []).map((item) => ({ ...item, roomId: item.roomId === undefined ? selectedRoomId : item.roomId })),
+    floor: sanitizeMaterial(incoming.floor, defaults.floor),
+    ceiling: sanitizeMaterial(incoming.ceiling, defaults.ceiling),
+    furniture,
     importedModels: incoming.importedModels ?? [],
     cameraMode: incoming.cameraMode ?? defaults.cameraMode,
     cameraPresets: presets,
     firstPerson: { ...defaults.firstPerson, ...incoming.firstPerson },
     sunlight: sanitizeSunlight({ ...defaults.sunlight, ...incoming.sunlight }),
+    lighting: sanitizeLighting({ ...defaults.lighting, ...incoming.lighting }),
     designMetrics: sanitizeDesignMetrics({ ...defaults.designMetrics, ...incoming.designMetrics }),
     floorPlan: {
       ...defaults.floorPlan, ...plan, rooms, selectedRoomId,

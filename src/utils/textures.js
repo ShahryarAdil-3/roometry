@@ -1,246 +1,62 @@
-// High-quality textures and materials for realistic rendering
+// Preset material collections backed by the bundled local PBR library.
+// No remote texture URLs or legacy fake normal-map flags remain here.
+const localMaterial = (materialId, color, roughness, metalness = 0) => ({
+  materialId,
+  color,
+  roughness,
+  metalness,
+  textureScale: 1,
+  textureRotation: 0,
+})
 
-// Tileable textures bundled in public/textures so they load offline and are
-// served same-origin (no CORS surprises for WebGL textures).
-const CDN_TEXTURES = {
-  wood: '/textures/hardwood2_diffuse.jpg',
-  brick: '/textures/brick_diffuse.jpg',
-  tile: '/textures/FloorsCheckerboard_S_Diffuse.jpg',
-  noise: '/textures/noise.png',
-  grid: '/textures/grid.png',
-  carbon: '/textures/Carbon.png'
-}
-
-// Wood textures
+// Wood tones
 const woodTextures = {
-  oak: {
-    color: '#8c6a4f',
-    roughness: 0.5,
-    metalness: 0.05,
-    textureUrl: CDN_TEXTURES.wood,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  pine: {
-    color: '#a37d4f',
-    roughness: 0.6,
-    metalness: 0.03,
-    textureUrl: CDN_TEXTURES.wood,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  walnut: {
-    color: '#4a3a2a',
-    roughness: 0.4,
-    metalness: 0.08,
-    textureUrl: CDN_TEXTURES.wood,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  maple: {
-    color: '#c4a882',
-    roughness: 0.55,
-    metalness: 0.04,
-    textureUrl: CDN_TEXTURES.wood,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  cherry: {
-    color: '#6b4a3e',
-    roughness: 0.45,
-    metalness: 0.06,
-    textureUrl: CDN_TEXTURES.wood,
-    normalMap: true,
-    repeat: [2, 2]
-  }
+  oak: localMaterial('oak-veneer', '#ffffff', 0.5, 0.02),
+  pine: localMaterial('coated-pine', '#ffffff', 0.58, 0.01),
+  walnut: localMaterial('american-walnut', '#ffffff', 0.42, 0.03),
+  maple: localMaterial('white-oak-veneer', '#ffffff', 0.52, 0.02),
+  cherry: localMaterial('natural-walnut', '#ffffff', 0.45, 0.03),
 }
 
-// Stone and Marble textures
+// Stone and Marble tones
 const stoneTextures = {
-  marble: {
-    color: '#f5f5f5',
-    roughness: 0.3,
-    metalness: 0.1,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [3, 3]
-  },
-  granite: {
-    color: '#5a5a5a',
-    roughness: 0.4,
-    metalness: 0.05,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [3, 3]
-  },
-  limestone: {
-    color: '#e8e0d6',
-    roughness: 0.6,
-    metalness: 0.03,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [3, 3]
-  },
-  slate: {
-    color: '#3a3a3a',
-    roughness: 0.5,
-    metalness: 0.05,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [3, 3]
-  }
+  marble: localMaterial('cream-marble', '#ffffff', 0.28, 0.04),
+  granite: localMaterial('granite-stone', '#ffffff', 0.4, 0.03),
+  limestone: localMaterial('irregular-stone', '#ffffff', 0.62, 0),
+  slate: localMaterial('mixed-stone', '#ffffff', 0.5, 0.02),
 }
 
-// Metal textures
+// Metal swatches are scalar PBR values rather than image-backed surfaces.
 const metalTextures = {
-  stainlessSteel: {
-    color: '#c0c0c0',
-    roughness: 0.1,
-    metalness: 0.9,
-    textureUrl: null,
-    normalMap: false,
-    repeat: [1, 1]
-  },
-  brushedSteel: {
-    color: '#a0a0a0',
-    roughness: 0.3,
-    metalness: 0.8,
-    textureUrl: CDN_TEXTURES.carbon,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  copper: {
-    color: '#cd7f32',
-    roughness: 0.2,
-    metalness: 0.85,
-    textureUrl: null,
-    normalMap: false,
-    repeat: [1, 1]
-  },
-  brass: {
-    color: '#b8860b',
-    roughness: 0.3,
-    metalness: 0.8,
-    textureUrl: null,
-    normalMap: false,
-    repeat: [1, 1]
-  },
-  gold: {
-    color: '#ffd700',
-    roughness: 0.1,
-    metalness: 0.95,
-    textureUrl: null,
-    normalMap: false,
-    repeat: [1, 1]
-  }
+  stainlessSteel: { color: '#c0c0c0', roughness: 0.1, metalness: 0.9 },
+  brushedSteel: { color: '#a0a0a0', roughness: 0.3, metalness: 0.8 },
+  copper: { color: '#cd7f32', roughness: 0.2, metalness: 0.85 },
+  brass: { color: '#b8860b', roughness: 0.3, metalness: 0.8 },
+  gold: { color: '#ffd700', roughness: 0.1, metalness: 0.95 },
 }
 
-// Fabric textures
+// Fabric swatches (no fabric image maps are bundled).
 const fabricTextures = {
-  leather: {
-    color: '#4a3a2a',
-    roughness: 0.8,
-    metalness: 0.02,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  velvet: {
-    color: '#6b4a3e',
-    roughness: 0.9,
-    metalness: 0.01,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  linen: {
-    color: '#f5f0e8',
-    roughness: 0.95,
-    metalness: 0,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  cotton: {
-    color: '#ffffff',
-    roughness: 0.95,
-    metalness: 0,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [2, 2]
-  }
+  leather: { color: '#4a3a2a', roughness: 0.8, metalness: 0.02 },
+  velvet: { color: '#6b4a3e', roughness: 0.9, metalness: 0.01 },
+  linen: { color: '#f5f0e8', roughness: 0.95, metalness: 0 },
+  cotton: { color: '#ffffff', roughness: 0.95, metalness: 0 },
 }
 
-// Floor textures
+// Floor presets keep their historical labels while pointing at catalog materials.
 const floorTextures = {
-  hardwood: {
-    color: '#6a5a4a',
-    roughness: 0.4,
-    metalness: 0.05,
-    textureUrl: CDN_TEXTURES.wood,
-    normalMap: true,
-    repeat: [3, 3]
-  },
-  tile: {
-    color: '#d8d8d8',
-    roughness: 0.3,
-    metalness: 0.08,
-    textureUrl: CDN_TEXTURES.tile,
-    normalMap: true,
-    repeat: [3, 3]
-  },
-  carpet: {
-    color: '#8a7260',
-    roughness: 0.95,
-    metalness: 0,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [3, 3]
-  },
-  concrete: {
-    color: '#a8a8a8',
-    roughness: 0.7,
-    metalness: 0.05,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [3, 3]
-  }
+  hardwood: { ...localMaterial('wood-plank-floor', '#ffffff', 0.42, 0.02) },
+  tile: { ...localMaterial('beige-ceramic', '#ffffff', 0.3, 0.04) },
+  carpet: { ...localMaterial('clay-plaster', '#ffffff', 0.95, 0) },
+  concrete: { ...localMaterial('smooth-concrete', '#ffffff', 0.68, 0.02) },
 }
 
-// Wall textures
+// Wall presets keep their historical labels while pointing at catalog materials.
 const wallTextures = {
-  drywall: {
-    color: '#ffffff',
-    roughness: 0.7,
-    metalness: 0.02,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  brick: {
-    color: '#8a4a2a',
-    roughness: 0.6,
-    metalness: 0.03,
-    textureUrl: CDN_TEXTURES.brick,
-    normalMap: true,
-    repeat: [3, 2]
-  },
-  wallpaper: {
-    color: '#f5f0e8',
-    roughness: 0.5,
-    metalness: 0.02,
-    textureUrl: CDN_TEXTURES.grid,
-    normalMap: true,
-    repeat: [2, 2]
-  },
-  plaster: {
-    color: '#f0e8e0',
-    roughness: 0.55,
-    metalness: 0.03,
-    textureUrl: CDN_TEXTURES.noise,
-    normalMap: true,
-    repeat: [2, 2]
-  }
+  drywall: { ...localMaterial('white-plaster', '#ffffff', 0.72, 0) },
+  brick: { ...localMaterial('red-brick', '#ffffff', 0.82, 0) },
+  wallpaper: { ...localMaterial('woodchip-wallpaper-001', '#ffffff', 0.78, 0) },
+  plaster: { ...localMaterial('grey-plaster', '#ffffff', 0.8, 0) },
 }
 
 // Glass materials
@@ -251,9 +67,6 @@ const glassMaterials = {
     metalness: 0.1,
     transparent: true,
     opacity: 0.5,
-    textureUrl: null,
-    normalMap: false,
-    repeat: [1, 1]
   },
   frosted: {
     color: '#f5f5f5',
@@ -261,9 +74,6 @@ const glassMaterials = {
     metalness: 0.05,
     transparent: true,
     opacity: 0.8,
-    textureUrl: null,
-    normalMap: false,
-    repeat: [1, 1]
   },
   tinted: {
     color: '#4a5a6a',
@@ -271,10 +81,7 @@ const glassMaterials = {
     metalness: 0.1,
     transparent: true,
     opacity: 0.3,
-    textureUrl: null,
-    normalMap: false,
-    repeat: [1, 1]
-  }
+  },
 }
 
 // Paint colors
@@ -299,7 +106,7 @@ const paintColors = {
   olive: '#6b7a4a',
   teal: '#4a7a6b',
   dustyRose: '#a87a6b',
-  mauve: '#7a6b8a'
+  mauve: '#7a6b8a',
 }
 
 // Preset material collections
@@ -312,8 +119,8 @@ const materialPresets = {
     furniture: {
       primary: woodTextures.walnut,
       secondary: metalTextures.stainlessSteel,
-      fabric: fabricTextures.leather
-    }
+      fabric: fabricTextures.leather,
+    },
   },
   minimalist: {
     name: 'Minimalist',
@@ -323,8 +130,8 @@ const materialPresets = {
     furniture: {
       primary: woodTextures.maple,
       secondary: metalTextures.brushedSteel,
-      fabric: fabricTextures.linen
-    }
+      fabric: fabricTextures.linen,
+    },
   },
   traditional: {
     name: 'Traditional',
@@ -334,8 +141,8 @@ const materialPresets = {
     furniture: {
       primary: woodTextures.oak,
       secondary: metalTextures.brass,
-      fabric: fabricTextures.velvet
-    }
+      fabric: fabricTextures.velvet,
+    },
   },
   industrial: {
     name: 'Industrial',
@@ -345,8 +152,8 @@ const materialPresets = {
     furniture: {
       primary: metalTextures.stainlessSteel,
       secondary: woodTextures.pine,
-      fabric: fabricTextures.leather
-    }
+      fabric: fabricTextures.leather,
+    },
   },
   scandinavian: {
     name: 'Scandinavian',
@@ -356,9 +163,9 @@ const materialPresets = {
     furniture: {
       primary: woodTextures.maple,
       secondary: metalTextures.brushedSteel,
-      fabric: fabricTextures.linen
-    }
-  }
+      fabric: fabricTextures.linen,
+    },
+  },
 }
 
 const getTextureByName = (category, name) => {
@@ -369,7 +176,7 @@ const getTextureByName = (category, name) => {
     fabric: fabricTextures,
     floor: floorTextures,
     wall: wallTextures,
-    glass: glassMaterials
+    glass: glassMaterials,
   }
   return textures[category]?.[name] || null
 }
@@ -382,7 +189,7 @@ const getRandomTexture = (category) => {
     fabric: Object.values(fabricTextures),
     floor: Object.values(floorTextures),
     wall: Object.values(wallTextures),
-    glass: Object.values(glassMaterials)
+    glass: Object.values(glassMaterials),
   }
   const list = textures[category] || []
   return list[Math.floor(Math.random() * list.length)]

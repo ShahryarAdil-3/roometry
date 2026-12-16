@@ -1,13 +1,4 @@
-const SUPPORTED_PROTOCOLS = new Set(['http:', 'https:', 'data:'])
+import { isLocalTextureUrl } from './materialLibrary'
 
-export const isSupportedTextureUrl = (value) => {
-  const url = typeof value === 'string' ? value.trim() : ''
-  if (!url) return false
-  if (url.startsWith('/')) return true
-
-  try {
-    return SUPPORTED_PROTOCOLS.has(new URL(url).protocol)
-  } catch {
-    return false
-  }
-}
+// Legacy helper: only bundled, same-origin texture paths are supported now.
+export const isSupportedTextureUrl = isLocalTextureUrl

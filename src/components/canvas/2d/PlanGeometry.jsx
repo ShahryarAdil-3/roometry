@@ -1,6 +1,8 @@
 // SVG geometry for room outlines, doors, windows and alignment guides.
-import { getRoomPolygon } from '@store/useSceneStore'
+import { getRoomPolygon, useSceneStore } from '@store/useSceneStore'
 import { resolveRoomColor } from '@/config/roomTypes'
+import { useAssetCatalog } from '@hooks/useAssetCatalog'
+import { isLocalAssetPath } from '@utils/materialLibrary'
 import { getPolygonBounds } from '@utils/roomGeometry'
 import { buildRoomEdges, getOpeningGeometry } from '@utils/roomOpenings'
 import { toScreenFromWorld } from '@utils/floorMap'
@@ -22,12 +24,26 @@ export default function PlanGeometry({
   onSelectVertex,
   onAddVertex,
 }) {
+  const floor = useSceneStore((state) => state.floor)
+  const { items: materialItems } = useAssetCatalog('materials', Boolean(floor.materialId))
   if (!canvasRect) {
     return null
   }
 
   const scale = pixelsPerMeter * view.zoom
   const toScreen = (x, z) => toScreenFromWorld({ x, z }, canvasRect, pixelsPerMeter, view)
+  // The SVG pattern uses the same physical tile extent as the 3D floor and is
+  // painted into the real polygon points, so concave rooms never show a
+  // rectangular bounding-box patch.
+  const floorEntry = floor.materialId && materialItems.find((item) => item.id === floor.materialId)
+  const tile = Array.isArray(floorEntry?.tileSize) && floorEntry.tileSize.length === 2 &&
+    floorEntry.tileSize.every((value) => Number.isFinite(value) && value > 0) ? floorEntry.tileSize : [1, 1]
+  const userScale = Number.isFinite(floor.textureScale) && floor.textureScale > 0 ? floor.textureScale : 1
+  const rotation = Number.isFinite(floor.textureRotation) ? floor.textureRotation : 0
+  const albedo = floorEntry && isLocalAssetPath(floorEntry.albedo) ? floorEntry.albedo : null
+  const patternWidth = tile[0] * userScale * scale
+  const patternHeight = tile[1] * userScale * scale
+  const patternId = `plan-floor-pattern-${String(floor.materialId).replace(/[^A-Za-z0-9_-]/g, '-')}-${Math.round(scale * 100)}-${Math.round(patternWidth)}-${Math.round(patternHeight)}-${Math.round(rotation)}`
 
   return (
     <svg
@@ -37,6 +53,19 @@ export default function PlanGeometry({
       role="group"
       aria-label="Room outlines and corners"
     >
+      {albedo && patternWidth > 0 && patternHeight > 0 && (
+        <defs>
+          <pattern
+            id={patternId}
+            patternUnits="userSpaceOnUse"
+            width={patternWidth}
+            height={patternHeight}
+            patternTransform={rotation ? `rotate(${rotation})` : undefined}
+          >
+            <image href={albedo} width={patternWidth} height={patternHeight} preserveAspectRatio="none" />
+          </pattern>
+        </defs>
+      )}
       {rooms.map((room) => {
         const vertices = getRoomPolygon(room)
         const points = vertices.map(([x, z]) => toScreen(x, z))
@@ -61,6 +90,16 @@ export default function PlanGeometry({
                 onSelectRoom?.(room.id)
               }}
             />
+            {albedo && patternWidth > 0 && patternHeight > 0 && (
+              <polygon
+                className="plan-floor-pattern"
+                points={signature}
+                fill={`url(#${patternId})`}
+                stroke="none"
+                pointerEvents="none"
+                aria-hidden="true"
+              />
+            )}
 
             <PolygonOpenings room={room} vertices={vertices} scale={scale} toScreen={toScreen} />
 

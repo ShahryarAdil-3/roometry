@@ -1,0 +1,2945 @@
+{
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "verifiedAt": "2026-12-16T19:14:08.735471+00:00",
+  "providers": {
+    "Poly Haven": {
+      "licensePage": "https://polyhaven.com/license",
+      "apiTerms": "https://polyhaven.com/our-api",
+      "verification": "Official policy permits commercial use and redistribution of raw assets. Website renders and protected copy are excluded.",
+      "attribution": "Assets sourced from Poly Haven. Local offline bundle; no runtime API calls."
+    },
+    "ambientCG": {
+      "licensePage": "https://docs.ambientcg.com/license/",
+      "authorVerification": "https://docs.ambientcg.com/legal/",
+      "verification": "Official policy covers downloaded files and permits raw files in games."
+    }
+  },
+  "processing": {
+    "maps": "1K source maps downsampled to maximum 512px; albedo JPEG quality 86, roughness and OpenGL normal 8-bit RGB PNG.",
+    "thumbnail": "128px JPEG quality 82 derived from licensed albedo, not a website preview render.",
+    "excluded": "No displacement, AO, metalness maps, archives, app code, dependencies, logos, or protected descriptions.",
+    "roughness": "Catalog roughness=1 is a neutral multiplier preserving the source roughness map; metalness=0."
+  },
+  "caveats": [
+    "Both wallpapers are genuine official woodchip wallpaper materials, not floral/decorative printed patterns.",
+    "Wallpaper tile sizes are 1 x 1 metre design defaults because source scale is unknown.",
+    "Stone category includes authentic stone tile surfaces. Unverified species names are not assigned to generic wood.",
+    "Downsampling limits fine detail; normals are converted to 8-bit PNG. Wallpaper source normals are the official JPEG maps."
+  ],
+  "assets": [
+    {
+      "id": "oak-veneer",
+      "sourceAssetId": "oak_veneer_01",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/oak_veneer_01",
+      "author": "Jenelle van Heerden",
+      "authorRoles": {
+        "Jenelle van Heerden": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/oak_veneer_01",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "e8dd46862d9a4de5f647d2343e1e217ebc1a720e738a380350f3a5bd91a6efb9"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/oak_veneer_01",
+        "maps": {
+          "albedo": {
+            "size": 641756,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_01/oak_veneer_01_diff_1k.jpg",
+            "md5": "39a99df4e328d62d74f3122722a64a95"
+          },
+          "roughness": {
+            "size": 2590653,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_veneer_01/oak_veneer_01_rough_1k.png",
+            "md5": "22378907270b42de54e0f7c5a0415060"
+          },
+          "normal": {
+            "size": 5045076,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_veneer_01/oak_veneer_01_nor_gl_1k.png",
+            "md5": "f46bbdbec255bcb4f053de220e53153f"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "oak-veneer",
+        "name": "Oak Veneer",
+        "category": "wood",
+        "albedo": "/materials/oak-veneer/albedo.jpg",
+        "roughnessMap": "/materials/oak-veneer/roughness.png",
+        "normalMap": "/materials/oak-veneer/normal.png",
+        "thumbnail": "/materials/oak-veneer/thumb.jpg",
+        "tileSize": [
+          1.83,
+          1.83
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/oak_veneer_01",
+        "author": "Jenelle van Heerden",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_01/oak_veneer_01_diff_1k.jpg",
+          "bytes": 641756,
+          "sha256": "c14681f72f59f17bff568cae7a837641443b607b899f0c279cd64a5638f877a7",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_veneer_01/oak_veneer_01_rough_1k.png",
+          "bytes": 2590653,
+          "sha256": "35947213050e8e54e9ff6b91cdb5317f5b3560a03e5724d461a73beb89a2aa11",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_veneer_01/oak_veneer_01_nor_gl_1k.png",
+          "bytes": 5045076,
+          "sha256": "662d0514253d80a0b68a882ead3dbdcd5ab389d6e0b00bcf22b0f6baa3158877",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/oak-veneer/albedo.jpg",
+          "bytes": 43196,
+          "sha256": "6479289e986e9fbe10d375c8e4a4b90b4e4a6e145b89ab28e0c7c893c80a41bd"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/oak-veneer/roughness.png",
+          "bytes": 375950,
+          "sha256": "9268fb064dde3afa0714a62f20eb8b144cc5009f703fe6b7af70bebb3d017d2d"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/oak-veneer/normal.png",
+          "bytes": 290250,
+          "sha256": "3c6e0be53030a95938f6b884cf1abe799c25526f696b079b6097ef180d31de1a"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/oak-veneer/thumb.jpg",
+          "bytes": 2876,
+          "sha256": "02796403721d5fb3fc88050b77d330288fa41d3282ba64fa8ad2eb7687129419"
+        }
+      ]
+    },
+    {
+      "id": "white-oak-veneer",
+      "sourceAssetId": "white_oak_veneer",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/white_oak_veneer",
+      "author": "Jenelle van Heerden",
+      "authorRoles": {
+        "Jenelle van Heerden": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/white_oak_veneer",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "4e8b44f657237c1476b7e5634fc5b2c31cbde7915e7a31bc438d9d0ae13c0e71"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/white_oak_veneer",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_oak_veneer/white_oak_veneer_diff_1k.jpg",
+            "md5": "4ac6f031704bdc243f71cc61d692f823",
+            "size": 595257
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_oak_veneer/white_oak_veneer_rough_1k.png",
+            "md5": "3db8700b01604e52c4e53a72110c77f9",
+            "size": 1783855
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_oak_veneer/white_oak_veneer_nor_gl_1k.png",
+            "md5": "feb1b9eaac31aef143b299b06cbcc10b",
+            "size": 5219279
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "white-oak-veneer",
+        "name": "White Oak Veneer",
+        "category": "wood",
+        "albedo": "/materials/white-oak-veneer/albedo.jpg",
+        "roughnessMap": "/materials/white-oak-veneer/roughness.png",
+        "normalMap": "/materials/white-oak-veneer/normal.png",
+        "thumbnail": "/materials/white-oak-veneer/thumb.jpg",
+        "tileSize": [
+          0.5,
+          0.5
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/white_oak_veneer",
+        "author": "Jenelle van Heerden",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_oak_veneer/white_oak_veneer_diff_1k.jpg",
+          "bytes": 595257,
+          "sha256": "8fdec14fd3c06de907693c9c3241037dc93327ad907296371a2f74a0becd8187",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_oak_veneer/white_oak_veneer_rough_1k.png",
+          "bytes": 1783855,
+          "sha256": "4b1d9d6daee0490b0afa449389510914ecc845eb3cc6bc0b2f6c92e204e9fd66",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_oak_veneer/white_oak_veneer_nor_gl_1k.png",
+          "bytes": 5219279,
+          "sha256": "aba4a04e10eab36cf0d17b19d5c95323e74dfc62d187f916aa2026fd4dc1cc2c",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/white-oak-veneer/albedo.jpg",
+          "bytes": 33884,
+          "sha256": "f7899c73f863dff7e21c363f9c3be212cb4f6886083ff405dfec3ca36ce60327"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/white-oak-veneer/roughness.png",
+          "bytes": 187287,
+          "sha256": "fae3c5814add0eda910296095b41c5b0c6fb294c0ec25bec751268439aa1ac19"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/white-oak-veneer/normal.png",
+          "bytes": 375959,
+          "sha256": "24acb1b3043717d8b4a01713263b5a13edcfb026d1078f7673665e32bfed9522"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/white-oak-veneer/thumb.jpg",
+          "bytes": 2339,
+          "sha256": "e45705927ca180c98aa6935f3f445d82ca2f945ebfb536c0c27e809efbb5e2bb"
+        }
+      ]
+    },
+    {
+      "id": "american-walnut",
+      "sourceAssetId": "american_walnut_veneer",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/american_walnut_veneer",
+      "author": "Jenelle van Heerden",
+      "authorRoles": {
+        "Jenelle van Heerden": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/american_walnut_veneer",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "5a88ff927277924d7252d16454e9b67a1a14d2a322f0a3d36c565b37ff45bc68"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/american_walnut_veneer",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/american_walnut_veneer/american_walnut_veneer_diff_1k.jpg",
+            "md5": "748b39ed2ba9dce314104055f18837f0",
+            "size": 579182
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/american_walnut_veneer/american_walnut_veneer_rough_1k.png",
+            "md5": "603555abf15cfeb7ad8cf73a8f405188",
+            "size": 1873708
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/american_walnut_veneer/american_walnut_veneer_nor_gl_1k.png",
+            "md5": "214260771b7db1f688f8b0fe7329ecde",
+            "size": 4811182
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "american-walnut",
+        "name": "American Walnut Veneer",
+        "category": "wood",
+        "albedo": "/materials/american-walnut/albedo.jpg",
+        "roughnessMap": "/materials/american-walnut/roughness.png",
+        "normalMap": "/materials/american-walnut/normal.png",
+        "thumbnail": "/materials/american-walnut/thumb.jpg",
+        "tileSize": [
+          1.0,
+          1.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/american_walnut_veneer",
+        "author": "Jenelle van Heerden",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/american_walnut_veneer/american_walnut_veneer_diff_1k.jpg",
+          "bytes": 579182,
+          "sha256": "10d983003bb686db4af3d35d91197fdb6144dcd15d3dcea2ef315600f51b1af5",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/american_walnut_veneer/american_walnut_veneer_rough_1k.png",
+          "bytes": 1873708,
+          "sha256": "189fe09d21018a7550c9205890b8e12c7d3f616ed3e90d9b0c5538ef726f5325",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/american_walnut_veneer/american_walnut_veneer_nor_gl_1k.png",
+          "bytes": 4811182,
+          "sha256": "d2c843d8486795419aee8cd9e6cd2fe5bfbbccb47bbc965d5c7314c5c2ee4d1b",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/american-walnut/albedo.jpg",
+          "bytes": 32378,
+          "sha256": "1415d14bf79c3524d5ddecbed7a1a479822074f44952e9a3a8796801cd338d96"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/american-walnut/roughness.png",
+          "bytes": 216568,
+          "sha256": "eb2878e603f109df8ab589b4a22fa4713b2d0ee41108f418140cc73d256c5bd3"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/american-walnut/normal.png",
+          "bytes": 233222,
+          "sha256": "5fdd5d8c1ff76fc83592c997c25e9df6d9056c269c66cc50ab45fa6ca069d13d"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/american-walnut/thumb.jpg",
+          "bytes": 2016,
+          "sha256": "dc73708f2760db9b0a34215f02bf69f9b628dec18d5eb5b4dfc4ea791ef50651"
+        }
+      ]
+    },
+    {
+      "id": "natural-walnut",
+      "sourceAssetId": "natural_walnut_veneer",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/natural_walnut_veneer",
+      "author": "Jenelle van Heerden",
+      "authorRoles": {
+        "Jenelle van Heerden": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/natural_walnut_veneer",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "032944bd978ca8c756f10e3332c373e996da2c4c742c8320b48fb91dda809648"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/natural_walnut_veneer",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/natural_walnut_veneer/natural_walnut_veneer_diff_1k.jpg",
+            "md5": "b9dd8a10990c388322b2b2ca15824b8a",
+            "size": 633330
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/natural_walnut_veneer/natural_walnut_veneer_rough_1k.png",
+            "md5": "51f1c38daff39e8d903dc1c98c8c9b00",
+            "size": 1805788
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/natural_walnut_veneer/natural_walnut_veneer_nor_gl_1k.png",
+            "md5": "4d85f4460a5080be82a4671c8c7ab40c",
+            "size": 4776434
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "natural-walnut",
+        "name": "Natural Walnut Veneer",
+        "category": "wood",
+        "albedo": "/materials/natural-walnut/albedo.jpg",
+        "roughnessMap": "/materials/natural-walnut/roughness.png",
+        "normalMap": "/materials/natural-walnut/normal.png",
+        "thumbnail": "/materials/natural-walnut/thumb.jpg",
+        "tileSize": [
+          1.0,
+          1.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/natural_walnut_veneer",
+        "author": "Jenelle van Heerden",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/natural_walnut_veneer/natural_walnut_veneer_diff_1k.jpg",
+          "bytes": 633330,
+          "sha256": "41fe45f6457bddd4d97627bc610d2980d91683bc521c9692a6c4f2a6a3b05efd",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/natural_walnut_veneer/natural_walnut_veneer_rough_1k.png",
+          "bytes": 1805788,
+          "sha256": "1e32235f1d6e08f2e4bfffcfbb8cd1e92137327db50a1789c6ba1b0c54890a5c",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/natural_walnut_veneer/natural_walnut_veneer_nor_gl_1k.png",
+          "bytes": 4776434,
+          "sha256": "1bc1a08f06aae075d4a165557a8105a1af8dbdb5f5c0298df464fa20417825a8",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/natural-walnut/albedo.jpg",
+          "bytes": 50225,
+          "sha256": "5cec3b8690d7225de24c2f18e86e8755044f8249c7a18b0068b6496603652e46"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/natural-walnut/roughness.png",
+          "bytes": 190740,
+          "sha256": "d6958c904c630e09bb3e03604ba02ee4db92789e37c5618a5544fdec42383ec4"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/natural-walnut/normal.png",
+          "bytes": 263346,
+          "sha256": "707f150290bfa5c85a93959c962ced17537107ccfa40061cd0fddd319c9d2eb7"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/natural-walnut/thumb.jpg",
+          "bytes": 3528,
+          "sha256": "5b8a53163c396c78b62871f5377e38680456194b15e97d7f56ec2b5c055f19f5"
+        }
+      ]
+    },
+    {
+      "id": "coated-pine",
+      "sourceAssetId": "coated_pine",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/coated_pine",
+      "author": "Charlotte Baglioni, Rico Cilliers",
+      "authorRoles": {
+        "Charlotte Baglioni": "Scanning ",
+        "Rico Cilliers": "Processing "
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/coated_pine",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "0ffdc320b645cfd1c6c10e70f9504d572e4c78459be55a2b7bdb526f58e29732"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/coated_pine",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coated_pine/coated_pine_diff_1k.jpg",
+            "md5": "9a7ae992985ad56fd22ed26196a9b405",
+            "size": 710600
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coated_pine/coated_pine_rough_1k.png",
+            "md5": "064e6d101ad4909d30d08fbedea9c5c3",
+            "size": 1756302
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coated_pine/coated_pine_nor_gl_1k.png",
+            "md5": "1c85decb7a96cc3369a63999b40f72c9",
+            "size": 5772616
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "coated-pine",
+        "name": "Coated Pine",
+        "category": "wood",
+        "albedo": "/materials/coated-pine/albedo.jpg",
+        "roughnessMap": "/materials/coated-pine/roughness.png",
+        "normalMap": "/materials/coated-pine/normal.png",
+        "thumbnail": "/materials/coated-pine/thumb.jpg",
+        "tileSize": [
+          0.74,
+          0.74
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/coated_pine",
+        "author": "Charlotte Baglioni, Rico Cilliers",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coated_pine/coated_pine_diff_1k.jpg",
+          "bytes": 710600,
+          "sha256": "afee7cfb2ec1716edc712f929cdb3d3dfbac5a0ba290e25943b4472a8144bbaf",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coated_pine/coated_pine_rough_1k.png",
+          "bytes": 1756302,
+          "sha256": "da25363fb392738b488055f0bc712837ce719fb4432382cb700f54357f25cb34",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coated_pine/coated_pine_nor_gl_1k.png",
+          "bytes": 5772616,
+          "sha256": "ab2d1da37f1b6df4c8ee95d763cff127ba53fe73153ca40c9ba9affcca5ae8a0",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/coated-pine/albedo.jpg",
+          "bytes": 41817,
+          "sha256": "7b66cedb5189a3749cc20ec59ddefd573e721ad45d16539f8ac5c59c0d0ce6be"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/coated-pine/roughness.png",
+          "bytes": 178712,
+          "sha256": "0da40dfda3c133c767672d6ee56e100fc948046d4c08dd97ca101ccf66580790"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/coated-pine/normal.png",
+          "bytes": 223116,
+          "sha256": "d5eeec15c073a2b9d3b2b60cb3bf63994332f072757296029b9407325b19d2cb"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/coated-pine/thumb.jpg",
+          "bytes": 2916,
+          "sha256": "8f07585e41c1a04a601459591d82bc2166ad2ffd66bbde96fba8f9557d7d416a"
+        }
+      ]
+    },
+    {
+      "id": "stained-pine",
+      "sourceAssetId": "stained_pine",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/stained_pine",
+      "author": "Dario Barresi, Jenelle van Heerden",
+      "authorRoles": {
+        "Dario Barresi": "Processing",
+        "Jenelle van Heerden": "Scanning"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/stained_pine",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "3c18c31825e20075bcf09eb7f80b5f8d97216a7a24d0a8232e3e3a64553ea43e"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/stained_pine",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stained_pine/stained_pine_diff_1k.jpg",
+            "md5": "0f76353622e3183fd46bdd7d46c1d305",
+            "size": 652040
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stained_pine/stained_pine_rough_1k.png",
+            "md5": "61242233ef6582a6be132dd1439f6370",
+            "size": 4356
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stained_pine/stained_pine_nor_gl_1k.png",
+            "md5": "7b4883e628e7dbfea4ef2e30ba371ed9",
+            "size": 5030914
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "stained-pine",
+        "name": "Stained Pine",
+        "category": "wood",
+        "albedo": "/materials/stained-pine/albedo.jpg",
+        "roughnessMap": "/materials/stained-pine/roughness.png",
+        "normalMap": "/materials/stained-pine/normal.png",
+        "thumbnail": "/materials/stained-pine/thumb.jpg",
+        "tileSize": [
+          0.9,
+          0.9
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/stained_pine",
+        "author": "Dario Barresi, Jenelle van Heerden",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stained_pine/stained_pine_diff_1k.jpg",
+          "bytes": 652040,
+          "sha256": "bab73315eb57f942a98e3201ef7f00515f3a4c5b74bb9aba9c00007a3029e594",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stained_pine/stained_pine_rough_1k.png",
+          "bytes": 4356,
+          "sha256": "527d80aa22e02dfe39f695859841e9a865c262d7a6650fbc7316d2c846ec6077",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stained_pine/stained_pine_nor_gl_1k.png",
+          "bytes": 5030914,
+          "sha256": "836b4ad22a7edf124a37cca204ba4feffd61289f05c32ee4c363eadcb9ec9381",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/stained-pine/albedo.jpg",
+          "bytes": 38995,
+          "sha256": "869e3027a34f92118c01c88f2fbb7fad1e22a00bc60d88fbd5dcd964911c2c0b"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/stained-pine/roughness.png",
+          "bytes": 1956,
+          "sha256": "8e47fea7ebe742baeeb8541655f34a56b281e60204308d73ed291df391cd7a3c"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/stained-pine/normal.png",
+          "bytes": 254130,
+          "sha256": "3c5b795170119e146b38d5644cee52d33cc11eb78f7dc80e688031dc33849208"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/stained-pine/thumb.jpg",
+          "bytes": 2695,
+          "sha256": "84e9caa1dae0bf082ddf29aa8089f8bbf1e14f4391c988647cc9a7033af53771"
+        }
+      ]
+    },
+    {
+      "id": "wood-plank-floor",
+      "sourceAssetId": "wood_floor",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/wood_floor",
+      "author": "Dimitrios Savva",
+      "authorRoles": {
+        "Dimitrios Savva": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/wood_floor",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "4ed98f72ea8ea9114b3d4b47a4a9426d8a4b5684810e790e675fadff06f22e9a"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/wood_floor",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_diff_1k.jpg",
+            "md5": "b7e927d2bf2f8f103820ff3890c8407c",
+            "size": 734493
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor/wood_floor_rough_1k.png",
+            "md5": "e1d039c5c59fc0ddf571ad288cd2bebd",
+            "size": 1786545
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor/wood_floor_nor_gl_1k.png",
+            "md5": "2ae3e80b1a9b5e0aba44047839b75837",
+            "size": 4873122
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "wood-plank-floor",
+        "name": "Wood Plank Floor",
+        "category": "wood",
+        "albedo": "/materials/wood-plank-floor/albedo.jpg",
+        "roughnessMap": "/materials/wood-plank-floor/roughness.png",
+        "normalMap": "/materials/wood-plank-floor/normal.png",
+        "thumbnail": "/materials/wood-plank-floor/thumb.jpg",
+        "tileSize": [
+          1.7,
+          1.7
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/wood_floor",
+        "author": "Dimitrios Savva",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor/wood_floor_diff_1k.jpg",
+          "bytes": 734493,
+          "sha256": "2a1c07687b6dbb214c4b9213739c6d92d425f1f0fc8ab3ac157f105d78240789",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor/wood_floor_rough_1k.png",
+          "bytes": 1786545,
+          "sha256": "4a9f632f8ce6db0c80ee70a9bcfb8e4d7afa03f4ae9e1becf0b1fcfc95136747",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_floor/wood_floor_nor_gl_1k.png",
+          "bytes": 4873122,
+          "sha256": "70e1a41420a161bb7dd046b1e6c5e5d4cbacb681f1731279c06ffd54855682c6",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/wood-plank-floor/albedo.jpg",
+          "bytes": 42373,
+          "sha256": "b3f49b6ca0eafcbdf73392613619cd51674278ab3047035a0809cb6ae14f6966"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/wood-plank-floor/roughness.png",
+          "bytes": 185315,
+          "sha256": "77e972cbe3a68ecc19bac757e6df8a5f8f3f26b65fd8274e38369855e966aa98"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/wood-plank-floor/normal.png",
+          "bytes": 236876,
+          "sha256": "78fe798311fee899bb38e1d90832a7e1b1fc0fe3fdb7ae9b599da9fe18f81c00"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/wood-plank-floor/thumb.jpg",
+          "bytes": 2595,
+          "sha256": "7c5d541d9737587a5ae0d061d03f41820450f30372a0dd46c5f9c1492c529508"
+        }
+      ]
+    },
+    {
+      "id": "red-brick",
+      "sourceAssetId": "red_brick",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/red_brick",
+      "author": "Rob Tuytel",
+      "authorRoles": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/red_brick",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "74b99648ebfa8856cf835e0e677f8f7bef7639733cbb350ea58cf81d361b482f"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/red_brick",
+        "maps": {
+          "albedo": {
+            "size": 766044,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_diff_1k.jpg",
+            "md5": "269e69449755abd1ede473e634b670e7"
+          },
+          "roughness": {
+            "size": 1475706,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/red_brick/red_brick_rough_1k.png",
+            "md5": "a86ad40678c6173197e7af89d5fa6bf9"
+          },
+          "normal": {
+            "size": 2236680,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/red_brick/red_brick_nor_gl_1k.png",
+            "md5": "f3f92057f5af1b90d747dd01717740ab"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "red-brick",
+        "name": "Red Brick",
+        "category": "brick",
+        "albedo": "/materials/red-brick/albedo.jpg",
+        "roughnessMap": "/materials/red-brick/roughness.png",
+        "normalMap": "/materials/red-brick/normal.png",
+        "thumbnail": "/materials/red-brick/thumb.jpg",
+        "tileSize": [
+          1.4,
+          1.4
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/red_brick",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_diff_1k.jpg",
+          "bytes": 766044,
+          "sha256": "6dea3a2b5a3185ff48d299d182c405a9f787129d79677792db6de4afd81c47f6",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/red_brick/red_brick_rough_1k.png",
+          "bytes": 1475706,
+          "sha256": "77bc9bc6897e0ddf1d2264a04eba4962dff5b0c0bec6279cc1fb715b5f1adbf7",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/red_brick/red_brick_nor_gl_1k.png",
+          "bytes": 2236680,
+          "sha256": "e1116366df05651cb54edea4977563a4c0d4ee7a523be61a51fb895c279fa9a8",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/red-brick/albedo.jpg",
+          "bytes": 50955,
+          "sha256": "6e87e9d3162be8193cc185f9b0394a3c32fe5639b954ec9cfc6853abd86ae996"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/red-brick/roughness.png",
+          "bytes": 102689,
+          "sha256": "3d29e854ad4ee2653c8f00b02b5555f9311aa6de04444e39fef09aa51d344abc"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/red-brick/normal.png",
+          "bytes": 598274,
+          "sha256": "09b2d1add2b1812c78ad92ebac2109836a5693f7350ab6c7fbb17a7387a8243b"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/red-brick/thumb.jpg",
+          "bytes": 3934,
+          "sha256": "5d594cc416ae2209d9e98d6996d17a9655f87ceb80ccb4f4a07b5aadca92c845"
+        }
+      ]
+    },
+    {
+      "id": "yellow-brick",
+      "sourceAssetId": "yellow_brick",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/yellow_brick",
+      "author": "Rob Tuytel",
+      "authorRoles": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/yellow_brick",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "a1312f370b984c8971a7501d8b1f07d8eeeb5b22dfd75cf5e05daf1dee1e510d"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/yellow_brick",
+        "maps": {
+          "albedo": {
+            "size": 1176449,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/yellow_brick/yellow_brick_diff_1k.jpg",
+            "md5": "8ba32b1b8ad1fd25f083354ca70d06d6"
+          },
+          "roughness": {
+            "size": 754176,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/yellow_brick/yellow_brick_rough_1k.png",
+            "md5": "a198f10799258d87f179739a066db345"
+          },
+          "normal": {
+            "size": 1963431,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/yellow_brick/yellow_brick_nor_gl_1k.png",
+            "md5": "b61fc24f9cd4fc394ce2219d673d6117"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "yellow-brick",
+        "name": "Yellow Brick",
+        "category": "brick",
+        "albedo": "/materials/yellow-brick/albedo.jpg",
+        "roughnessMap": "/materials/yellow-brick/roughness.png",
+        "normalMap": "/materials/yellow-brick/normal.png",
+        "thumbnail": "/materials/yellow-brick/thumb.jpg",
+        "tileSize": [
+          2.0,
+          2.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/yellow_brick",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/yellow_brick/yellow_brick_diff_1k.jpg",
+          "bytes": 1176449,
+          "sha256": "babf44008391330321730aed4334d4d9c9de35af6b2e50c4bac0ffaf384a36df",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/yellow_brick/yellow_brick_rough_1k.png",
+          "bytes": 754176,
+          "sha256": "42a67a4998f02483fa7bac7727ed949f99d42ed02ed8c1992f1c7b5db364c58e",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/yellow_brick/yellow_brick_nor_gl_1k.png",
+          "bytes": 1963431,
+          "sha256": "2e8355a25bf7a1f60045a9b7d302a73060534c0037b0d63a1b90039ff00e7b17",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/yellow-brick/albedo.jpg",
+          "bytes": 104881,
+          "sha256": "3623b1874ab69dbc10611da76d515a506f8435ddf397c71699f3d2fd73fb05f3"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/yellow-brick/roughness.png",
+          "bytes": 379892,
+          "sha256": "f0336dfacf1f5fe22c696670fd189ade12d2c9df003a5415d7c6528e2ecf80f7"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/yellow-brick/normal.png",
+          "bytes": 617222,
+          "sha256": "92fad955a7a93b353b075eb0ac088135e6a95469c6abc50590e6d3de65b3cf26"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/yellow-brick/thumb.jpg",
+          "bytes": 6495,
+          "sha256": "49d8e588ac0ce6bb7fbdb0e1558daa957c3d04e64e30bf9625729693cc7601fc"
+        }
+      ]
+    },
+    {
+      "id": "whitewashed-brick",
+      "sourceAssetId": "whitewashed_brick",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/whitewashed_brick",
+      "author": "Charlotte Baglioni",
+      "authorRoles": {
+        "Charlotte Baglioni": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/whitewashed_brick",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "6f87e7dad8319c225d9ecee5d375c1961be8bb1624ec1d37793c77bd1e556e7d"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/whitewashed_brick",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/whitewashed_brick/whitewashed_brick_diff_1k.jpg",
+            "md5": "b5062dc5aea97d298593a79ebe35a04c",
+            "size": 844123
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/whitewashed_brick/whitewashed_brick_rough_1k.png",
+            "md5": "06897cfac5e55fd6ff861d2b4f03a374",
+            "size": 1503263
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/whitewashed_brick/whitewashed_brick_nor_gl_1k.png",
+            "md5": "58d7bfe2b0be393fac97e20c70956225",
+            "size": 5566385
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "whitewashed-brick",
+        "name": "Whitewashed Brick",
+        "category": "brick",
+        "albedo": "/materials/whitewashed-brick/albedo.jpg",
+        "roughnessMap": "/materials/whitewashed-brick/roughness.png",
+        "normalMap": "/materials/whitewashed-brick/normal.png",
+        "thumbnail": "/materials/whitewashed-brick/thumb.jpg",
+        "tileSize": [
+          2.0,
+          2.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/whitewashed_brick",
+        "author": "Charlotte Baglioni",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/whitewashed_brick/whitewashed_brick_diff_1k.jpg",
+          "bytes": 844123,
+          "sha256": "a2cb551d73a4488cc5816c1ca48e9114875d8c2f3f0f39947b6dfcd913d792f3",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/whitewashed_brick/whitewashed_brick_rough_1k.png",
+          "bytes": 1503263,
+          "sha256": "4630975fa7dc957570d8b293e3b7b172adee59b82bef7725a51c800957abe5e3",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/whitewashed_brick/whitewashed_brick_nor_gl_1k.png",
+          "bytes": 5566385,
+          "sha256": "c8651854903109e500677e941d2450199fd29af57595f900cad4add812b7daac",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/whitewashed-brick/albedo.jpg",
+          "bytes": 64481,
+          "sha256": "b3711af3b8fe19f4f88d364ba198203760927022256339c163980a4a7e1c364d"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/whitewashed-brick/roughness.png",
+          "bytes": 79796,
+          "sha256": "2e4b3c9f9c156659f92792461dad75fb6b8895ac84552c0415b6dee327d232a5"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/whitewashed-brick/normal.png",
+          "bytes": 567645,
+          "sha256": "81f79b65649791fcde876ea84775c9f378ab7648db45be7657f47ef7f7780d4f"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/whitewashed-brick/thumb.jpg",
+          "bytes": 4271,
+          "sha256": "520f896c06d80922bc40fab72bf2a7640026aac1932ddd5ecc737e78959093d8"
+        }
+      ]
+    },
+    {
+      "id": "dark-brick",
+      "sourceAssetId": "dark_brick_wall",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/dark_brick_wall",
+      "author": "Dario Barresi, Dimitrios Savva",
+      "authorRoles": {
+        "Dario Barresi": "Processing",
+        "Dimitrios Savva": "Photography"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/dark_brick_wall",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "90d39dece746351c2caabba7f3a1b84484572a511e0e7fd1207f90e7fc8e0317"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/dark_brick_wall",
+        "maps": {
+          "albedo": {
+            "size": 917619,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_brick_wall/dark_brick_wall_diff_1k.jpg",
+            "md5": "b1e82a72dddf31ae97c3b0b8fab0e690"
+          },
+          "roughness": {
+            "size": 2257238,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_brick_wall/dark_brick_wall_rough_1k.png",
+            "md5": "5922d509ff469ac0d7528c073638f95e"
+          },
+          "normal": {
+            "size": 5929429,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_brick_wall/dark_brick_wall_nor_gl_1k.png",
+            "md5": "1c76d0e2ae8c6d288d12ae407219742d"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "dark-brick",
+        "name": "Dark Brick Wall",
+        "category": "brick",
+        "albedo": "/materials/dark-brick/albedo.jpg",
+        "roughnessMap": "/materials/dark-brick/roughness.png",
+        "normalMap": "/materials/dark-brick/normal.png",
+        "thumbnail": "/materials/dark-brick/thumb.jpg",
+        "tileSize": [
+          1.05,
+          1.05
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/dark_brick_wall",
+        "author": "Dario Barresi, Dimitrios Savva",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_brick_wall/dark_brick_wall_diff_1k.jpg",
+          "bytes": 917619,
+          "sha256": "5ec2718d497fadae9492d0b6977a1de3f0867c9ccbf65a835f9bbe48d632a228",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_brick_wall/dark_brick_wall_rough_1k.png",
+          "bytes": 2257238,
+          "sha256": "73377f0fae48a2c4093c23b13452fe4f2ec0c2b9c713db2b581127a78ca63bc9",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_brick_wall/dark_brick_wall_nor_gl_1k.png",
+          "bytes": 5929429,
+          "sha256": "fea4334c535ed4ca764a2b6640641dd4fa93d94917f9687f05f89fa97a837bd2",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/dark-brick/albedo.jpg",
+          "bytes": 71693,
+          "sha256": "6bf6e03b341d956175b5fa7e65aad1c2e4dcd8d46111c2f67bd64bcb8e032373"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/dark-brick/roughness.png",
+          "bytes": 127619,
+          "sha256": "c0ddcf01d883452e07c07b9e1dcf5a73946ec17a69a8dc01f4975f6936b67eff"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/dark-brick/normal.png",
+          "bytes": 708735,
+          "sha256": "4256ce513ac4842114643ca27583609baee577693dee9788de92e048470d0d55"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/dark-brick/thumb.jpg",
+          "bytes": 6136,
+          "sha256": "d06afbe098192e3f0a5472f3b4099d9c810d8b326548b08c0b15880e205bed04"
+        }
+      ]
+    },
+    {
+      "id": "brushed-concrete",
+      "sourceAssetId": "brushed_concrete",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/brushed_concrete",
+      "author": "Dario Barresi, Dimitrios Savva",
+      "authorRoles": {
+        "Dario Barresi": "Processing",
+        "Dimitrios Savva": "Photography"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/brushed_concrete",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "9be502bc1af3254b2ca447ec150c81f75bee4ebb03821eea4595b4448d04cca7"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/brushed_concrete",
+        "maps": {
+          "albedo": {
+            "size": 847278,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete/brushed_concrete_diff_1k.jpg",
+            "md5": "731d450cd11906e926adeb2d5caa29f9"
+          },
+          "roughness": {
+            "size": 2553272,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brushed_concrete/brushed_concrete_rough_1k.png",
+            "md5": "f2cb8acf58961343c38a263360e519de"
+          },
+          "normal": {
+            "size": 5486315,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brushed_concrete/brushed_concrete_nor_gl_1k.png",
+            "md5": "0987d9e303afda8c7f81d925847e0bd6"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "brushed-concrete",
+        "name": "Brushed Concrete",
+        "category": "concrete",
+        "albedo": "/materials/brushed-concrete/albedo.jpg",
+        "roughnessMap": "/materials/brushed-concrete/roughness.png",
+        "normalMap": "/materials/brushed-concrete/normal.png",
+        "thumbnail": "/materials/brushed-concrete/thumb.jpg",
+        "tileSize": [
+          2.5,
+          2.5
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/brushed_concrete",
+        "author": "Dario Barresi, Dimitrios Savva",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete/brushed_concrete_diff_1k.jpg",
+          "bytes": 847278,
+          "sha256": "4054ed6eb65cd063356ffb4a88706b7d7b78c5435051c48bf0ee64290f04bc8c",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brushed_concrete/brushed_concrete_rough_1k.png",
+          "bytes": 2553272,
+          "sha256": "25043e88f50ddd9b286d52e67fa567a8e45098b450a41504281541031aeee504",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brushed_concrete/brushed_concrete_nor_gl_1k.png",
+          "bytes": 5486315,
+          "sha256": "dc39a146451f173f871568a6d02f0459f8250c1a6d51b06c3a906b5f6b7329fd",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/brushed-concrete/albedo.jpg",
+          "bytes": 54125,
+          "sha256": "f662d8f093d6f33222e67345e3c0cd6ede29b23ca67582695a7840266db1406b"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/brushed-concrete/roughness.png",
+          "bytes": 206432,
+          "sha256": "3c55d6a3d9f55a4eb2013f11198622f0f07be0e9a21d07ea0adba5c7dae3bf2d"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/brushed-concrete/normal.png",
+          "bytes": 443632,
+          "sha256": "bcd8ef66f2acf94f8363b6a6148cfa9393c9910dc46bce2f47039981ae6aee61"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/brushed-concrete/thumb.jpg",
+          "bytes": 2641,
+          "sha256": "2167a9ab488bc88654c65494a1edabd9496c9e62e26cea54a79acbe35d970f0f"
+        }
+      ]
+    },
+    {
+      "id": "smooth-concrete",
+      "sourceAssetId": "smooth_concrete_floor",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/smooth_concrete_floor",
+      "author": "Dimitrios Savva",
+      "authorRoles": {
+        "Dimitrios Savva": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/smooth_concrete_floor",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "b6e44d36278c8f95282f5b581aeaa884d78e36dea0a4ce5291ec176052b808fe"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/smooth_concrete_floor",
+        "maps": {
+          "albedo": {
+            "size": 861674,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_diff_1k.jpg",
+            "md5": "321efe0af2d0809ab958b78a008fa116"
+          },
+          "roughness": {
+            "size": 2416150,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/smooth_concrete_floor/smooth_concrete_floor_rough_1k.png",
+            "md5": "e739c0368c0af9067c0a62241f3afff0"
+          },
+          "normal": {
+            "size": 5270878,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/smooth_concrete_floor/smooth_concrete_floor_nor_gl_1k.png",
+            "md5": "da9344e29599ceb9d992232d766e59be"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "smooth-concrete",
+        "name": "Smooth Worn Concrete Floor",
+        "category": "concrete",
+        "albedo": "/materials/smooth-concrete/albedo.jpg",
+        "roughnessMap": "/materials/smooth-concrete/roughness.png",
+        "normalMap": "/materials/smooth-concrete/normal.png",
+        "thumbnail": "/materials/smooth-concrete/thumb.jpg",
+        "tileSize": [
+          2.0,
+          2.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/smooth_concrete_floor",
+        "author": "Dimitrios Savva",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_diff_1k.jpg",
+          "bytes": 861674,
+          "sha256": "079587ae48fb3e2bfb0d0f9209eb75dc26ee30e213403d96377a30f6f6955092",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/smooth_concrete_floor/smooth_concrete_floor_rough_1k.png",
+          "bytes": 2416150,
+          "sha256": "6a1859c4e66f989d9884967a6cedb97804f6fc9aa103da75b9fe3032f1b5c984",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/smooth_concrete_floor/smooth_concrete_floor_nor_gl_1k.png",
+          "bytes": 5270878,
+          "sha256": "eca8fe3aafab185e12de4f39f98cb7888636fb6bb378fd4f4b692370368fa648",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/smooth-concrete/albedo.jpg",
+          "bytes": 51548,
+          "sha256": "e6ab179b9431dada1e7a081748c97959104ab368ed93bc00d71710f7379339f3"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/smooth-concrete/roughness.png",
+          "bytes": 157069,
+          "sha256": "637f95490d60ac7e504c2ab4e18712d69f3f540c507e0806ed207955d841f223"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/smooth-concrete/normal.png",
+          "bytes": 319474,
+          "sha256": "7fc49bc835a1af6cb90e803aefb42f6bccd625f3d4bbe28dc26033839b39327a"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/smooth-concrete/thumb.jpg",
+          "bytes": 2986,
+          "sha256": "c78fa93b1df080fef7c69f913be50195f5de8868414363e1b97351e25d711a43"
+        }
+      ]
+    },
+    {
+      "id": "painted-concrete",
+      "sourceAssetId": "concrete_wall_001",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/concrete_wall_001",
+      "author": "Dimitrios Savva, Rico Cilliers",
+      "authorRoles": {
+        "Dimitrios Savva": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/concrete_wall_001",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "1dd00507f26c45c9729b86cacabc2dbe7eadc738d86d812a3098d71467e48f90"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/concrete_wall_001",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_001/concrete_wall_001_diff_1k.jpg",
+            "size": 79320,
+            "md5": "7be71d950acf3cf0d7927e4255a63b38"
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_001/concrete_wall_001_rough_1k.png",
+            "size": 2866058,
+            "md5": "40bed32724f57a478867edf1f18aca74"
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_001/concrete_wall_001_nor_gl_1k.png",
+            "size": 6183144,
+            "md5": "82785fddde5f812ca05a4b48ec36d430"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "painted-concrete",
+        "name": "White Painted Concrete Wall",
+        "category": "concrete",
+        "albedo": "/materials/painted-concrete/albedo.jpg",
+        "roughnessMap": "/materials/painted-concrete/roughness.png",
+        "normalMap": "/materials/painted-concrete/normal.png",
+        "thumbnail": "/materials/painted-concrete/thumb.jpg",
+        "tileSize": [
+          1.5,
+          1.5
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/concrete_wall_001",
+        "author": "Dimitrios Savva, Rico Cilliers",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_001/concrete_wall_001_diff_1k.jpg",
+          "bytes": 79320,
+          "sha256": "c3c936da86d57997d9fc4022371c3798c8d438aeecb8f41546104da6d3947c02",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_001/concrete_wall_001_rough_1k.png",
+          "bytes": 2866058,
+          "sha256": "1f2f707019455bf13a7f259fdba645abde4f0ea4750a971de6603fff1dfb910e",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_001/concrete_wall_001_nor_gl_1k.png",
+          "bytes": 6183144,
+          "sha256": "7bf0ee7540ea244ac3815d3e53e9e7b8156e76681ee72db8958adcdaeb213990",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/painted-concrete/albedo.jpg",
+          "bytes": 19235,
+          "sha256": "4c67c03783a37a1f7e056f419588d9da7ab2151d75feb9c8eead44bef74c0072"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/painted-concrete/roughness.png",
+          "bytes": 194092,
+          "sha256": "1e4d9c5ea5155ac5d31d30943588465c99f3fa644e7d56e1311a8286da6df9bd"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/painted-concrete/normal.png",
+          "bytes": 450860,
+          "sha256": "57be643cff6fbeeeb5fb5f49cdb9aafd9f5455cc6e758bfdfa4a9235e64f5b9d"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/painted-concrete/thumb.jpg",
+          "bytes": 1902,
+          "sha256": "976af4be8d966ea51e7620fd6c9f13a757498e6e687ff7c87a1552a3b2cc168f"
+        }
+      ]
+    },
+    {
+      "id": "scuffed-cement",
+      "sourceAssetId": "scuffed_cement",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/scuffed_cement",
+      "author": "Dario Barresi, Dimitrios Savva",
+      "authorRoles": {
+        "Dario Barresi": "Processing",
+        "Dimitrios Savva": "Photography"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/scuffed_cement",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "a3ecae1a0ff104ef6fc443540b4fdb0c38ac4497815dbf60f6166aa6bf407c16"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/scuffed_cement",
+        "maps": {
+          "albedo": {
+            "size": 556447,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/scuffed_cement/scuffed_cement_diff_1k.jpg",
+            "md5": "ef49e3d3193c2fc515786cac6e0c60a4"
+          },
+          "roughness": {
+            "size": 2187575,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/scuffed_cement/scuffed_cement_rough_1k.png",
+            "md5": "daa242bb5fa20fe282032de4ce416e80"
+          },
+          "normal": {
+            "size": 5142704,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/scuffed_cement/scuffed_cement_nor_gl_1k.png",
+            "md5": "cddb53105824dcbb59a8c4bbc3442716"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "scuffed-cement",
+        "name": "Scuffed Cement",
+        "category": "concrete",
+        "albedo": "/materials/scuffed-cement/albedo.jpg",
+        "roughnessMap": "/materials/scuffed-cement/roughness.png",
+        "normalMap": "/materials/scuffed-cement/normal.png",
+        "thumbnail": "/materials/scuffed-cement/thumb.jpg",
+        "tileSize": [
+          1.62,
+          1.62
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/scuffed_cement",
+        "author": "Dario Barresi, Dimitrios Savva",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/scuffed_cement/scuffed_cement_diff_1k.jpg",
+          "bytes": 556447,
+          "sha256": "45ef8951432f0b692dc461178a898fb83b2e5a873ba53fb19041e9356e118e4a",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/scuffed_cement/scuffed_cement_rough_1k.png",
+          "bytes": 2187575,
+          "sha256": "522a2a919b2f1ef23e03606cbbdc9889196f3faacee5b7bab68f4f1147f1380e",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/scuffed_cement/scuffed_cement_nor_gl_1k.png",
+          "bytes": 5142704,
+          "sha256": "697b1fa04feab6d9a3556dcf284b2481105b446cbb15e1aa791c8a0c2f14880f",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/scuffed-cement/albedo.jpg",
+          "bytes": 32514,
+          "sha256": "af84f095a2acb6e0a6de84d318ebcd072f4014278ccc785731e0386b3c6c7561"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/scuffed-cement/roughness.png",
+          "bytes": 98563,
+          "sha256": "dce6039db43cc80a1d4899a682df0d00f308fce21bd96e12f65ba8b6212e58ba"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/scuffed-cement/normal.png",
+          "bytes": 274482,
+          "sha256": "0bb6204e4061b0d370afe1a8dd49f66d5174fdc86d5eee5a477a87123bc927a4"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/scuffed-cement/thumb.jpg",
+          "bytes": 2383,
+          "sha256": "941ff065565f06d2c340871c96e05ce40bfbc905af26c3cdebc83a3ebaca3565"
+        }
+      ]
+    },
+    {
+      "id": "white-plaster",
+      "sourceAssetId": "white_plaster_02",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/white_plaster_02",
+      "author": "Rob Tuytel",
+      "authorRoles": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/white_plaster_02",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "56fd25f94a4111ede10be1930d1b197be0ba4e86665e202d58aaddf3cf2c9074"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/white_plaster_02",
+        "maps": {
+          "albedo": {
+            "size": 527219,
+            "md5": "7b10c2686bcfd76d1f309a20fd06b57e",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg"
+          },
+          "roughness": {
+            "size": 2185125,
+            "md5": "1569e94584ed319ac49e57c23a86c59b",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_plaster_02/white_plaster_02_rough_1k.png"
+          },
+          "normal": {
+            "size": 6075625,
+            "md5": "576d036eb85d0887c7613f8d3f5e13df",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_plaster_02/white_plaster_02_nor_gl_1k.png"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "white-plaster",
+        "name": "White Plaster",
+        "category": "plaster",
+        "albedo": "/materials/white-plaster/albedo.jpg",
+        "roughnessMap": "/materials/white-plaster/roughness.png",
+        "normalMap": "/materials/white-plaster/normal.png",
+        "thumbnail": "/materials/white-plaster/thumb.jpg",
+        "tileSize": [
+          1.0,
+          1.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/white_plaster_02",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg",
+          "bytes": 527219,
+          "sha256": "a1ebbe091bd1ae93d2abd5de8d69f9003a8d0ee6532bcf9a87c2492c97051f23",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_plaster_02/white_plaster_02_rough_1k.png",
+          "bytes": 2185125,
+          "sha256": "972b33f86442d3d4546f70c9e535d187f2b28d3f27788226563fe0aef671e707",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_plaster_02/white_plaster_02_nor_gl_1k.png",
+          "bytes": 6075625,
+          "sha256": "36ac2eec35a5678eda0c1ccfd81f6ab8a2e2fed0ca3e77d6e1d44e372e130450",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/white-plaster/albedo.jpg",
+          "bytes": 51070,
+          "sha256": "cafbd768a87d8c2a71c0511236c0d79b0cd61cc653e09f0a70ea060fedeff41a"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/white-plaster/roughness.png",
+          "bytes": 178617,
+          "sha256": "c7b57cab99e15f6557fd7a0b56493c7c669b6832bab5896233740e2933ea3445"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/white-plaster/normal.png",
+          "bytes": 443915,
+          "sha256": "e0c3e16c4c3251ed9d69ddbc3610da401e7e644fd18e77607bc233923f8bfc0b"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/white-plaster/thumb.jpg",
+          "bytes": 2368,
+          "sha256": "55483c6cf550ce8bf17071798e6cef0f4ca598cb943af23f87d7c68a7b21483c"
+        }
+      ]
+    },
+    {
+      "id": "grey-plaster",
+      "sourceAssetId": "grey_plaster",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/grey_plaster",
+      "author": "Rob Tuytel",
+      "authorRoles": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/grey_plaster",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "b333215909d19ff18279a589ac5f16a45c0437f7b43280520b84eb6c45ee9268"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/grey_plaster",
+        "maps": {
+          "albedo": {
+            "size": 704079,
+            "md5": "42d2ffe5338fcc0065e28076cbe15eba",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_diff_1k.jpg"
+          },
+          "roughness": {
+            "size": 898735,
+            "md5": "94ea0cad8dfc3bdb3c9bf3a9a7d2c3c0",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grey_plaster/grey_plaster_rough_1k.png"
+          },
+          "normal": {
+            "size": 1237291,
+            "md5": "4d5d05acb6bb356d6b07f7ab76f3acdc",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grey_plaster/grey_plaster_nor_gl_1k.png"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "grey-plaster",
+        "name": "Weathered Grey Plaster",
+        "category": "plaster",
+        "albedo": "/materials/grey-plaster/albedo.jpg",
+        "roughnessMap": "/materials/grey-plaster/roughness.png",
+        "normalMap": "/materials/grey-plaster/normal.png",
+        "thumbnail": "/materials/grey-plaster/thumb.jpg",
+        "tileSize": [
+          1.0,
+          1.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/grey_plaster",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_diff_1k.jpg",
+          "bytes": 704079,
+          "sha256": "dcf34c5f3801cc43189f0edae3c430b602c827956e9d6ce4b89a85e53e952da9",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grey_plaster/grey_plaster_rough_1k.png",
+          "bytes": 898735,
+          "sha256": "944f68a66049ce2c7c809cf33198fdb5049b37e193dd171ae785d48cd938617a",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grey_plaster/grey_plaster_nor_gl_1k.png",
+          "bytes": 1237291,
+          "sha256": "7ffd1ed71c202566e3af93c7c4f4a2f0031ddffb9fd22fb8a282e82fe84aeea2",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/grey-plaster/albedo.jpg",
+          "bytes": 74012,
+          "sha256": "d2f726ade769d17410c54dd77d40b77e4dae210f12d8cbdc32f22d1177acf320"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/grey-plaster/roughness.png",
+          "bytes": 338237,
+          "sha256": "40f507fbdd261f821d9908a9bf13cffb8c8e5749eeee11df43b1474c8fa4018d"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/grey-plaster/normal.png",
+          "bytes": 331921,
+          "sha256": "3b5a96f41e052f8e6069e8af85536119fdae1febcf64202f948a23e940a5adcd"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/grey-plaster/thumb.jpg",
+          "bytes": 3395,
+          "sha256": "b14771e515d5e9fdd52d138ed41c80504231606ef6975838fff5aa16f7d55615"
+        }
+      ]
+    },
+    {
+      "id": "clay-plaster",
+      "sourceAssetId": "clay_plaster",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/clay_plaster",
+      "author": "Amal Kumar",
+      "authorRoles": {
+        "Amal Kumar": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/clay_plaster",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "e698225b83b0db328fc8b7e9992097c064d0e1866ae018326c038cd518edc0e2"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/clay_plaster",
+        "maps": {
+          "albedo": {
+            "size": 354209,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_diff_1k.jpg",
+            "md5": "aab6ac83dcf134a370279825de143c26"
+          },
+          "roughness": {
+            "size": 1660037,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clay_plaster/clay_plaster_rough_1k.png",
+            "md5": "d396ecc2b3c2fb83a720916793a01cd8"
+          },
+          "normal": {
+            "size": 6139057,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clay_plaster/clay_plaster_nor_gl_1k.png",
+            "md5": "bac2ec638739bc2102d96a21047bdab3"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "clay-plaster",
+        "name": "Clay Plaster",
+        "category": "plaster",
+        "albedo": "/materials/clay-plaster/albedo.jpg",
+        "roughnessMap": "/materials/clay-plaster/roughness.png",
+        "normalMap": "/materials/clay-plaster/normal.png",
+        "thumbnail": "/materials/clay-plaster/thumb.jpg",
+        "tileSize": [
+          2.0,
+          2.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/clay_plaster",
+        "author": "Amal Kumar",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_diff_1k.jpg",
+          "bytes": 354209,
+          "sha256": "82e43c68bddebb55a18577ae3cb0d01c02c23f086d342a854ff8a174d9f4fd73",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clay_plaster/clay_plaster_rough_1k.png",
+          "bytes": 1660037,
+          "sha256": "e55f81b83e45efd262e27c2811c7eb7e07956320f24207b1006d580026079afe",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/clay_plaster/clay_plaster_nor_gl_1k.png",
+          "bytes": 6139057,
+          "sha256": "b41bda0045405286641c22f47b30277bdf7072e9c53dedd3cbe7854bcd776aec",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/clay-plaster/albedo.jpg",
+          "bytes": 12538,
+          "sha256": "15714ef0bf3b1e03686388cf6156c6b7ae08dbff12c998dbba560a1c4785fc25"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/clay-plaster/roughness.png",
+          "bytes": 146702,
+          "sha256": "3e05361068e9bbb4103ceda987e988d511a853ac84f23cf7b8bb7c7317feb72c"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/clay-plaster/normal.png",
+          "bytes": 471615,
+          "sha256": "c05234a9811566b6d372236a31a6061529ac92b2d4be1a3e24573b657c91b8bb"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/clay-plaster/thumb.jpg",
+          "bytes": 1511,
+          "sha256": "26243d7c33b7d1b40b3fcae5fb06d9186374bf160220368317e5728581f31b99"
+        }
+      ]
+    },
+    {
+      "id": "cream-marble",
+      "sourceAssetId": "marble_01",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/marble_01",
+      "author": "Rob Tuytel",
+      "authorRoles": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/marble_01",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "41537aadacbfdeee33e4724f8e18336bac3557ca8d6b63b21957c23cbe7488bd"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/marble_01",
+        "maps": {
+          "albedo": {
+            "size": 305029,
+            "md5": "04325ced5018eb8a2e598a4ef69cb176",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_diff_1k.jpg"
+          },
+          "roughness": {
+            "size": 1452577,
+            "md5": "10a283de8745685ee09c87bd12e6cd79",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/marble_01/marble_01_rough_1k.png"
+          },
+          "normal": {
+            "size": 638341,
+            "md5": "795c424f8a8e24be7229d08c6d66fe21",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/marble_01/marble_01_nor_gl_1k.png"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "cream-marble",
+        "name": "Cream Marble",
+        "category": "stone",
+        "albedo": "/materials/cream-marble/albedo.jpg",
+        "roughnessMap": "/materials/cream-marble/roughness.png",
+        "normalMap": "/materials/cream-marble/normal.png",
+        "thumbnail": "/materials/cream-marble/thumb.jpg",
+        "tileSize": [
+          1.5,
+          1.5
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/marble_01",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_diff_1k.jpg",
+          "bytes": 305029,
+          "sha256": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/marble_01/marble_01_rough_1k.png",
+          "bytes": 1452577,
+          "sha256": "0311debbf570016b658d09b1a7190493520cf50a033168dd260629bb86fedbe4",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/marble_01/marble_01_nor_gl_1k.png",
+          "bytes": 638341,
+          "sha256": "fc704b82aaff2634ebadd1939c8e675cd6cc8280953c1d28db7f66b4c6b6dbab",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/cream-marble/albedo.jpg",
+          "bytes": 31968,
+          "sha256": "1195b54c2cbdebfe63e26c4a9dda67320d4114aa19a53cf2f50b66a24f5797aa"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/cream-marble/roughness.png",
+          "bytes": 100078,
+          "sha256": "473fb85d3d2ceca17012639193810ddeeb7f16bb5ff4a86e6911140722ea7c78"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/cream-marble/normal.png",
+          "bytes": 233017,
+          "sha256": "d7c3be64ca77e846d2428cfe1960d3ad9d10f7db21bbad19290ab71f7e92843c"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/cream-marble/thumb.jpg",
+          "bytes": 2370,
+          "sha256": "e9be16015f5f5fea6aaf63cb3c89699611eb91a8a202598419e9f4db5ed61b41"
+        }
+      ]
+    },
+    {
+      "id": "granite-stone",
+      "sourceAssetId": "granite_tile",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/granite_tile",
+      "author": "Charlotte Baglioni",
+      "authorRoles": {
+        "Charlotte Baglioni": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/granite_tile",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "27171093ddd2df9221aed37d8e5289fe718c97b016e7f4fbb1ffbb6d767b8413"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/granite_tile",
+        "maps": {
+          "albedo": {
+            "size": 676597,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_diff_1k.jpg",
+            "md5": "5dfd6dbdb5c0b22ca04505c6209cea9f"
+          },
+          "roughness": {
+            "size": 1885499,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/granite_tile/granite_tile_rough_1k.png",
+            "md5": "75a03a0d335b61a0c6c67ce1939feab1"
+          },
+          "normal": {
+            "size": 5117076,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/granite_tile/granite_tile_nor_gl_1k.png",
+            "md5": "ae2c56d4217e526e2263c6b09d3bce26"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "granite-stone",
+        "name": "Granite Tile",
+        "category": "stone",
+        "albedo": "/materials/granite-stone/albedo.jpg",
+        "roughnessMap": "/materials/granite-stone/roughness.png",
+        "normalMap": "/materials/granite-stone/normal.png",
+        "thumbnail": "/materials/granite-stone/thumb.jpg",
+        "tileSize": [
+          2.3,
+          2.3
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/granite_tile",
+        "author": "Charlotte Baglioni",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_diff_1k.jpg",
+          "bytes": 676597,
+          "sha256": "9df48b66055588708d446e69f37ea6146b8d5d3df54cd1ff088ec688acdca95c",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/granite_tile/granite_tile_rough_1k.png",
+          "bytes": 1885499,
+          "sha256": "7ddf855058d5dd194388800202cd111cb9515fe08a6007fb59b5c034dbc7957e",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/granite_tile/granite_tile_nor_gl_1k.png",
+          "bytes": 5117076,
+          "sha256": "461e2561d7588c16386025b7c56bf19b1dd820efd556f4433eb602f7123f52d8",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/granite-stone/albedo.jpg",
+          "bytes": 39005,
+          "sha256": "91ac287baa338d730196651a0fd008915f7a5191c759aee5df4c083bcdc8ff5d"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/granite-stone/roughness.png",
+          "bytes": 221428,
+          "sha256": "3f187f01eafd4ca92c2018fa74e3d06190c40cb59f9ab546cf1321407b9267d4"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/granite-stone/normal.png",
+          "bytes": 306982,
+          "sha256": "3326682bc9888f9aa556d72af69ca54f8d46007d174f2db8b0398344748b92f1"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/granite-stone/thumb.jpg",
+          "bytes": 2373,
+          "sha256": "71e6c433fad822c55f57d4288fb882b4aa9207f5e5b5e22deb4cb9da28598399"
+        }
+      ]
+    },
+    {
+      "id": "irregular-stone",
+      "sourceAssetId": "stone_tiles",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/stone_tiles",
+      "author": "Christopher Melani",
+      "authorRoles": {
+        "Christopher Melani": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/stone_tiles",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "8f4abce290be3b6ec0ebcbfed76b1fadb68385dfbd638dabe610448502c01f4f"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/stone_tiles",
+        "maps": {
+          "albedo": {
+            "size": 787339,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_tiles/stone_tiles_diff_1k.jpg",
+            "md5": "2ee931a368a415f5cc2e916171e19bdf"
+          },
+          "roughness": {
+            "size": 1919296,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stone_tiles/stone_tiles_rough_1k.png",
+            "md5": "f39e5228951c4f685670a361c46c37d6"
+          },
+          "normal": {
+            "size": 5550385,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stone_tiles/stone_tiles_nor_gl_1k.png",
+            "md5": "e9d984ec7da5cafb24b0888ead5f44d0"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "irregular-stone",
+        "name": "Irregular Stone Tiles",
+        "category": "stone",
+        "albedo": "/materials/irregular-stone/albedo.jpg",
+        "roughnessMap": "/materials/irregular-stone/roughness.png",
+        "normalMap": "/materials/irregular-stone/normal.png",
+        "thumbnail": "/materials/irregular-stone/thumb.jpg",
+        "tileSize": [
+          3.17,
+          3.17
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/stone_tiles",
+        "author": "Christopher Melani",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_tiles/stone_tiles_diff_1k.jpg",
+          "bytes": 787339,
+          "sha256": "4eec49c2e56010e32bd9cdeedeb0de941982b28877473f822b11b102da8357f3",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stone_tiles/stone_tiles_rough_1k.png",
+          "bytes": 1919296,
+          "sha256": "3286fc2c383104a300d12689ef90cd98c1dddf58a051fed9c01f05731eee87ba",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stone_tiles/stone_tiles_nor_gl_1k.png",
+          "bytes": 5550385,
+          "sha256": "6838fa1569269e287a2927bb38579e7497f70544962b6f0f59b310d190ef1187",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/irregular-stone/albedo.jpg",
+          "bytes": 47665,
+          "sha256": "43c556a32d18fb311aff3eaac1fa9a53386a95cc6e805cd4a8d706857ccd628f"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/irregular-stone/roughness.png",
+          "bytes": 322587,
+          "sha256": "f51a9c48550eec009f782820499afd4aa1774174e7dcd309c9d15eb68d3fefc0"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/irregular-stone/normal.png",
+          "bytes": 462245,
+          "sha256": "88d8513796480ea9790659d8f2d049a37de68117d4870b73bf237ae9a7e991fb"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/irregular-stone/thumb.jpg",
+          "bytes": 3356,
+          "sha256": "317aff063318128719e09f8f388944bbbe446b3f9e94be1d2fe430ce4167928e"
+        }
+      ]
+    },
+    {
+      "id": "mixed-stone",
+      "sourceAssetId": "mixed_stone_tiles",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/mixed_stone_tiles",
+      "author": "Dimitrios Savva",
+      "authorRoles": {
+        "Dimitrios Savva": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/mixed_stone_tiles",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "ec4e70c97c14393f94a26abac3c6ee94887fef7b862bd412688b513780adae28"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/mixed_stone_tiles",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mixed_stone_tiles/mixed_stone_tiles_diff_1k.jpg",
+            "md5": "7e7fd18fbf11915bc9aaf2b58ea435c1",
+            "size": 1148942
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mixed_stone_tiles/mixed_stone_tiles_rough_1k.png",
+            "md5": "a04d5e0378e7fe8200d6e765a45552d9",
+            "size": 1843363
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mixed_stone_tiles/mixed_stone_tiles_nor_gl_1k.png",
+            "md5": "dd64d72c89af4806772cf3194e566652",
+            "size": 5726483
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "mixed-stone",
+        "name": "Mixed Stone Tiles",
+        "category": "stone",
+        "albedo": "/materials/mixed-stone/albedo.jpg",
+        "roughnessMap": "/materials/mixed-stone/roughness.png",
+        "normalMap": "/materials/mixed-stone/normal.png",
+        "thumbnail": "/materials/mixed-stone/thumb.jpg",
+        "tileSize": [
+          1.8,
+          1.8
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/mixed_stone_tiles",
+        "author": "Dimitrios Savva",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mixed_stone_tiles/mixed_stone_tiles_diff_1k.jpg",
+          "bytes": 1148942,
+          "sha256": "faa15d2997098e9a2dd4163893fd4a30c4a0977424e0f6316da1ae2421ad4392",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mixed_stone_tiles/mixed_stone_tiles_rough_1k.png",
+          "bytes": 1843363,
+          "sha256": "2959486452970fd515b2a628ff7289b0b3da063af56b2cb1cf390183aac234ed",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/mixed_stone_tiles/mixed_stone_tiles_nor_gl_1k.png",
+          "bytes": 5726483,
+          "sha256": "36e0317db6b01905b7e8a7c7f95875cea873384df8ff8579e303d149d712440a",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/mixed-stone/albedo.jpg",
+          "bytes": 92274,
+          "sha256": "f4394c27b75eeaa16502f121efc24464030a3acfb18aca3e1676ee2811e271ce"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/mixed-stone/roughness.png",
+          "bytes": 201847,
+          "sha256": "c491e477f2f0ceb0aa5365c908c84445919b56149113f1836d912deb588a5d57"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/mixed-stone/normal.png",
+          "bytes": 514807,
+          "sha256": "439bf903ac961d1aead5bbfc6c5757128a656a1938fa23aaf5491242f2c2a32a"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/mixed-stone/thumb.jpg",
+          "bytes": 4058,
+          "sha256": "8b0f40d38ec199b8c63e647b294c6b3150b4ceee603e04710b7f92b1eebac6cd"
+        }
+      ]
+    },
+    {
+      "id": "beige-ceramic",
+      "sourceAssetId": "interior_tiles",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/interior_tiles",
+      "author": "Charlotte Baglioni",
+      "authorRoles": {
+        "Charlotte Baglioni": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/interior_tiles",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "30523ecba58b255835472bdef70e3206543ef5a70ead3f057e5808d8257d2e2b"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/interior_tiles",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/interior_tiles/interior_tiles_diff_1k.jpg",
+            "md5": "94ba3714450bb6bbe6a57c9a26e8dac5",
+            "size": 694562
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/interior_tiles/interior_tiles_rough_1k.png",
+            "md5": "69aa6339f6bcd9022d1cf9e0873bc3d9",
+            "size": 1787176
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/interior_tiles/interior_tiles_nor_gl_1k.png",
+            "md5": "3b5f111a2685f0e4d6ccb15ca32d4648",
+            "size": 4861040
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "beige-ceramic",
+        "name": "Beige Ceramic Tiles",
+        "category": "tiles",
+        "albedo": "/materials/beige-ceramic/albedo.jpg",
+        "roughnessMap": "/materials/beige-ceramic/roughness.png",
+        "normalMap": "/materials/beige-ceramic/normal.png",
+        "thumbnail": "/materials/beige-ceramic/thumb.jpg",
+        "tileSize": [
+          1.9,
+          1.9
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/interior_tiles",
+        "author": "Charlotte Baglioni",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/interior_tiles/interior_tiles_diff_1k.jpg",
+          "bytes": 694562,
+          "sha256": "f267c4357e629f5ca2ab86f30da4fb0ae8c655a566cec6d81278df8d78dcca4a",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/interior_tiles/interior_tiles_rough_1k.png",
+          "bytes": 1787176,
+          "sha256": "5b0edcc8ec6ae5aa35236c5d6b5d4b925123841e68868c3d8e01c7b25ee815d3",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/interior_tiles/interior_tiles_nor_gl_1k.png",
+          "bytes": 4861040,
+          "sha256": "3b2e393509dc0229503734bc48b870dff731bec601d5e546044484dadc40a3f2",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/beige-ceramic/albedo.jpg",
+          "bytes": 45197,
+          "sha256": "3a84181ac7b8867a116c48a95901ce756259255cd95842dcafe504f7264e8d36"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/beige-ceramic/roughness.png",
+          "bytes": 195175,
+          "sha256": "c8ebd29aa7424032334f8712a4e185e9a2b5e6de7bf9692eeb013bd9024b6da6"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/beige-ceramic/normal.png",
+          "bytes": 226523,
+          "sha256": "40faf9545ff6b53eb0f09ee4a428db2df8aa51210b4a213e605dc04769b6153a"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/beige-ceramic/thumb.jpg",
+          "bytes": 4427,
+          "sha256": "ac03aff7fb66f0a2074f294e7540d709909b5719bfbac999ecc22353c89b7c43"
+        }
+      ]
+    },
+    {
+      "id": "white-rectangular-tiles",
+      "sourceAssetId": "long_white_tiles",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/long_white_tiles",
+      "author": "Jenelle van Heerden, Sergej Majboroda",
+      "authorRoles": {
+        "Jenelle van Heerden": "processing",
+        "Sergej Majboroda": "photography"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/long_white_tiles",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "a811f1a5cdc3911f6f41514e237508073874dcd5f43913b88de47ac89da65228"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/long_white_tiles",
+        "maps": {
+          "albedo": {
+            "size": 619644,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/long_white_tiles/long_white_tiles_diff_1k.jpg",
+            "md5": "49f7e4c3a0afd9a8ca3df5ac75747353"
+          },
+          "roughness": {
+            "size": 1742445,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/long_white_tiles/long_white_tiles_rough_1k.png",
+            "md5": "31a94677572b3d03f749b7784f3e4097"
+          },
+          "normal": {
+            "size": 5094372,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/long_white_tiles/long_white_tiles_nor_gl_1k.png",
+            "md5": "a7fe27bfba929e636d50f168fc0bf78b"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "white-rectangular-tiles",
+        "name": "Worn White Rectangular Tiles",
+        "category": "tiles",
+        "albedo": "/materials/white-rectangular-tiles/albedo.jpg",
+        "roughnessMap": "/materials/white-rectangular-tiles/roughness.png",
+        "normalMap": "/materials/white-rectangular-tiles/normal.png",
+        "thumbnail": "/materials/white-rectangular-tiles/thumb.jpg",
+        "tileSize": [
+          1.27,
+          1.27
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/long_white_tiles",
+        "author": "Jenelle van Heerden, Sergej Majboroda",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/long_white_tiles/long_white_tiles_diff_1k.jpg",
+          "bytes": 619644,
+          "sha256": "0aa70e14117e9b1fbf726868675f6afa8fd62a2691f7ba3964f47796df06cd9c",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/long_white_tiles/long_white_tiles_rough_1k.png",
+          "bytes": 1742445,
+          "sha256": "71b475c12038c3d0b2302564751d42c7f4f220e5147f6fe125df47d712f977ac",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/long_white_tiles/long_white_tiles_nor_gl_1k.png",
+          "bytes": 5094372,
+          "sha256": "32835e7cf6fdc1ee00237db7e6cc5e57b7c335f8f42f86c38d3ab1a1cdb75742",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/white-rectangular-tiles/albedo.jpg",
+          "bytes": 53856,
+          "sha256": "6d21e2571cdef9970a528bfddef87c6b24a1ecd0b455549dbd1ce1baac0ac5b6"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/white-rectangular-tiles/roughness.png",
+          "bytes": 216977,
+          "sha256": "2b6fbeb8d075ed8f8c84e1d5756a49e9d823114ed90004314f324db9b8cf4d2a"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/white-rectangular-tiles/normal.png",
+          "bytes": 423781,
+          "sha256": "d16db71cb849b28afa2a251a0dbe1cfebd56d813a49ece07cd5792cb38d09d99"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/white-rectangular-tiles/thumb.jpg",
+          "bytes": 4257,
+          "sha256": "79c61afe5274fadde7288444b0734c84247aa9cb174051aa8c61f36452ff9429"
+        }
+      ]
+    },
+    {
+      "id": "blue-floor-tiles",
+      "sourceAssetId": "blue_floor_tiles_01",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/blue_floor_tiles_01",
+      "author": "Rob Tuytel",
+      "authorRoles": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/blue_floor_tiles_01",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "cf7009539329230b1e0983a863bcd68e59624aeab0fe7318da1a67646d7dc587"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/blue_floor_tiles_01",
+        "maps": {
+          "albedo": {
+            "size": 583318,
+            "md5": "f73a9f0064c1844b20a28981b6ca9e6c",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_diff_1k.jpg"
+          },
+          "roughness": {
+            "size": 1808146,
+            "md5": "d0500c92481385fbd538a251d2f57e1e",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/blue_floor_tiles_01/blue_floor_tiles_01_rough_1k.png"
+          },
+          "normal": {
+            "size": 5940100,
+            "md5": "106c68fa580aa977e3f9de8111cfd537",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/blue_floor_tiles_01/blue_floor_tiles_01_nor_gl_1k.png"
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "blue-floor-tiles",
+        "name": "Weathered Blue Floor Tiles",
+        "category": "tiles",
+        "albedo": "/materials/blue-floor-tiles/albedo.jpg",
+        "roughnessMap": "/materials/blue-floor-tiles/roughness.png",
+        "normalMap": "/materials/blue-floor-tiles/normal.png",
+        "thumbnail": "/materials/blue-floor-tiles/thumb.jpg",
+        "tileSize": [
+          2.0,
+          2.0
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/blue_floor_tiles_01",
+        "author": "Rob Tuytel",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_diff_1k.jpg",
+          "bytes": 583318,
+          "sha256": "aed68dd650f97d0f98220e40524dceac34cc259f712f224f099365f643610b58",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/blue_floor_tiles_01/blue_floor_tiles_01_rough_1k.png",
+          "bytes": 1808146,
+          "sha256": "c785df1e6448f5562442b52b6a592cf92725dfbc1c16c6f4f94869cd6c6c179e",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/blue_floor_tiles_01/blue_floor_tiles_01_nor_gl_1k.png",
+          "bytes": 5940100,
+          "sha256": "57dc32a82e6c0152d5db2c41e89131146e07f6e2063b1f138d73352bcfeae78a",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/blue-floor-tiles/albedo.jpg",
+          "bytes": 70248,
+          "sha256": "5b2ccb8b9e8ea0be2f412cf296d5e33765b7f329dc1a107a419d325a6b709bbe"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/blue-floor-tiles/roughness.png",
+          "bytes": 192551,
+          "sha256": "f4ea7c05fb24582887619dfc1e4a52499becae22a46d4667578f40385cfd819d"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/blue-floor-tiles/normal.png",
+          "bytes": 539895,
+          "sha256": "d337f3e6aa976c7e33f3a9e3910191daacd7d9b2179829bc0a22bf0c04736003"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/blue-floor-tiles/thumb.jpg",
+          "bytes": 5258,
+          "sha256": "2eab54922ae2b4535cad5f7c4ebecaa50016178b56b47b0b6730045e6e17ece6"
+        }
+      ]
+    },
+    {
+      "id": "terracotta-tiles",
+      "sourceAssetId": "terracotta_floor_tiles",
+      "provider": "Poly Haven",
+      "source": "https://polyhaven.com/a/terracotta_floor_tiles",
+      "author": "Dimitrios Savva",
+      "authorRoles": {
+        "Dimitrios Savva": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://polyhaven.com/a/terracotta_floor_tiles",
+        "policyPage": "https://polyhaven.com/license",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "2ae2595c096e6d7ba0616c1318582b74f6d09c446143cecb35cd173efb092932"
+      },
+      "tileSizeBasis": "Official texture millimetre dimensions converted to metres.",
+      "downloads": {
+        "filesApi": "https://api.polyhaven.com/files/terracotta_floor_tiles",
+        "maps": {
+          "albedo": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terracotta_floor_tiles/terracotta_floor_tiles_diff_1k.jpg",
+            "md5": "06cc0f29e2a61115580fe147140c0201",
+            "size": 649304
+          },
+          "roughness": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/terracotta_floor_tiles/terracotta_floor_tiles_rough_1k.png",
+            "md5": "e32953f7c13febc115811b87005a2b31",
+            "size": 1849625
+          },
+          "normal": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/terracotta_floor_tiles/terracotta_floor_tiles_nor_gl_1k.png",
+            "md5": "568fe7a7879742c6f627331fa4aa75de",
+            "size": 5228039
+          }
+        }
+      },
+      "catalogEntry": {
+        "id": "terracotta-tiles",
+        "name": "Terracotta Floor Tiles",
+        "category": "tiles",
+        "albedo": "/materials/terracotta-tiles/albedo.jpg",
+        "roughnessMap": "/materials/terracotta-tiles/roughness.png",
+        "normalMap": "/materials/terracotta-tiles/normal.png",
+        "thumbnail": "/materials/terracotta-tiles/thumb.jpg",
+        "tileSize": [
+          2.08,
+          2.08
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://polyhaven.com/a/terracotta_floor_tiles",
+        "author": "Dimitrios Savva",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terracotta_floor_tiles/terracotta_floor_tiles_diff_1k.jpg",
+          "bytes": 649304,
+          "sha256": "966ff423065e4a4ce9490864fba61fdb491985d4a2c60eb2b85181c7e7edcd5d",
+          "officialMd5Verified": true
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/terracotta_floor_tiles/terracotta_floor_tiles_rough_1k.png",
+          "bytes": 1849625,
+          "sha256": "38c4821acacaa2aa5feb5ef7fe341064711ea0aa2a31b544dd060ffde4f4be11",
+          "officialMd5Verified": true
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/terracotta_floor_tiles/terracotta_floor_tiles_nor_gl_1k.png",
+          "bytes": 5228039,
+          "sha256": "bfac142e28f2b82b7a5eec25046d88e196efecc8aab572eea2c878008c5751e8",
+          "officialMd5Verified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/terracotta-tiles/albedo.jpg",
+          "bytes": 31838,
+          "sha256": "9d053a67df9312d51adda988dac11cf28e5f098519c2d4291e451927619b9ecf"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/terracotta-tiles/roughness.png",
+          "bytes": 231317,
+          "sha256": "3d222c2e0e5c99debd84c258fc82185fc721d9108c9ecf264d93c259b879a34c"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/terracotta-tiles/normal.png",
+          "bytes": 355602,
+          "sha256": "eb8265e83e20d7878148c6b16f8c45bb7e3134e747b785c144e002aad925aa06"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/terracotta-tiles/thumb.jpg",
+          "bytes": 2635,
+          "sha256": "d67467ce4d67afe118a639cfe3d1af984a550cf56a9969e988bdc6965871179b"
+        }
+      ]
+    },
+    {
+      "id": "woodchip-wallpaper-001",
+      "sourceAssetId": "Wallpaper001A",
+      "provider": "ambientCG",
+      "source": "https://ambientcg.com/a/Wallpaper001A",
+      "author": "Lennart Demes (ambientCG)",
+      "authorRoles": {
+        "Lennart Demes": "ambientCG creator/operator; official imprint https://docs.ambientcg.com/legal/"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://ambientcg.com/a/Wallpaper001A",
+        "policyPage": "https://docs.ambientcg.com/license/",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "4bc0980899d09f0fd62b30815cdd599699b1527de19f04787ea582554894fa40"
+      },
+      "tileSizeBasis": "Design default of 1 x 1 metre; official dimensions are zero/unknown, not a measured size.",
+      "downloads": {
+        "filesApi": "https://ambientcg.com/api/v2/full_json?q=Wallpaper&limit=10&include=downloadData",
+        "archive": {
+          "url": "https://ambientcg.com/get?file=Wallpaper001A_1K-JPG.zip",
+          "size": 6622896,
+          "fileName": "Wallpaper001A_1K-JPG.zip"
+        }
+      },
+      "catalogEntry": {
+        "id": "woodchip-wallpaper-001",
+        "name": "Woodchip Wallpaper 001 A",
+        "category": "wallpaper",
+        "albedo": "/materials/woodchip-wallpaper-001/albedo.jpg",
+        "roughnessMap": "/materials/woodchip-wallpaper-001/roughness.png",
+        "normalMap": "/materials/woodchip-wallpaper-001/normal.png",
+        "thumbnail": "/materials/woodchip-wallpaper-001/thumb.jpg",
+        "tileSize": [
+          1,
+          1
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://ambientcg.com/a/Wallpaper001A",
+        "author": "Lennart Demes (ambientCG)",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "archiveSha256": "06d1d1ce91dda896c35c118deee5006a813804f9cc243ae5b748f5a032efb3d3",
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://ambientcg.com/get?file=Wallpaper001A_1K-JPG.zip",
+          "archiveFile": "Wallpaper001A_1K-JPG_Color.jpg",
+          "bytes": 456133,
+          "sha256": "b6fafea09c4c8467825224d3d696ea994e80752d0ef0ed364408e3b06b24fe7d",
+          "zipCrcVerified": true
+        },
+        "roughness": {
+          "url": "https://ambientcg.com/get?file=Wallpaper001A_1K-JPG.zip",
+          "archiveFile": "Wallpaper001A_1K-JPG_Roughness.jpg",
+          "bytes": 486808,
+          "sha256": "f531b645ed00c8d7b0e3bd2b6dd5d6705453c2707bd82891d29692c817cbdae8",
+          "zipCrcVerified": true
+        },
+        "normal": {
+          "url": "https://ambientcg.com/get?file=Wallpaper001A_1K-JPG.zip",
+          "archiveFile": "Wallpaper001A_1K-JPG_NormalGL.jpg",
+          "bytes": 1791963,
+          "sha256": "8afee9ec3661b10d1259b65e2dcc962e8a07fbe8107e19a0370a100834b340b4",
+          "zipCrcVerified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/woodchip-wallpaper-001/albedo.jpg",
+          "bytes": 14440,
+          "sha256": "851e1e8db35d501f6bb20d6bb486683f7d4857dd284bb08597ac3d4601c9e6ba"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/woodchip-wallpaper-001/roughness.png",
+          "bytes": 171788,
+          "sha256": "1d1f9fb05600b3b351bec238bba13e5a787cf8fc683b0a4b9db2f9ed4d958c1b"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/woodchip-wallpaper-001/normal.png",
+          "bytes": 485858,
+          "sha256": "511a8dd5fc75e55595370e8e808b0fe1bf60d62fa0afe774c65e959af1236a6a"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/woodchip-wallpaper-001/thumb.jpg",
+          "bytes": 1453,
+          "sha256": "de20b3163b7cf834e595de5eab983e4a8c3b5ea5829ea2bf6f4d98b215c90b0b"
+        }
+      ]
+    },
+    {
+      "id": "woodchip-wallpaper-002",
+      "sourceAssetId": "Wallpaper002A",
+      "provider": "ambientCG",
+      "source": "https://ambientcg.com/a/Wallpaper002A",
+      "author": "Lennart Demes (ambientCG)",
+      "authorRoles": {
+        "Lennart Demes": "ambientCG creator/operator; official imprint https://docs.ambientcg.com/legal/"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerification": {
+        "assetPage": "https://ambientcg.com/a/Wallpaper002A",
+        "policyPage": "https://docs.ambientcg.com/license/",
+        "assetPageContainsCC0": true,
+        "assetPageSha256": "facec8fd8183f2033a35c97343a767686d1715bb740a6814a36e0cd0d506d00e"
+      },
+      "tileSizeBasis": "Design default of 1 x 1 metre; official dimensions are zero/unknown, not a measured size.",
+      "downloads": {
+        "filesApi": "https://ambientcg.com/api/v2/full_json?q=Wallpaper&limit=10&include=downloadData",
+        "archive": {
+          "url": "https://ambientcg.com/get?file=Wallpaper002A_1K-JPG.zip",
+          "size": 6514665,
+          "fileName": "Wallpaper002A_1K-JPG.zip"
+        }
+      },
+      "catalogEntry": {
+        "id": "woodchip-wallpaper-002",
+        "name": "Woodchip Wallpaper 002 A",
+        "category": "wallpaper",
+        "albedo": "/materials/woodchip-wallpaper-002/albedo.jpg",
+        "roughnessMap": "/materials/woodchip-wallpaper-002/roughness.png",
+        "normalMap": "/materials/woodchip-wallpaper-002/normal.png",
+        "thumbnail": "/materials/woodchip-wallpaper-002/thumb.jpg",
+        "tileSize": [
+          1,
+          1
+        ],
+        "roughness": 1,
+        "metalness": 0,
+        "source": "https://ambientcg.com/a/Wallpaper002A",
+        "author": "Lennart Demes (ambientCG)",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "archiveSha256": "709deae1b0fbeaf6f4e775cd50dc2fa3c1e6e7e764b0de7d99ac69881d9ce441",
+      "sourceFilesVerified": {
+        "albedo": {
+          "url": "https://ambientcg.com/get?file=Wallpaper002A_1K-JPG.zip",
+          "archiveFile": "Wallpaper002A_1K-JPG_Color.jpg",
+          "bytes": 502292,
+          "sha256": "8aa648bab2240a6a09a175b94f722238ae2a0ffcdbfedf0a17077fbd664641c3",
+          "zipCrcVerified": true
+        },
+        "roughness": {
+          "url": "https://ambientcg.com/get?file=Wallpaper002A_1K-JPG.zip",
+          "archiveFile": "Wallpaper002A_1K-JPG_Roughness.jpg",
+          "bytes": 468060,
+          "sha256": "18d16dc518372add7e705999bce086214b819ab0d7079c564a9925e6ce8bf31e",
+          "zipCrcVerified": true
+        },
+        "normal": {
+          "url": "https://ambientcg.com/get?file=Wallpaper002A_1K-JPG.zip",
+          "archiveFile": "Wallpaper002A_1K-JPG_NormalGL.jpg",
+          "bytes": 1736062,
+          "sha256": "11418fa0bf5bedab1cf0dde6ad85478e420ef8ed9e30965a64637e15d1a31ff5",
+          "zipCrcVerified": true
+        }
+      },
+      "bundledFiles": [
+        {
+          "file": "albedo.jpg",
+          "path": "/materials/woodchip-wallpaper-002/albedo.jpg",
+          "bytes": 16848,
+          "sha256": "59930548bc40a8eb58b7c40784c7567683f6f76b154239b005ec208ef5bd3fb3"
+        },
+        {
+          "file": "roughness.png",
+          "path": "/materials/woodchip-wallpaper-002/roughness.png",
+          "bytes": 168409,
+          "sha256": "23220281935dc8e6d406bae5c6cfebafcc9f2492653d6bbe4a3f8f0e114e93a7"
+        },
+        {
+          "file": "normal.png",
+          "path": "/materials/woodchip-wallpaper-002/normal.png",
+          "bytes": 471485,
+          "sha256": "606bcd7af74f571eda7b9f71f7ad3bf5fae8a3c85b146477285e27e2d9576d71"
+        },
+        {
+          "file": "thumb.jpg",
+          "path": "/materials/woodchip-wallpaper-002/thumb.jpg",
+          "bytes": 1498,
+          "sha256": "8994a0058cd2287d830e8dc677f9fbfd436fb1c04e610b5907282e343f71bec1"
+        }
+      ]
+    }
+  ],
+  "bundle": {
+    "materialCount": 28,
+    "imageCount": 112,
+    "imageBytes": 17895193,
+    "imageLimitPixels": 512,
+    "thumbnailLimitPixels": 128,
+    "normalConvention": "OpenGL +Y",
+    "displacementIncluded": false,
+    "acquiredAt": "2026-12-16T19:16:23.555916+00:00"
+  }
+}

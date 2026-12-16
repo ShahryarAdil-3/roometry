@@ -1,0 +1,534 @@
+[
+  {
+    "id": "oak-veneer",
+    "name": "Oak Veneer",
+    "category": "wood",
+    "albedo": "/materials/oak-veneer/albedo.jpg",
+    "roughnessMap": "/materials/oak-veneer/roughness.png",
+    "normalMap": "/materials/oak-veneer/normal.png",
+    "thumbnail": "/materials/oak-veneer/thumb.jpg",
+    "tileSize": [
+      1.83,
+      1.83
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/oak_veneer_01",
+    "author": "Jenelle van Heerden",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "white-oak-veneer",
+    "name": "White Oak Veneer",
+    "category": "wood",
+    "albedo": "/materials/white-oak-veneer/albedo.jpg",
+    "roughnessMap": "/materials/white-oak-veneer/roughness.png",
+    "normalMap": "/materials/white-oak-veneer/normal.png",
+    "thumbnail": "/materials/white-oak-veneer/thumb.jpg",
+    "tileSize": [
+      0.5,
+      0.5
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/white_oak_veneer",
+    "author": "Jenelle van Heerden",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "american-walnut",
+    "name": "American Walnut Veneer",
+    "category": "wood",
+    "albedo": "/materials/american-walnut/albedo.jpg",
+    "roughnessMap": "/materials/american-walnut/roughness.png",
+    "normalMap": "/materials/american-walnut/normal.png",
+    "thumbnail": "/materials/american-walnut/thumb.jpg",
+    "tileSize": [
+      1.0,
+      1.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/american_walnut_veneer",
+    "author": "Jenelle van Heerden",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "natural-walnut",
+    "name": "Natural Walnut Veneer",
+    "category": "wood",
+    "albedo": "/materials/natural-walnut/albedo.jpg",
+    "roughnessMap": "/materials/natural-walnut/roughness.png",
+    "normalMap": "/materials/natural-walnut/normal.png",
+    "thumbnail": "/materials/natural-walnut/thumb.jpg",
+    "tileSize": [
+      1.0,
+      1.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/natural_walnut_veneer",
+    "author": "Jenelle van Heerden",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "coated-pine",
+    "name": "Coated Pine",
+    "category": "wood",
+    "albedo": "/materials/coated-pine/albedo.jpg",
+    "roughnessMap": "/materials/coated-pine/roughness.png",
+    "normalMap": "/materials/coated-pine/normal.png",
+    "thumbnail": "/materials/coated-pine/thumb.jpg",
+    "tileSize": [
+      0.74,
+      0.74
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/coated_pine",
+    "author": "Charlotte Baglioni, Rico Cilliers",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "stained-pine",
+    "name": "Stained Pine",
+    "category": "wood",
+    "albedo": "/materials/stained-pine/albedo.jpg",
+    "roughnessMap": "/materials/stained-pine/roughness.png",
+    "normalMap": "/materials/stained-pine/normal.png",
+    "thumbnail": "/materials/stained-pine/thumb.jpg",
+    "tileSize": [
+      0.9,
+      0.9
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/stained_pine",
+    "author": "Dario Barresi, Jenelle van Heerden",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "wood-plank-floor",
+    "name": "Wood Plank Floor",
+    "category": "wood",
+    "albedo": "/materials/wood-plank-floor/albedo.jpg",
+    "roughnessMap": "/materials/wood-plank-floor/roughness.png",
+    "normalMap": "/materials/wood-plank-floor/normal.png",
+    "thumbnail": "/materials/wood-plank-floor/thumb.jpg",
+    "tileSize": [
+      1.7,
+      1.7
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/wood_floor",
+    "author": "Dimitrios Savva",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "red-brick",
+    "name": "Red Brick",
+    "category": "brick",
+    "albedo": "/materials/red-brick/albedo.jpg",
+    "roughnessMap": "/materials/red-brick/roughness.png",
+    "normalMap": "/materials/red-brick/normal.png",
+    "thumbnail": "/materials/red-brick/thumb.jpg",
+    "tileSize": [
+      1.4,
+      1.4
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/red_brick",
+    "author": "Rob Tuytel",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "yellow-brick",
+    "name": "Yellow Brick",
+    "category": "brick",
+    "albedo": "/materials/yellow-brick/albedo.jpg",
+    "roughnessMap": "/materials/yellow-brick/roughness.png",
+    "normalMap": "/materials/yellow-brick/normal.png",
+    "thumbnail": "/materials/yellow-brick/thumb.jpg",
+    "tileSize": [
+      2.0,
+      2.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/yellow_brick",
+    "author": "Rob Tuytel",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "whitewashed-brick",
+    "name": "Whitewashed Brick",
+    "category": "brick",
+    "albedo": "/materials/whitewashed-brick/albedo.jpg",
+    "roughnessMap": "/materials/whitewashed-brick/roughness.png",
+    "normalMap": "/materials/whitewashed-brick/normal.png",
+    "thumbnail": "/materials/whitewashed-brick/thumb.jpg",
+    "tileSize": [
+      2.0,
+      2.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/whitewashed_brick",
+    "author": "Charlotte Baglioni",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "dark-brick",
+    "name": "Dark Brick Wall",
+    "category": "brick",
+    "albedo": "/materials/dark-brick/albedo.jpg",
+    "roughnessMap": "/materials/dark-brick/roughness.png",
+    "normalMap": "/materials/dark-brick/normal.png",
+    "thumbnail": "/materials/dark-brick/thumb.jpg",
+    "tileSize": [
+      1.05,
+      1.05
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/dark_brick_wall",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "brushed-concrete",
+    "name": "Brushed Concrete",
+    "category": "concrete",
+    "albedo": "/materials/brushed-concrete/albedo.jpg",
+    "roughnessMap": "/materials/brushed-concrete/roughness.png",
+    "normalMap": "/materials/brushed-concrete/normal.png",
+    "thumbnail": "/materials/brushed-concrete/thumb.jpg",
+    "tileSize": [
+      2.5,
+      2.5
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/brushed_concrete",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "smooth-concrete",
+    "name": "Smooth Worn Concrete Floor",
+    "category": "concrete",
+    "albedo": "/materials/smooth-concrete/albedo.jpg",
+    "roughnessMap": "/materials/smooth-concrete/roughness.png",
+    "normalMap": "/materials/smooth-concrete/normal.png",
+    "thumbnail": "/materials/smooth-concrete/thumb.jpg",
+    "tileSize": [
+      2.0,
+      2.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/smooth_concrete_floor",
+    "author": "Dimitrios Savva",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "painted-concrete",
+    "name": "White Painted Concrete Wall",
+    "category": "concrete",
+    "albedo": "/materials/painted-concrete/albedo.jpg",
+    "roughnessMap": "/materials/painted-concrete/roughness.png",
+    "normalMap": "/materials/painted-concrete/normal.png",
+    "thumbnail": "/materials/painted-concrete/thumb.jpg",
+    "tileSize": [
+      1.5,
+      1.5
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/concrete_wall_001",
+    "author": "Dimitrios Savva, Rico Cilliers",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "scuffed-cement",
+    "name": "Scuffed Cement",
+    "category": "concrete",
+    "albedo": "/materials/scuffed-cement/albedo.jpg",
+    "roughnessMap": "/materials/scuffed-cement/roughness.png",
+    "normalMap": "/materials/scuffed-cement/normal.png",
+    "thumbnail": "/materials/scuffed-cement/thumb.jpg",
+    "tileSize": [
+      1.62,
+      1.62
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/scuffed_cement",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "white-plaster",
+    "name": "White Plaster",
+    "category": "plaster",
+    "albedo": "/materials/white-plaster/albedo.jpg",
+    "roughnessMap": "/materials/white-plaster/roughness.png",
+    "normalMap": "/materials/white-plaster/normal.png",
+    "thumbnail": "/materials/white-plaster/thumb.jpg",
+    "tileSize": [
+      1.0,
+      1.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/white_plaster_02",
+    "author": "Rob Tuytel",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "grey-plaster",
+    "name": "Weathered Grey Plaster",
+    "category": "plaster",
+    "albedo": "/materials/grey-plaster/albedo.jpg",
+    "roughnessMap": "/materials/grey-plaster/roughness.png",
+    "normalMap": "/materials/grey-plaster/normal.png",
+    "thumbnail": "/materials/grey-plaster/thumb.jpg",
+    "tileSize": [
+      1.0,
+      1.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/grey_plaster",
+    "author": "Rob Tuytel",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "clay-plaster",
+    "name": "Clay Plaster",
+    "category": "plaster",
+    "albedo": "/materials/clay-plaster/albedo.jpg",
+    "roughnessMap": "/materials/clay-plaster/roughness.png",
+    "normalMap": "/materials/clay-plaster/normal.png",
+    "thumbnail": "/materials/clay-plaster/thumb.jpg",
+    "tileSize": [
+      2.0,
+      2.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/clay_plaster",
+    "author": "Amal Kumar",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "cream-marble",
+    "name": "Cream Marble",
+    "category": "stone",
+    "albedo": "/materials/cream-marble/albedo.jpg",
+    "roughnessMap": "/materials/cream-marble/roughness.png",
+    "normalMap": "/materials/cream-marble/normal.png",
+    "thumbnail": "/materials/cream-marble/thumb.jpg",
+    "tileSize": [
+      1.5,
+      1.5
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/marble_01",
+    "author": "Rob Tuytel",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "granite-stone",
+    "name": "Granite Tile",
+    "category": "stone",
+    "albedo": "/materials/granite-stone/albedo.jpg",
+    "roughnessMap": "/materials/granite-stone/roughness.png",
+    "normalMap": "/materials/granite-stone/normal.png",
+    "thumbnail": "/materials/granite-stone/thumb.jpg",
+    "tileSize": [
+      2.3,
+      2.3
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/granite_tile",
+    "author": "Charlotte Baglioni",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "irregular-stone",
+    "name": "Irregular Stone Tiles",
+    "category": "stone",
+    "albedo": "/materials/irregular-stone/albedo.jpg",
+    "roughnessMap": "/materials/irregular-stone/roughness.png",
+    "normalMap": "/materials/irregular-stone/normal.png",
+    "thumbnail": "/materials/irregular-stone/thumb.jpg",
+    "tileSize": [
+      3.17,
+      3.17
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/stone_tiles",
+    "author": "Christopher Melani",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "mixed-stone",
+    "name": "Mixed Stone Tiles",
+    "category": "stone",
+    "albedo": "/materials/mixed-stone/albedo.jpg",
+    "roughnessMap": "/materials/mixed-stone/roughness.png",
+    "normalMap": "/materials/mixed-stone/normal.png",
+    "thumbnail": "/materials/mixed-stone/thumb.jpg",
+    "tileSize": [
+      1.8,
+      1.8
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/mixed_stone_tiles",
+    "author": "Dimitrios Savva",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "beige-ceramic",
+    "name": "Beige Ceramic Tiles",
+    "category": "tiles",
+    "albedo": "/materials/beige-ceramic/albedo.jpg",
+    "roughnessMap": "/materials/beige-ceramic/roughness.png",
+    "normalMap": "/materials/beige-ceramic/normal.png",
+    "thumbnail": "/materials/beige-ceramic/thumb.jpg",
+    "tileSize": [
+      1.9,
+      1.9
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/interior_tiles",
+    "author": "Charlotte Baglioni",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "white-rectangular-tiles",
+    "name": "Worn White Rectangular Tiles",
+    "category": "tiles",
+    "albedo": "/materials/white-rectangular-tiles/albedo.jpg",
+    "roughnessMap": "/materials/white-rectangular-tiles/roughness.png",
+    "normalMap": "/materials/white-rectangular-tiles/normal.png",
+    "thumbnail": "/materials/white-rectangular-tiles/thumb.jpg",
+    "tileSize": [
+      1.27,
+      1.27
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/long_white_tiles",
+    "author": "Jenelle van Heerden, Sergej Majboroda",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "blue-floor-tiles",
+    "name": "Weathered Blue Floor Tiles",
+    "category": "tiles",
+    "albedo": "/materials/blue-floor-tiles/albedo.jpg",
+    "roughnessMap": "/materials/blue-floor-tiles/roughness.png",
+    "normalMap": "/materials/blue-floor-tiles/normal.png",
+    "thumbnail": "/materials/blue-floor-tiles/thumb.jpg",
+    "tileSize": [
+      2.0,
+      2.0
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/blue_floor_tiles_01",
+    "author": "Rob Tuytel",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "terracotta-tiles",
+    "name": "Terracotta Floor Tiles",
+    "category": "tiles",
+    "albedo": "/materials/terracotta-tiles/albedo.jpg",
+    "roughnessMap": "/materials/terracotta-tiles/roughness.png",
+    "normalMap": "/materials/terracotta-tiles/normal.png",
+    "thumbnail": "/materials/terracotta-tiles/thumb.jpg",
+    "tileSize": [
+      2.08,
+      2.08
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://polyhaven.com/a/terracotta_floor_tiles",
+    "author": "Dimitrios Savva",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "woodchip-wallpaper-001",
+    "name": "Woodchip Wallpaper 001 A",
+    "category": "wallpaper",
+    "albedo": "/materials/woodchip-wallpaper-001/albedo.jpg",
+    "roughnessMap": "/materials/woodchip-wallpaper-001/roughness.png",
+    "normalMap": "/materials/woodchip-wallpaper-001/normal.png",
+    "thumbnail": "/materials/woodchip-wallpaper-001/thumb.jpg",
+    "tileSize": [
+      1,
+      1
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://ambientcg.com/a/Wallpaper001A",
+    "author": "Lennart Demes (ambientCG)",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "woodchip-wallpaper-002",
+    "name": "Woodchip Wallpaper 002 A",
+    "category": "wallpaper",
+    "albedo": "/materials/woodchip-wallpaper-002/albedo.jpg",
+    "roughnessMap": "/materials/woodchip-wallpaper-002/roughness.png",
+    "normalMap": "/materials/woodchip-wallpaper-002/normal.png",
+    "thumbnail": "/materials/woodchip-wallpaper-002/thumb.jpg",
+    "tileSize": [
+      1,
+      1
+    ],
+    "roughness": 1,
+    "metalness": 0,
+    "source": "https://ambientcg.com/a/Wallpaper002A",
+    "author": "Lennart Demes (ambientCG)",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+]
